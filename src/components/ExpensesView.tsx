@@ -1,0 +1,181 @@
+import React, { useState } from 'react';
+import { WalletCards, Plus } from 'lucide-react';
+import { expensesApi } from '../api/fuelflowApi';
+import type { ExpenseApi } from '../api/types';
+
+interface ExpensesViewProps {
+  expenses: ExpenseApi[];
+  canCreate: boolean;
+  onRefresh: () => Promise<void>;
+}
+
+export const ExpensesView: React.FC<ExpensesViewProps> = ({
+  expenses,
+  canCreate,
+  onRefresh,
+}) => {
+  const [category, setCategory] = useState<'UTILITIES' | 'MAINTENANCE' | 'SALARY' | 'TRANSPORT' | 'OTHER'>('UTILITIES');
+  const [amount, setAmount] = useState(1500);
+  const [paidTo, setPaidTo] = useState('');
+  const [notes, setNotes] = useState('');
+
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setNotice(null);
+    if (!paidTo.trim() || amount <= 0) {
+      setError('Please enter a valid payee and positive amount.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await expensesApi.create({
+        expenseDate: new Date().toISOString().split('T')[0],
+        category,
+        amount,
+        paidTo: paidTo.trim(),
+        notes: notes.trim() || undefined,
+      });
+      setPaidTo('');
+      setNotes('');
+      setAmount(1500);
+      setNotice('Expense recorded and linked to active shift.');
+      await onRefresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to record expense.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-8 animate-fadeIn">
+      <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+        <h2 className="text-xl font-bold text-gray-900">Station Expense Management</h2>
+        <p className="text-xs text-gray-500 mt-0.5">Track daily operational expenses, utility bills, and maintenance costs.</p>
+      </div>
+
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 text-xs font-semibold">
+          {error}
+        </div>
+      )}
+      {notice && (
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl p-4 text-xs font-semibold">
+          {notice}
+        </div>
+      )}
+
+      {canCreate && (
+        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
+            <WalletCards className="w-5 h-5 mr-2 text-blue-600" /> Record New Expense
+          </h3>
+
+          <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">Category</label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value as typeof category)}
+                className="w-full bg-gray-50 border border-gray-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-900"
+              >
+                <option value="UTILITIES">Utilities (Electricity/Water)</option>
+                <option value="MAINTENANCE">Maintenance & Repairs</option>
+                <option value="SALARY">Staff Salary / Advance</option>
+                <option value="TRANSPORT">Transport & Logistics</option>
+                <option value="OTHER">Other Expenses</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">Amount (PKR)</label>
+              <input
+                type="number"
+                value={amount}
+                onChange={(e) => setAmount(Number(e.target.value))}
+                className="w-full bg-gray-50 border border-gray-300 rounded-xl px-4 py-2.5 text-sm font-bold text-gray-900"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">Paid To (Payee Name)</label>
+              <input
+                type="text"
+                placeholder="e.g. LESCO / Electrician"
+                value={paidTo}
+                onChange={(e) => setPaidTo(e.target.value)}
+                className="w-full bg-gray-50 border border-gray-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-900"
+              />
+            </div>
+
+            <div className="md:col-span-2">
+              <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">Notes / Description</label>
+              <input
+                type="text"
+                placeholder="Optional description"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                className="w-full bg-gray-50 border border-gray-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-900"
+              />
+            </div>
+
+            <div className="flex items-end">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white py-2.5 rounded-xl text-sm font-semibold transition shadow-lg shadow-blue-600/30 flex items-center justify-center space-x-2"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{submitting ? 'Recording...' : 'Record Expense'}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+        <h3 className="text-lg font-bold text-gray-900 mb-4">Station Expenses Log</h3>
+        {expenses.length === 0 ? (
+          <p className="text-sm text-gray-500 py-6 text-center">No expenses recorded yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm text-gray-600">
+              <thead className="bg-gray-50 text-xs font-bold uppercase text-gray-500 border-b border-gray-200">
+                <tr>
+                  <th className="py-3 px-4">Date</th>
+                  <th className="py-3 px-4">Category</th>
+                  <th className="py-3 px-4">Paid To</th>
+                  <th className="py-3 px-4">Notes</th>
+                  <th className="py-3 px-4 text-right">Amount (PKR)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {expenses.map((exp) => (
+                  <tr key={exp.id} className="hover:bg-gray-50">
+                    <td className="py-3 px-4 font-bold text-gray-900">{exp.expenseDate.split('T')[0]}</td>
+                    <td className="py-3 px-4">
+                      <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-800">
+                        {exp.category}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 font-semibold text-gray-900">{exp.paidTo}</td>
+                    <td className="py-3 px-4 text-xs text-gray-500">{exp.notes || '—'}</td>
+                    <td className="py-3 px-4 text-right font-black text-amber-600">
+                      PKR {Number(exp.amount).toLocaleString()}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

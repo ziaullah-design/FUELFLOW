@@ -1,0 +1,226 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { prisma } from '../db/prisma.js';
+import { requireAuth, requirePermission } from '../middleware/auth.js';
+import { AppError } from '../middleware/errorHandler.js';
+import { validateRequest } from '../middleware/validate.js';
+import { hashPassword } from '../utils/password.js';
+
+export const usersRouter = Router();
+
+const createUserSchema = z.object({
+  username: z
+    .string()
+    .trim()
+    .min(3)
+    .max(50)
+    .regex(/^[a-zA-Z0-9_.-]+$/, 'Username may only contain letters, numbers, _, ., -'),
+  fullName: z.string().trim().min(2).max(100),
+  password: z.string().min(8).max(128),
+  roleName: z.enum(['admin', 'manager', 'cashier']),
+});
+
+const updateStatusSchema = z.object({
+  isActive: z.boolean(),
+});
+
+const userIdParamsSchema = z.object({
+  id: z.string().min(1),
+});
+
+usersRouter.use(requireAuth);
+
+usersRouter.get('/', requirePermission('user:view'), async (req, res, next) => {
+  try {
+    const authUser = req.authUser!;
+    const users = await prisma.user.findMany({
+      where: { stationId: authUser.stationId },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true,
+        username: true,
+        fullName: true,
+        isActive: true,
+        stationId: true,
+        createdAt: true,
+        role: {
+          select: { name: true },
+        },
+      },
+    });
+
+    res.status(200).json({
+      success: true,
+      data: users.map((u) => ({
+        id: u.id,
+        username: u.username,
+        fullName: u.fullName,
+        isActive: u.isActive,
+        stationId: u.stationId,
+        role: u.role.name,
+        createdAt: u.createdAt,
+      })),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+usersRouter.post(
+  '/',
+  requirePermission('user:manage'),
+  validateRequest({ body: createUserSchema }),
+  async (req, res, next) => {
+    try {
+      const authUser = req.authUser!;
+      const { username, fullName, password, roleName } = req.body as z.infer<
+        typeof createUserSchema
+      >;
+
+      // Prevent privilege escalation: only admin can create another admin
+      if (roleName === 'admin' && authUser.role !== 'admin') {
+        throw new AppError('Only an Admin can create an Admin user.', 403, 'FORBIDDEN');
+      }
+
+      const [existing, role] = await Promise.all([
+        prisma.user.findUnique({ where: { username } }),
+        prisma.role.findUnique({ where: { name: roleName } }),
+      ]);
+
+      if (existing) {
+        throw new AppError('Username is already in use.', 409, 'USERNAME_CONFLICT');
+      }
+      if (!role) {
+        throw new AppError('Requested role does not exist.', 400, 'INVALID_ROLE');
+      }
+
+      const passwordHash = await hashPassword(password);
+
+      // Station-scoped: always bind to the authenticated admin's stationId
+      const created = await prisma.$transaction(async (tx) => {
+        const user = await tx.user.create({
+          data: {
+            stationId: authUser.stationId,
+            roleId: role.id,
+            username,
+            fullName,
+            passwordHash,
+            isActive: true,
+          },
+          select: {
+            id: true,
+            username: true,
+            fullName: true,
+            isActive: true,
+            stationId: true,
+            createdAt: true,
+            role: { select: { name: true } },
+          },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            stationId: authUser.stationId,
+            actorId: authUser.id,
+            action: 'USER_CREATED',
+            entityType: 'User',
+            entityId: user.id,
+            newData: {
+              username: user.username,
+              fullName: user.fullName,
+              role: user.role.name,
+            },
+          },
+        });
+
+        return user;
+      });
+
+      res.status(201).json({
+        success: true,
+        data: {
+          id: created.id,
+          username: created.username,
+          fullName: created.fullName,
+          isActive: created.isActive,
+          stationId: created.stationId,
+          role: created.role.name,
+          createdAt: created.createdAt,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+usersRouter.patch(
+  '/:id/status',
+  requirePermission('user:manage'),
+  validateRequest({ params: userIdParamsSchema, body: updateStatusSchema }),
+  async (req, res, next) => {
+    try {
+      const authUser = req.authUser!;
+      const { id } = req.params as z.infer<typeof userIdParamsSchema>;
+      const { isActive } = req.body as z.infer<typeof updateStatusSchema>;
+
+      if (id === authUser.id && !isActive) {
+        throw new AppError('You cannot deactivate your own account.', 400, 'SELF_DEACTIVATE');
+      }
+
+      const target = await prisma.user.findFirst({
+        where: { id, stationId: authUser.stationId },
+        include: { role: true },
+      });
+
+      if (!target) {
+        throw new AppError('User not found in your station.', 404, 'USER_NOT_FOUND');
+      }
+
+      const updated = await prisma.$transaction(async (tx) => {
+        const user = await tx.user.update({
+          where: { id: target.id },
+          data: { isActive },
+          select: {
+            id: true,
+            username: true,
+            fullName: true,
+            isActive: true,
+            stationId: true,
+          },
+        });
+
+        if (!isActive) {
+          await tx.refreshToken.updateMany({
+            where: { userId: target.id, revokedAt: null },
+            data: { revokedAt: new Date() },
+          });
+        }
+
+        await tx.auditLog.create({
+          data: {
+            stationId: authUser.stationId,
+            actorId: authUser.id,
+            action: 'USER_STATUS_UPDATED',
+            entityType: 'User',
+            entityId: target.id,
+            previousData: { isActive: target.isActive },
+            newData: { isActive },
+          },
+        });
+
+        return user;
+      });
+
+      res.status(200).json({
+        success: true,
+        data: {
+          ...updated,
+          role: target.role.name,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);

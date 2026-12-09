@@ -1,0 +1,221 @@
+export type RoleName = 'admin' | 'manager' | 'cashier';
+
+export interface AuthUser {
+  id: string;
+  username: string;
+  fullName: string;
+  role: RoleName;
+  stationId: string;
+  stationCode: string;
+  permissions: string[];
+}
+
+export interface StationInfo {
+  id: string;
+  code: string;
+  name: string;
+  city: string | null;
+  currency: string;
+  isActive: boolean;
+}
+
+export interface FuelProductApi {
+  id: string;
+  code: string;
+  name: string;
+  pricePerLitre: string | number;
+}
+
+export interface TankApi {
+  id: string;
+  stationId: string;
+  fuelProductId: string;
+  name: string;
+  capacityLitres: string | number;
+  currentStock: string | number;
+  lowStockThreshold: string | number;
+  fuelProduct: {
+    id: string;
+    name: string;
+    code: string;
+    pricePerLitre: string | number;
+  };
+}
+
+export interface NozzleApi {
+  id: string;
+  name: string;
+  tankId: string;
+  fuelProductId: string;
+  currentReading: string | number;
+  pricePerLitre: string | number;
+  status: 'ACTIVE' | 'MAINTENANCE';
+  tank: { id: string; name: string; currentStock: string | number };
+  fuelProduct: { id: string; name: string; code: string };
+}
+
+export interface ShiftApi {
+  id: string;
+  shiftName: 'MORNING' | 'EVENING' | 'NIGHT';
+  shiftDate: string;
+  status: 'OPEN' | 'CLOSED';
+  openingCash: string | number;
+  closingCash: string | number;
+  totalSales: string | number;
+  cashSales: string | number;
+  creditSales: string | number;
+  cashCollections: string | number;
+  expensesTotal: string | number;
+  expectedCash: number;
+  shortageOrExcess: string | number;
+  openedAt: string;
+  closedAt: string | null;
+  cashier: { id: string; username: string; fullName: string };
+}
+
+export interface SaleRecordApi {
+  id: string;
+  shiftId: string;
+  nozzleId: string;
+  readingDate: string;
+  openingReading: string | number;
+  closingReading: string | number;
+  testLitres: string | number;
+  soldLitres: string | number;
+  nozzle: { id: string; name: string };
+  shift: { id: string; shiftName: string; shiftDate: string };
+  sale: {
+    id: string;
+    paymentMode: 'CASH' | 'CREDIT';
+    litres: string | number;
+    pricePerLitre: string | number;
+    totalAmount: string | number;
+    customerId: string | null;
+  } | null;
+}
+
+export interface ExpenseApi {
+  id: string;
+  shiftId: string | null;
+  expenseDate: string;
+  category: 'UTILITIES' | 'MAINTENANCE' | 'SALARY' | 'TRANSPORT' | 'OTHER';
+  amount: string | number;
+  paidTo: string;
+  notes: string | null;
+  recordedBy: { id: string; username: string; fullName: string };
+}
+
+export interface CustomerApi {
+  id: string;
+  name: string;
+  company: string;
+  phone: string;
+  vehicleNumber: string;
+  creditLimit: string | number;
+  currentBalance: string | number;
+  isActive: boolean;
+}
+
+export interface CreditTxApi {
+  id: string;
+  customerId: string;
+  txDate: string;
+  type: 'FUEL_PURCHASE' | 'PAYMENT_RECEIVED';
+  amount: string | number;
+  balanceAfter: string | number;
+  referenceNo: string;
+  notes: string | null;
+  customer: { id: string; name: string; vehicleNumber: string };
+}
+
+export interface SupplierApi {
+  id: string;
+  name: string;
+  fuelProductId: string | null;
+  contactPerson: string;
+  phone: string;
+  email: string | null;
+  currentPayable: string | number;
+  fuelProduct: { id: string; name: string; code: string } | null;
+}
+
+export interface DeliveryApi {
+  id: string;
+  supplierId: string;
+  tankId: string;
+  deliveryDate: string;
+  litresOrdered: string | number;
+  litresDelivered: string | number;
+  purchasePricePerLitre: string | number;
+  totalAmount: string | number;
+  invoiceNumber: string;
+  supplier: { id: string; name: string };
+  tank: { id: string; name: string };
+  fuelProduct: { id: string; name: string; code: string };
+}
+
+export interface ReportsSummaryApi {
+  currency: string;
+  totalSales: number;
+  cashSales: number;
+  creditSales: number;
+  totalLitres: number;
+  totalExpenses: number;
+  netRevenue: number;
+  totalCreditOutstanding: number;
+  totalTankStock: number;
+}
+
+export interface UserAccountApi {
+  id: string;
+  username: string;
+  fullName: string;
+  isActive: boolean;
+  stationId: string;
+  role: RoleName;
+  createdAt: string;
+}
+
+export interface SupplierPaymentApi {
+  id: string;
+  supplierId: string;
+  paymentDate: string;
+  amount: string | number;
+  balanceAfter: string | number;
+  referenceNo: string;
+  notes: string | null;
+  supplier: { id: string; name: string };
+}
+
+export interface EmployeeApi {
+  id: string;
+  fullName: string;
+  designation: string;
+  phone: string;
+  cnic: string | null;
+  monthlySalary: string | number;
+  shiftPreference: 'MORNING' | 'EVENING' | 'NIGHT' | null;
+  isActive: boolean;
+  joinedDate: string;
+}
+
+export interface EmployeePaymentApi {
+  id: string;
+  employeeId: string;
+  paymentDate: string;
+  type: 'SALARY' | 'ADVANCE';
+  amount: string | number;
+  notes: string | null;
+  employee: { id: string; fullName: string; designation: string };
+}
+
+export interface AuditLogApi {
+  id: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  previousData: unknown;
+  newData: unknown;
+  createdAt: string;
+  actor: { id: string; username: string; fullName: string };
+}

@@ -1,0 +1,194 @@
+import { useState } from 'react';
+import { useFuelFlowApiStore } from './hooks/useFuelFlowApiStore';
+import { LoginView } from './components/LoginView';
+import { Sidebar } from './components/Sidebar';
+import { Header } from './components/Header';
+import { Dashboard } from './components/Dashboard';
+import { NozzlesView } from './components/NozzlesView';
+import { InventoryView } from './components/InventoryView';
+import { ShiftsView } from './components/ShiftsView';
+import { SalesView } from './components/SalesView';
+import { ExpensesView } from './components/ExpensesView';
+import { CreditView } from './components/CreditView';
+import { SuppliersView } from './components/SuppliersView';
+import { ReportsView } from './components/ReportsView';
+import { EmployeesView } from './components/EmployeesView';
+import { AuditLogsView } from './components/AuditLogsView';
+import { UsersView } from './components/UsersView';
+import { SettingsView } from './components/SettingsView';
+
+export function App() {
+  const [currentTab, setCurrentTab] = useState('dashboard');
+  const store = useFuelFlowApiStore();
+
+  if (store.authChecking) {
+    return (
+      <div className="min-h-screen bg-[#0B132B] flex items-center justify-center text-white text-sm font-semibold">
+        Restoring authenticated FUELFLOW session...
+      </div>
+    );
+  }
+
+  if (!store.currentUser) {
+    return <LoginView onLogin={store.login} sessionNotice={store.sessionNotice} />;
+  }
+
+  const perms = new Set(store.currentUser.permissions);
+  const can = (perm: string) => perms.has(perm);
+
+  return (
+    <div className="flex min-h-screen bg-gray-50 text-gray-900 font-sans">
+      <Sidebar
+        currentTab={currentTab}
+        setCurrentTab={setCurrentTab}
+        currentUser={store.currentUser}
+        onLogout={store.logout}
+      />
+
+      <div className="flex-1 flex flex-col min-w-0">
+        <Header
+          currentUser={store.currentUser}
+          station={store.station}
+          tanks={store.tanks}
+        />
+
+        <main className="flex-1 p-8 overflow-y-auto space-y-6">
+          {store.dataError && (
+            <div className="bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-4 text-xs font-semibold flex justify-between items-center">
+              <span>{store.dataError}</span>
+              <button
+                onClick={() => void store.refreshAll()}
+                className="underline font-bold ml-4"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          {store.loadingData && (
+            <div className="text-xs text-gray-500 font-medium">
+              Syncing station data from PostgreSQL...
+            </div>
+          )}
+
+          {currentTab === 'dashboard' && can('dashboard:view') && (
+            <Dashboard
+              tanks={store.tanks}
+              nozzles={store.nozzles}
+              sales={store.sales}
+              customers={store.customers}
+              summary={store.summary}
+              setCurrentTab={setCurrentTab}
+              canCreateSale={can('sales:create')}
+              canOpenShift={can('shift:open')}
+              canRecordDelivery={can('inventory:record_delivery')}
+              canRecordCredit={can('credit:record_payment')}
+            />
+          )}
+
+          {currentTab === 'nozzles' && can('nozzle:view') && (
+            <NozzlesView
+              nozzles={store.nozzles}
+              tanks={store.tanks}
+              canManage={can('nozzle:manage')}
+              canUpdatePrice={can('nozzle:update_price')}
+              onRefresh={store.refreshAll}
+            />
+          )}
+
+          {currentTab === 'inventory' && can('inventory:view') && (
+            <InventoryView
+              tanks={store.tanks}
+              products={store.products}
+              deliveries={store.deliveries}
+              suppliers={store.suppliers}
+              canRecordDelivery={can('inventory:record_delivery')}
+              canAdjustStock={can('inventory:adjust_stock')}
+              onRefresh={store.refreshAll}
+            />
+          )}
+
+          {currentTab === 'shifts' && can('shift:view') && (
+            <ShiftsView
+              shifts={store.shifts}
+              canOpen={can('shift:open')}
+              canClose={can('shift:close')}
+              onRefresh={store.refreshAll}
+            />
+          )}
+
+          {currentTab === 'sales' && can('sales:view') && (
+            <SalesView
+              nozzles={store.nozzles}
+              sales={store.sales}
+              shifts={store.shifts}
+              customers={store.customers}
+              canCreate={can('sales:create')}
+              onRefresh={store.refreshAll}
+            />
+          )}
+
+          {currentTab === 'expenses' && can('expense:view') && (
+            <ExpensesView
+              expenses={store.expenses}
+              canCreate={can('expense:create')}
+              onRefresh={store.refreshAll}
+            />
+          )}
+
+          {currentTab === 'credit' && can('credit:view') && (
+            <CreditView
+              customers={store.customers}
+              creditTxs={store.creditTxs}
+              canManageCustomers={can('credit:manage_customers')}
+              canRecordPayment={can('credit:record_payment')}
+              onRefresh={store.refreshAll}
+            />
+          )}
+
+          {currentTab === 'suppliers' && can('supplier:view') && (
+            <SuppliersView
+              suppliers={store.suppliers}
+              products={store.products}
+              canManage={can('supplier:manage')}
+              onRefresh={store.refreshAll}
+            />
+          )}
+
+          {currentTab === 'reports' && can('reports:view') && (
+            <ReportsView
+              summary={store.summary}
+              expenses={store.expenses}
+              canExport={can('reports:export')}
+            />
+          )}
+
+          {currentTab === 'employees' && can('employee:view') && (
+            <EmployeesView
+              canManage={can('employee:manage')}
+              onRefreshStation={store.refreshAll}
+            />
+          )}
+
+          {currentTab === 'audit' && can('audit:view') && <AuditLogsView />}
+
+          {currentTab === 'users' && can('user:view') && (
+            <UsersView
+              currentUserId={store.currentUser.id}
+              canManage={can('user:manage')}
+            />
+          )}
+
+          {currentTab === 'settings' && can('settings:view') && (
+            <SettingsView
+              station={store.station}
+              currentUser={store.currentUser}
+            />
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+export default App;

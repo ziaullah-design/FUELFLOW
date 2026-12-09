@@ -1,0 +1,263 @@
+import { apiRequest, downloadAuthenticatedCsv } from './client';
+import type {
+  AuditLogApi,
+  AuthUser,
+  CreditTxApi,
+  CustomerApi,
+  DeliveryApi,
+  EmployeeApi,
+  EmployeePaymentApi,
+  ExpenseApi,
+  FuelProductApi,
+  NozzleApi,
+  ReportsSummaryApi,
+  RoleName,
+  SaleRecordApi,
+  ShiftApi,
+  StationInfo,
+  SupplierApi,
+  SupplierPaymentApi,
+  TankApi,
+  UserAccountApi,
+} from './types';
+
+export const authApi = {
+  login: (username: string, password: string) =>
+    apiRequest<{ accessToken: string; user: AuthUser }>('/auth/login', {
+      method: 'POST',
+      skipAuthRefresh: true,
+      body: JSON.stringify({ username, password }),
+    }),
+  me: () => apiRequest<AuthUser>('/auth/me'),
+  logout: () =>
+    apiRequest<{ message: string }>('/auth/logout', {
+      method: 'POST',
+      skipAuthRefresh: true,
+      body: JSON.stringify({}),
+    }),
+};
+
+export const stationApi = {
+  getProfile: () => apiRequest<StationInfo>('/station'),
+  getAuditLogs: () => apiRequest<AuditLogApi[]>('/station/audit-logs'),
+};
+
+export const nozzlesApi = {
+  list: () => apiRequest<NozzleApi[]>('/nozzles'),
+  create: (payload: {
+    name: string;
+    tankId: string;
+    currentReading: number;
+    pricePerLitre: number;
+  }) =>
+    apiRequest<NozzleApi>('/nozzles', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  update: (
+    id: string,
+    payload: { name?: string; pricePerLitre?: number; status?: 'ACTIVE' | 'MAINTENANCE' }
+  ) =>
+    apiRequest<NozzleApi>(`/nozzles/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+};
+
+export const inventoryApi = {
+  listProducts: () => apiRequest<FuelProductApi[]>('/inventory/products'),
+  listTanks: () => apiRequest<TankApi[]>('/inventory/tanks'),
+  createTank: (payload: {
+    name: string;
+    fuelProductId: string;
+    capacityLitres: number;
+    currentStock: number;
+    lowStockThreshold: number;
+  }) =>
+    apiRequest<TankApi>('/inventory/tanks', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  adjustTank: (tankId: string, payload: { deltaLitres: number; reason: string }) =>
+    apiRequest<unknown>(`/inventory/tanks/${tankId}/adjust`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  listDeliveries: () => apiRequest<DeliveryApi[]>('/inventory/deliveries'),
+  recordDelivery: (payload: {
+    supplierId: string;
+    tankId: string;
+    deliveryDate: string;
+    litresOrdered: number;
+    litresDelivered: number;
+    purchasePricePerLitre: number;
+    invoiceNumber: string;
+  }) =>
+    apiRequest<DeliveryApi>('/inventory/deliveries', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+};
+
+export const shiftsApi = {
+  list: () => apiRequest<ShiftApi[]>('/shifts'),
+  open: (payload: { shiftName: 'MORNING' | 'EVENING' | 'NIGHT'; shiftDate: string; openingCash: number }) =>
+    apiRequest<ShiftApi>('/shifts/open', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  close: (shiftId: string, closingCash: number) =>
+    apiRequest<ShiftApi>(`/shifts/${shiftId}/close`, {
+      method: 'POST',
+      body: JSON.stringify({ closingCash }),
+    }),
+};
+
+export const salesApi = {
+  list: () => apiRequest<SaleRecordApi[]>('/sales'),
+  record: (payload: {
+    shiftId: string;
+    nozzleId: string;
+    readingDate: string;
+    openingReading: number;
+    closingReading: number;
+    testLitres: number;
+    paymentMode: 'CASH' | 'CREDIT';
+    customerId?: string;
+  }) =>
+    apiRequest<{ meterReading: SaleRecordApi; sale: SaleRecordApi['sale'] }>('/sales', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+};
+
+export const expensesApi = {
+  list: () => apiRequest<ExpenseApi[]>('/expenses'),
+  create: (payload: {
+    shiftId?: string;
+    expenseDate: string;
+    category: 'UTILITIES' | 'MAINTENANCE' | 'SALARY' | 'TRANSPORT' | 'OTHER';
+    amount: number;
+    paidTo: string;
+    notes?: string;
+  }) =>
+    apiRequest<ExpenseApi>('/expenses', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+};
+
+export const creditApi = {
+  listCustomers: () => apiRequest<CustomerApi[]>('/credit/customers'),
+  createCustomer: (payload: {
+    name: string;
+    company: string;
+    phone: string;
+    vehicleNumber: string;
+    creditLimit: number;
+  }) =>
+    apiRequest<CustomerApi>('/credit/customers', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  listTransactions: (customerId?: string) =>
+    apiRequest<CreditTxApi[]>(
+      customerId ? `/credit/transactions?customerId=${encodeURIComponent(customerId)}` : '/credit/transactions'
+    ),
+  recordCollection: (payload: {
+    customerId: string;
+    amount: number;
+    txDate: string;
+    referenceNo: string;
+    notes?: string;
+  }) =>
+    apiRequest<CreditTxApi>('/credit/collections', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+};
+
+export const suppliersApi = {
+  list: () => apiRequest<SupplierApi[]>('/suppliers'),
+  create: (payload: {
+    name: string;
+    fuelProductId?: string;
+    contactPerson: string;
+    phone: string;
+    email?: string;
+  }) =>
+    apiRequest<SupplierApi>('/suppliers', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  listPayments: () => apiRequest<SupplierPaymentApi[]>('/suppliers/payments'),
+  recordPayment: (payload: {
+    supplierId: string;
+    amount: number;
+    paymentDate: string;
+    referenceNo: string;
+    notes?: string;
+  }) =>
+    apiRequest<SupplierPaymentApi>('/suppliers/payments', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+};
+
+export const employeesApi = {
+  list: () => apiRequest<EmployeeApi[]>('/employees'),
+  listPayments: () => apiRequest<EmployeePaymentApi[]>('/employees/payments'),
+  create: (payload: {
+    fullName: string;
+    designation: string;
+    phone: string;
+    cnic?: string;
+    monthlySalary: number;
+    shiftPreference?: 'MORNING' | 'EVENING' | 'NIGHT';
+    joinedDate: string;
+  }) =>
+    apiRequest<EmployeeApi>('/employees', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  update: (id: string, payload: { isActive?: boolean; monthlySalary?: number; designation?: string }) =>
+    apiRequest<EmployeeApi>(`/employees/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  recordPayment: (
+    employeeId: string,
+    payload: {
+      type: 'SALARY' | 'ADVANCE';
+      amount: number;
+      paymentDate: string;
+      notes?: string;
+      recordAsShiftExpense?: boolean;
+    }
+  ) =>
+    apiRequest<EmployeePaymentApi>(`/employees/${employeeId}/payments`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+};
+
+export const reportsApi = {
+  summary: () => apiRequest<ReportsSummaryApi>('/reports/summary'),
+  downloadSalesCsv: () => downloadAuthenticatedCsv('/reports/export/sales.csv', 'fuelflow_sales_report.csv'),
+  downloadExpensesCsv: () =>
+    downloadAuthenticatedCsv('/reports/export/expenses.csv', 'fuelflow_expenses_report.csv'),
+};
+
+export const usersApi = {
+  list: () => apiRequest<UserAccountApi[]>('/users'),
+  create: (payload: { username: string; fullName: string; password: string; roleName: RoleName }) =>
+    apiRequest<UserAccountApi>('/users', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateStatus: (id: string, isActive: boolean) =>
+    apiRequest<UserAccountApi>(`/users/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isActive }),
+    }),
+};

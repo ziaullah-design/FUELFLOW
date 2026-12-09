@@ -1,0 +1,34 @@
+import { Router } from 'express';
+import { authRouter } from './auth.js';
+import { creditRouter } from './credit.js';
+import { devAuthRouter } from './devAuth.js';
+import { devPanelRouter } from './devPanel.js';
+import { employeesRouter } from './employees.js';
+import { expensesRouter } from './expenses.js';
+import { healthRouter } from './health.js';
+import { inventoryRouter } from './inventory.js';
+import { nozzlesRouter } from './nozzles.js';
+import { reportsRouter } from './reports.js';
+import { salesRouter } from './sales.js';
+import { shiftsRouter } from './shifts.js';
+import { stationRouter } from './station.js';
+import { suppliersRouter } from './suppliers.js';
+import { usersRouter } from './users.js';
+
+export const apiRouter = Router();
+
+apiRouter.use('/health', healthRouter);
+apiRouter.use('/auth', authRouter);
+apiRouter.use('/users', usersRouter);
+apiRouter.use('/station', stationRouter);
+apiRouter.use('/nozzles', nozzlesRouter);
+apiRouter.use('/inventory', inventoryRouter);
+apiRouter.use('/shifts', shiftsRouter);
+apiRouter.use('/sales', salesRouter);
+apiRouter.use('/expenses', expensesRouter);
+apiRouter.use('/credit', creditRouter);
+apiRouter.use('/suppliers', suppliersRouter);
+apiRouter.use('/employees', employeesRouter);
+apiRouter.use('/reports', reportsRouter);
+apiRouter.use('/dev/auth', devAuthRouter);
+apiRouter.use('/dev', devPanelRouter);
