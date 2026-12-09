@@ -1,6 +1,14 @@
-const API_BASE =
-  (typeof import.meta !== 'undefined' && (import.meta as { env?: Record<string, string> }).env?.VITE_API_BASE_URL) ||
-  '/api/v1';
+const CONFIGURED_API_BASE =
+  typeof import.meta !== 'undefined'
+    ? (import.meta as { env?: Record<string, string> }).env?.VITE_API_BASE_URL
+    : undefined;
+
+const API_BASE = CONFIGURED_API_BASE || '/api/v1';
+
+export function isStaticPreviewWithoutBackend(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.location.hostname.endsWith('github.io') && !CONFIGURED_API_BASE;
+}
 
 export class ApiError extends Error {
   public readonly status: number;
@@ -122,6 +130,13 @@ export async function apiRequest<T>(
     try {
       parsed = JSON.parse(text);
     } catch {
+      if (isStaticPreviewWithoutBackend()) {
+        throw new ApiError(
+          'Backend API is unavailable on static GitHub Pages hosting.',
+          503,
+          'BACKEND_UNAVAILABLE'
+        );
+      }
       throw new ApiError('Invalid server response.', res.status, 'INVALID_RESPONSE');
     }
   }

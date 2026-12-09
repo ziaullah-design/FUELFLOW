@@ -1,7 +1,8 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  base: command === 'build' ? '/FUELFLOW/' : '/',
   server: {
     proxy: {
       '/api': {
@@ -13,9 +14,9 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
-        main: resolve(__dirname, 'index.html'),
-        dev: resolve(__dirname, 'dev.html'),
+        main: resolve(import.meta.dirname, 'index.html'),
+        dev: resolve(import.meta.dirname, 'dev.html'),
       },
     },
   },
-});
+}));

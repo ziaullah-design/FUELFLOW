@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Fuel, Lock, AlertCircle } from 'lucide-react';
+import { Fuel, Lock, AlertCircle, Info } from 'lucide-react';
+import { isStaticPreviewWithoutBackend } from '../api/client';
 
 interface LoginViewProps {
   onLogin: (username: string, password: string) => Promise<void>;
@@ -11,6 +12,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, sessionNotice }) 
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isStaticPreview = isStaticPreviewWithoutBackend();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,6 +44,15 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, sessionNotice }) 
             <p className="text-xs text-gray-500 font-medium">Petrol Pump Management System • PKR</p>
           </div>
         </div>
+
+        {isStaticPreview && (
+          <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-3.5 text-xs font-medium flex items-start space-x-2.5">
+            <Info className="w-4 h-4 flex-shrink-0 mt-0.5 text-amber-600" />
+            <span>
+              <strong>Static GitHub Pages Preview:</strong> This hosted preview runs the FUELFLOW frontend only. The Express backend and PostgreSQL database are unavailable on GitHub Pages, so sign-in and live station transactions are disabled here.
+            </span>
+          </div>
+        )}
 
         {(sessionNotice || error) && (
           <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-3.5 text-xs font-medium flex items-start space-x-2.5">
