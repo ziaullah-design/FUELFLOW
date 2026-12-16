@@ -254,107 +254,170 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
 
         {/* Interactive SVG Revenue Donut Chart */}
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-base font-bold text-[#052E23] flex items-center space-x-2">
-                <PieChart className="w-4 h-4 text-emerald-700" />
-                <span>Revenue & Cash Mix</span>
-              </h3>
-              <p className="text-xs text-gray-500">Hover segments to inspect PKR</p>
+        <div className="relative overflow-hidden bg-gradient-to-br from-white via-white to-emerald-50/60 rounded-2xl p-6 shadow-sm border border-emerald-900/10 hover:shadow-md transition-all duration-300 flex flex-col justify-between">
+          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#052E23] via-emerald-500 to-amber-400" />
+          <div className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-emerald-400/10 blur-2xl pointer-events-none" />
+
+          <div className="relative flex items-center justify-between mb-3">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 bg-gradient-to-br from-[#052E23] to-emerald-700 text-amber-300 rounded-xl shadow-sm shadow-emerald-900/20">
+                <PieChart className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-[#052E23]">Revenue & Cash Mix</h3>
+                <p className="text-xs text-slate-500">Hover segments to inspect PKR</p>
+              </div>
+            </div>
+            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/80">
+              {hoveredSegment === 'cash'
+                ? `${Math.round((cashSalesAmount / donutTotal) * 100)}% Cash`
+                : hoveredSegment === 'credit'
+                  ? `${Math.round((creditSalesAmount / donutTotal) * 100)}% Credit`
+                  : hoveredSegment === 'expense'
+                    ? `${Math.round((totalExpensesAmount / donutTotal) * 100)}% Expense`
+                    : 'Live Mix'}
+            </span>
+          </div>
+
+          <div className="relative flex items-center justify-center my-3">
+            <div className="relative flex items-center justify-center">
+              <svg viewBox="0 0 140 140" className="w-44 h-44 -rotate-90 drop-shadow-sm">
+                <defs>
+                  <linearGradient id="cashGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#059669" />
+                    <stop offset="100%" stopColor="#047857" />
+                  </linearGradient>
+                  <linearGradient id="creditGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#FBBF24" />
+                    <stop offset="100%" stopColor="#D97706" />
+                  </linearGradient>
+                  <linearGradient id="expenseGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#FB7185" />
+                    <stop offset="100%" stopColor="#E11D48" />
+                  </linearGradient>
+                </defs>
+                <circle
+                  cx="70"
+                  cy="70"
+                  r={radius}
+                  fill="none"
+                  stroke="#EEF2F6"
+                  strokeWidth="16"
+                />
+                {cashSalesAmount > 0 && (
+                  <circle
+                    cx="70"
+                    cy="70"
+                    r={radius}
+                    fill="none"
+                    stroke="url(#cashGrad)"
+                    strokeWidth={hoveredSegment === 'cash' ? '19' : '16'}
+                    strokeDasharray={`${cashLen} ${circumference}`}
+                    strokeDashoffset={0}
+                    className={`transition-all duration-300 cursor-pointer ${
+                      hoveredSegment && hoveredSegment !== 'cash' ? 'opacity-35' : 'opacity-100'
+                    }`}
+                    onMouseEnter={() => setHoveredSegment('cash')}
+                    onMouseLeave={() => setHoveredSegment(null)}
+                  />
+                )}
+                {creditSalesAmount > 0 && (
+                  <circle
+                    cx="70"
+                    cy="70"
+                    r={radius}
+                    fill="none"
+                    stroke="url(#creditGrad)"
+                    strokeWidth={hoveredSegment === 'credit' ? '19' : '16'}
+                    strokeDasharray={`${creditLen} ${circumference}`}
+                    strokeDashoffset={-cashLen}
+                    className={`transition-all duration-300 cursor-pointer ${
+                      hoveredSegment && hoveredSegment !== 'credit' ? 'opacity-35' : 'opacity-100'
+                    }`}
+                    onMouseEnter={() => setHoveredSegment('credit')}
+                    onMouseLeave={() => setHoveredSegment(null)}
+                  />
+                )}
+                {totalExpensesAmount > 0 && (
+                  <circle
+                    cx="70"
+                    cy="70"
+                    r={radius}
+                    fill="none"
+                    stroke="url(#expenseGrad)"
+                    strokeWidth={hoveredSegment === 'expense' ? '19' : '16'}
+                    strokeDasharray={`${expenseLen} ${circumference}`}
+                    strokeDashoffset={-(cashLen + creditLen)}
+                    className={`transition-all duration-300 cursor-pointer ${
+                      hoveredSegment && hoveredSegment !== 'expense' ? 'opacity-35' : 'opacity-100'
+                    }`}
+                    onMouseEnter={() => setHoveredSegment('expense')}
+                    onMouseLeave={() => setHoveredSegment(null)}
+                  />
+                )}
+              </svg>
+              <div className="absolute w-24 h-24 rounded-full bg-gradient-to-b from-white to-emerald-50/70 shadow-inner border border-emerald-900/5 flex flex-col items-center justify-center text-center pointer-events-none px-1">
+                <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                  {centerLabel.title}
+                </span>
+                <span className={`text-xs font-black mt-0.5 leading-tight ${centerLabel.color}`}>
+                  PKR {centerLabel.value.toLocaleString()}
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center justify-center my-2 relative">
-            <svg viewBox="0 0 140 140" className="w-40 h-40 -rotate-90">
-              <circle
-                cx="70"
-                cy="70"
-                r={radius}
-                fill="none"
-                stroke="#F1F5F9"
-                strokeWidth="16"
-              />
-              {cashSalesAmount > 0 && (
-                <circle
-                  cx="70"
-                  cy="70"
-                  r={radius}
-                  fill="none"
-                  stroke="#059669"
-                  strokeWidth={hoveredSegment === 'cash' ? '19' : '16'}
-                  strokeDasharray={`${cashLen} ${circumference}`}
-                  strokeDashoffset={0}
-                  className="transition-all duration-200 cursor-pointer"
-                  onMouseEnter={() => setHoveredSegment('cash')}
-                  onMouseLeave={() => setHoveredSegment(null)}
-                />
-              )}
-              {creditSalesAmount > 0 && (
-                <circle
-                  cx="70"
-                  cy="70"
-                  r={radius}
-                  fill="none"
-                  stroke="#F59E0B"
-                  strokeWidth={hoveredSegment === 'credit' ? '19' : '16'}
-                  strokeDasharray={`${creditLen} ${circumference}`}
-                  strokeDashoffset={-cashLen}
-                  className="transition-all duration-200 cursor-pointer"
-                  onMouseEnter={() => setHoveredSegment('credit')}
-                  onMouseLeave={() => setHoveredSegment(null)}
-                />
-              )}
-              {totalExpensesAmount > 0 && (
-                <circle
-                  cx="70"
-                  cy="70"
-                  r={radius}
-                  fill="none"
-                  stroke="#E11D48"
-                  strokeWidth={hoveredSegment === 'expense' ? '19' : '16'}
-                  strokeDasharray={`${expenseLen} ${circumference}`}
-                  strokeDashoffset={-(cashLen + creditLen)}
-                  className="transition-all duration-200 cursor-pointer"
-                  onMouseEnter={() => setHoveredSegment('expense')}
-                  onMouseLeave={() => setHoveredSegment(null)}
-                />
-              )}
-            </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-              <span className="text-[10px] font-bold uppercase text-gray-400">
-                {centerLabel.title}
-              </span>
-              <span className={`text-sm font-black ${centerLabel.color}`}>
-                PKR {centerLabel.value.toLocaleString()}
-              </span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2 pt-3 border-t border-gray-100 text-[11px] font-semibold">
+          <div className="grid grid-cols-3 gap-2 pt-3 border-t border-emerald-900/10">
             <div
               onMouseEnter={() => setHoveredSegment('cash')}
               onMouseLeave={() => setHoveredSegment(null)}
-              className="flex items-center space-x-1.5 cursor-pointer"
+              className={`rounded-xl p-2 border transition-all duration-200 cursor-pointer ${
+                hoveredSegment === 'cash'
+                  ? 'bg-emerald-50 border-emerald-300 shadow-xs'
+                  : 'bg-white/80 border-slate-100 hover:border-emerald-200'
+              }`}
             >
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
-              <span className="text-gray-700">Cash</span>
+              <div className="flex items-center space-x-1.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-600" />
+                <span className="text-[11px] font-bold text-slate-700">Cash</span>
+              </div>
+              <p className="text-[11px] font-extrabold text-[#052E23] mt-1 truncate">
+                {Math.round((cashSalesAmount / donutTotal) * 100)}%
+              </p>
             </div>
             <div
               onMouseEnter={() => setHoveredSegment('credit')}
               onMouseLeave={() => setHoveredSegment(null)}
-              className="flex items-center space-x-1.5 cursor-pointer"
+              className={`rounded-xl p-2 border transition-all duration-200 cursor-pointer ${
+                hoveredSegment === 'credit'
+                  ? 'bg-amber-50 border-amber-300 shadow-xs'
+                  : 'bg-white/80 border-slate-100 hover:border-amber-200'
+              }`}
             >
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-              <span className="text-gray-700">Credit</span>
+              <div className="flex items-center space-x-1.5">
+                <span className="w-2 h-2 rounded-full bg-amber-500" />
+                <span className="text-[11px] font-bold text-slate-700">Credit</span>
+              </div>
+              <p className="text-[11px] font-extrabold text-amber-700 mt-1 truncate">
+                {Math.round((creditSalesAmount / donutTotal) * 100)}%
+              </p>
             </div>
             <div
               onMouseEnter={() => setHoveredSegment('expense')}
               onMouseLeave={() => setHoveredSegment(null)}
-              className="flex items-center space-x-1.5 cursor-pointer"
+              className={`rounded-xl p-2 border transition-all duration-200 cursor-pointer ${
+                hoveredSegment === 'expense'
+                  ? 'bg-rose-50 border-rose-300 shadow-xs'
+                  : 'bg-white/80 border-slate-100 hover:border-rose-200'
+              }`}
             >
-              <span className="w-2.5 h-2.5 rounded-full bg-rose-600" />
-              <span className="text-gray-700">Expense</span>
+              <div className="flex items-center space-x-1.5">
+                <span className="w-2 h-2 rounded-full bg-rose-600" />
+                <span className="text-[11px] font-bold text-slate-700">Expense</span>
+              </div>
+              <p className="text-[11px] font-extrabold text-rose-700 mt-1 truncate">
+                {Math.round((totalExpensesAmount / donutTotal) * 100)}%
+              </p>
             </div>
           </div>
         </div>
