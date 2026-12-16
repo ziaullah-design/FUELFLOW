@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  disableDemoMode,
+  enableDemoMode,
+  isDemoMode,
   restoreSession,
   setAccessToken,
   setSessionExpiredHandler,
@@ -153,7 +156,17 @@ export function useFuelFlowApiStore() {
 
   const login = async (username: string, password: string) => {
     setSessionNotice(null);
+    disableDemoMode();
     const res = await authApi.login(username, password);
+    setAccessToken(res.accessToken);
+    setCurrentUser(res.user);
+    await loadStationData(res.user);
+  };
+
+  const enterDemoMode = async () => {
+    setSessionNotice(null);
+    enableDemoMode();
+    const res = await authApi.login('demo.admin', 'demo');
     setAccessToken(res.accessToken);
     setCurrentUser(res.user);
     await loadStationData(res.user);
@@ -163,6 +176,7 @@ export function useFuelFlowApiStore() {
     try {
       await authApi.logout();
     } finally {
+      disableDemoMode();
       setAccessToken(null);
       setCurrentUser(null);
       clearState();
@@ -179,6 +193,7 @@ export function useFuelFlowApiStore() {
     authChecking,
     currentUser,
     sessionNotice,
+    isDemo: isDemoMode(),
     loadingData,
     dataError,
     station,
@@ -194,6 +209,7 @@ export function useFuelFlowApiStore() {
     deliveries,
     summary,
     login,
+    enterDemoMode,
     logout,
     refreshAll,
   };

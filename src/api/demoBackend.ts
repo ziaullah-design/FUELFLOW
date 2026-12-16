@@ -1,0 +1,961 @@
+import type {
+  AuditLogApi,
+  AuthUser,
+  CreditTxApi,
+  CustomerApi,
+  DeliveryApi,
+  EmployeeApi,
+  EmployeePaymentApi,
+  ExpenseApi,
+  FuelProductApi,
+  NozzleApi,
+  ReportsSummaryApi,
+  RoleName,
+  SaleRecordApi,
+  ShiftApi,
+  StationInfo,
+  SupplierApi,
+  SupplierPaymentApi,
+  TankApi,
+  UserAccountApi,
+} from './types';
+
+const ALL_PERMISSIONS = [
+  'dashboard:view',
+  'nozzle:view',
+  'nozzle:manage',
+  'nozzle:update_price',
+  'inventory:view',
+  'inventory:record_delivery',
+  'inventory:adjust_stock',
+  'shift:view',
+  'shift:open',
+  'shift:close',
+  'sales:view',
+  'sales:create',
+  'expense:view',
+  'expense:create',
+  'credit:view',
+  'credit:manage_customers',
+  'credit:record_payment',
+  'supplier:view',
+  'supplier:manage',
+  'reports:view',
+  'reports:export',
+  'employee:view',
+  'employee:manage',
+  'audit:view',
+  'user:view',
+  'user:manage',
+  'settings:manage',
+];
+
+function createInitialDemoState() {
+  const today = new Date().toISOString().slice(0, 10);
+
+  const user: AuthUser = {
+    id: 'demo-user-admin',
+    username: 'demo.admin',
+    fullName: 'Station Admin (Demo)',
+    role: 'admin',
+    stationId: 'demo-station-01',
+    stationCode: 'STATION-01',
+    permissions: ALL_PERMISSIONS,
+  };
+
+  const station: StationInfo = {
+    id: 'demo-station-01',
+    code: 'STATION-01',
+    name: 'FUELFLOW Expressway Service Station #01',
+    city: 'Islamabad',
+    currency: 'PKR',
+    isActive: true,
+  };
+
+  const products: FuelProductApi[] = [
+    { id: 'prod-petrol', code: 'PETROL', name: 'Petrol', pricePerLitre: 285.5 },
+    { id: 'prod-diesel', code: 'DIESEL', name: 'Diesel', pricePerLitre: 293.0 },
+  ];
+
+  const tanks: TankApi[] = [
+    {
+      id: 'tank-petrol-1',
+      stationId: station.id,
+      fuelProductId: 'prod-petrol',
+      name: 'Underground Tank 1 - Petrol',
+      capacityLitres: 25000,
+      currentStock: 16700,
+      lowStockThreshold: 3000,
+      fuelProduct: { id: 'prod-petrol', name: 'Petrol', code: 'PETROL', pricePerLitre: 285.5 },
+    },
+    {
+      id: 'tank-diesel-1',
+      stationId: station.id,
+      fuelProductId: 'prod-diesel',
+      name: 'Underground Tank 2 - Diesel',
+      capacityLitres: 30000,
+      currentStock: 21350,
+      lowStockThreshold: 4000,
+      fuelProduct: { id: 'prod-diesel', name: 'Diesel', code: 'DIESEL', pricePerLitre: 293.0 },
+    },
+  ];
+
+  const nozzles: NozzleApi[] = [
+    {
+      id: 'noz-1',
+      name: 'Nozzle 1 - Petrol',
+      tankId: 'tank-petrol-1',
+      fuelProductId: 'prod-petrol',
+      currentReading: 45350,
+      pricePerLitre: 285.5,
+      status: 'ACTIVE',
+      tank: { id: 'tank-petrol-1', name: 'Underground Tank 1 - Petrol', currentStock: 16700 },
+      fuelProduct: { id: 'prod-petrol', name: 'Petrol', code: 'PETROL' },
+    },
+    {
+      id: 'noz-2',
+      name: 'Nozzle 2 - Petrol',
+      tankId: 'tank-petrol-1',
+      fuelProductId: 'prod-petrol',
+      currentReading: 38120,
+      pricePerLitre: 285.5,
+      status: 'ACTIVE',
+      tank: { id: 'tank-petrol-1', name: 'Underground Tank 1 - Petrol', currentStock: 16700 },
+      fuelProduct: { id: 'prod-petrol', name: 'Petrol', code: 'PETROL' },
+    },
+    {
+      id: 'noz-3',
+      name: 'Nozzle 3 - Diesel',
+      tankId: 'tank-diesel-1',
+      fuelProductId: 'prod-diesel',
+      currentReading: 62450,
+      pricePerLitre: 293.0,
+      status: 'ACTIVE',
+      tank: { id: 'tank-diesel-1', name: 'Underground Tank 2 - Diesel', currentStock: 21350 },
+      fuelProduct: { id: 'prod-diesel', name: 'Diesel', code: 'DIESEL' },
+    },
+    {
+      id: 'noz-4',
+      name: 'Nozzle 4 - Diesel',
+      tankId: 'tank-diesel-1',
+      fuelProductId: 'prod-diesel',
+      currentReading: 29800,
+      pricePerLitre: 293.0,
+      status: 'MAINTENANCE',
+      tank: { id: 'tank-diesel-1', name: 'Underground Tank 2 - Diesel', currentStock: 21350 },
+      fuelProduct: { id: 'prod-diesel', name: 'Diesel', code: 'DIESEL' },
+    },
+  ];
+
+  const shifts: ShiftApi[] = [
+    {
+      id: 'shift-open-1',
+      shiftName: 'MORNING',
+      shiftDate: today,
+      status: 'OPEN',
+      openingCash: 50000,
+      closingCash: 0,
+      totalSales: 333550,
+      cashSales: 171300,
+      creditSales: 162250,
+      cashCollections: 25000,
+      expensesTotal: 12500,
+      expectedCash: 233800,
+      shortageOrExcess: 0,
+      openedAt: `${today}T06:00:00.000Z`,
+      closedAt: null,
+      cashier: { id: user.id, username: user.username, fullName: user.fullName },
+    },
+  ];
+
+  const customers: CustomerApi[] = [
+    {
+      id: 'cust-1',
+      name: 'Al-Madina Transport',
+      company: 'Al-Madina Goods Carrier Pvt Ltd',
+      phone: '0300-5551234',
+      vehicleNumber: 'LEA-4590',
+      creditLimit: 500000,
+      currentBalance: 142250,
+      isActive: true,
+    },
+    {
+      id: 'cust-2',
+      name: 'Crescent Logistics',
+      company: 'Crescent Express Fleet',
+      phone: '0321-8899001',
+      vehicleNumber: 'ICT-7782',
+      creditLimit: 300000,
+      currentBalance: 85000,
+      isActive: true,
+    },
+  ];
+
+  const sales: SaleRecordApi[] = [
+    {
+      id: 'sale-rec-1',
+      shiftId: 'shift-open-1',
+      nozzleId: 'noz-1',
+      readingDate: today,
+      openingReading: 44750,
+      closingReading: 45350,
+      testLitres: 0,
+      soldLitres: 600,
+      nozzle: { id: 'noz-1', name: 'Nozzle 1 - Petrol' },
+      shift: { id: 'shift-open-1', shiftName: 'MORNING', shiftDate: today },
+      sale: {
+        id: 'sale-1',
+        paymentMode: 'CASH',
+        litres: 600,
+        pricePerLitre: 285.5,
+        totalAmount: 171300,
+        customerId: null,
+      },
+    },
+    {
+      id: 'sale-rec-2',
+      shiftId: 'shift-open-1',
+      nozzleId: 'noz-3',
+      readingDate: today,
+      openingReading: 61900,
+      closingReading: 62450,
+      testLitres: 0,
+      soldLitres: 550,
+      nozzle: { id: 'noz-3', name: 'Nozzle 3 - Diesel' },
+      shift: { id: 'shift-open-1', shiftName: 'MORNING', shiftDate: today },
+      sale: {
+        id: 'sale-2',
+        paymentMode: 'CREDIT',
+        litres: 550,
+        pricePerLitre: 293.0,
+        totalAmount: 162250,
+        customerId: 'cust-1',
+      },
+    },
+  ];
+
+  const expenses: ExpenseApi[] = [
+    {
+      id: 'exp-1',
+      shiftId: 'shift-open-1',
+      expenseDate: today,
+      category: 'UTILITIES',
+      amount: 8500,
+      paidTo: 'IESCO Utility Bill',
+      notes: 'Generator & canopy lighting',
+      recordedBy: { id: user.id, username: user.username, fullName: user.fullName },
+    },
+    {
+      id: 'exp-2',
+      shiftId: 'shift-open-1',
+      expenseDate: today,
+      category: 'MAINTENANCE',
+      amount: 4000,
+      paidTo: 'Dispenser Calibration Tech',
+      notes: 'Nozzle 4 meter seal inspection',
+      recordedBy: { id: user.id, username: user.username, fullName: user.fullName },
+    },
+  ];
+
+  const creditTxs: CreditTxApi[] = [
+    {
+      id: 'ctx-1',
+      customerId: 'cust-1',
+      txDate: today,
+      type: 'FUEL_PURCHASE',
+      amount: 162250,
+      balanceAfter: 167250,
+      referenceNo: 'INV-550D',
+      notes: 'Fleet diesel fill — Nozzle 3',
+      customer: { id: 'cust-1', name: 'Al-Madina Transport', vehicleNumber: 'LEA-4590' },
+    },
+    {
+      id: 'ctx-2',
+      customerId: 'cust-1',
+      txDate: today,
+      type: 'PAYMENT_RECEIVED',
+      amount: 25000,
+      balanceAfter: 142250,
+      referenceNo: 'REC-2309',
+      notes: 'Partial cash collection',
+      customer: { id: 'cust-1', name: 'Al-Madina Transport', vehicleNumber: 'LEA-4590' },
+    },
+  ];
+
+  const suppliers: SupplierApi[] = [
+    {
+      id: 'sup-1',
+      name: 'PSO Depot Islamabad',
+      fuelProductId: 'prod-petrol',
+      contactPerson: 'Tariq Mahmood',
+      phone: '051-5559988',
+      email: 'dispatch@pso-depot.example',
+      currentPayable: 450000,
+      fuelProduct: { id: 'prod-petrol', name: 'Petrol', code: 'PETROL' },
+    },
+    {
+      id: 'sup-2',
+      name: 'Attock Petroleum Supply',
+      fuelProductId: 'prod-diesel',
+      contactPerson: 'Kamran Akmal',
+      phone: '051-4447711',
+      email: 'orders@apl-supply.example',
+      currentPayable: 320000,
+      fuelProduct: { id: 'prod-diesel', name: 'Diesel', code: 'DIESEL' },
+    },
+  ];
+
+  const deliveries: DeliveryApi[] = [
+    {
+      id: 'del-1',
+      supplierId: 'sup-1',
+      tankId: 'tank-petrol-1',
+      deliveryDate: today,
+      litresOrdered: 10000,
+      litresDelivered: 10000,
+      purchasePricePerLitre: 278.0,
+      totalAmount: 2780000,
+      invoiceNumber: 'PSO-88412',
+      supplier: { id: 'sup-1', name: 'PSO Depot Islamabad' },
+      tank: { id: 'tank-petrol-1', name: 'Underground Tank 1 - Petrol' },
+      fuelProduct: { id: 'prod-petrol', name: 'Petrol', code: 'PETROL' },
+    },
+  ];
+
+  const supplierPayments: SupplierPaymentApi[] = [
+    {
+      id: 'spay-1',
+      supplierId: 'sup-1',
+      paymentDate: today,
+      amount: 500000,
+      balanceAfter: 450000,
+      referenceNo: 'CHQ-10923',
+      notes: 'Bank transfer toward PSO-88412',
+      supplier: { id: 'sup-1', name: 'PSO Depot Islamabad' },
+    },
+  ];
+
+  const employees: EmployeeApi[] = [
+    {
+      id: 'emp-1',
+      fullName: 'Muhammad Bilal',
+      designation: 'Senior Pump Attendant',
+      phone: '0301-4455667',
+      cnic: '61101-1234567-1',
+      monthlySalary: 38000,
+      shiftPreference: 'MORNING',
+      isActive: true,
+      joinedDate: '2024-03-01',
+    },
+    {
+      id: 'emp-2',
+      fullName: 'Usman Ali',
+      designation: 'Shift Supervisor',
+      phone: '0333-9988776',
+      cnic: '61101-7654321-3',
+      monthlySalary: 52000,
+      shiftPreference: 'EVENING',
+      isActive: true,
+      joinedDate: '2023-11-15',
+    },
+  ];
+
+  const employeePayments: EmployeePaymentApi[] = [
+    {
+      id: 'epay-1',
+      employeeId: 'emp-1',
+      paymentDate: today,
+      type: 'ADVANCE',
+      amount: 5000,
+      notes: 'Mid-month salary advance',
+      employee: { id: 'emp-1', fullName: 'Muhammad Bilal', designation: 'Senior Pump Attendant' },
+    },
+  ];
+
+  const users: UserAccountApi[] = [
+    {
+      id: user.id,
+      username: 'demo.admin',
+      fullName: 'Station Admin (Demo)',
+      isActive: true,
+      stationId: station.id,
+      role: 'admin',
+      createdAt: `${today}T06:00:00.000Z`,
+    },
+    {
+      id: 'demo-user-mgr',
+      username: 'station.manager',
+      fullName: 'Usman Ali (Manager)',
+      isActive: true,
+      stationId: station.id,
+      role: 'manager',
+      createdAt: `${today}T06:00:00.000Z`,
+    },
+    {
+      id: 'demo-user-cashier',
+      username: 'morning.cashier',
+      fullName: 'Bilal Ahmed (Cashier)',
+      isActive: true,
+      stationId: station.id,
+      role: 'cashier',
+      createdAt: `${today}T06:00:00.000Z`,
+    },
+  ];
+
+  const auditLogs: AuditLogApi[] = [
+    {
+      id: 'aud-1',
+      action: 'DEMO_SESSION_STARTED',
+      entityType: 'STATION',
+      entityId: station.id,
+      previousData: null,
+      newData: { mode: 'Interactive Client Demo' },
+      createdAt: new Date().toISOString(),
+      actor: { id: user.id, username: user.username, fullName: user.fullName },
+    },
+  ];
+
+  return {
+    user,
+    station,
+    products,
+    tanks,
+    nozzles,
+    shifts,
+    sales,
+    expenses,
+    customers,
+    creditTxs,
+    suppliers,
+    deliveries,
+    supplierPayments,
+    employees,
+    employeePayments,
+    users,
+    auditLogs,
+  };
+}
+
+let state = createInitialDemoState();
+
+export function resetDemoState(): AuthUser {
+  state = createInitialDemoState();
+  return state.user;
+}
+
+function addAudit(action: string, entityType: string, entityId: string, newData: unknown) {
+  state.auditLogs.unshift({
+    id: `aud-${Date.now()}`,
+    action,
+    entityType,
+    entityId,
+    previousData: null,
+    newData,
+    createdAt: new Date().toISOString(),
+    actor: {
+      id: state.user.id,
+      username: state.user.username,
+      fullName: state.user.fullName,
+    },
+  });
+}
+
+function syncNozzleTanks(tankId: string, newStock: number) {
+  state.nozzles = state.nozzles.map((n) =>
+    n.tankId === tankId ? { ...n, tank: { ...n.tank, currentStock: newStock } } : n
+  );
+}
+
+function computeSummary(): ReportsSummaryApi {
+  const cashSales = state.sales
+    .filter((s) => s.sale?.paymentMode !== 'CREDIT')
+    .reduce((acc, s) => acc + Number(s.sale?.totalAmount ?? 0), 0);
+  const creditSales = state.sales
+    .filter((s) => s.sale?.paymentMode === 'CREDIT')
+    .reduce((acc, s) => acc + Number(s.sale?.totalAmount ?? 0), 0);
+  const totalSales = cashSales + creditSales;
+  const totalLitres = state.sales.reduce((acc, s) => acc + Number(s.soldLitres ?? 0), 0);
+  const totalExpenses = state.expenses.reduce((acc, e) => acc + Number(e.amount ?? 0), 0);
+  const totalCreditOutstanding = state.customers.reduce(
+    (acc, c) => acc + Number(c.currentBalance ?? 0),
+    0
+  );
+  const totalTankStock = state.tanks.reduce((acc, t) => acc + Number(t.currentStock ?? 0), 0);
+
+  return {
+    currency: state.station.currency,
+    totalSales,
+    cashSales,
+    creditSales,
+    totalLitres,
+    totalExpenses,
+    netRevenue: totalSales - totalExpenses,
+    totalCreditOutstanding,
+    totalTankStock,
+  };
+}
+
+export async function handleDemoApiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const method = (options.method || 'GET').toUpperCase();
+  const body = options.body ? (JSON.parse(String(options.body)) as Record<string, unknown>) : {};
+
+  if (path === '/auth/login' && method === 'POST') {
+    const user = resetDemoState();
+    return { accessToken: 'demo-access-token', user } as T;
+  }
+  if (path === '/auth/me') {
+    return state.user as T;
+  }
+  if (path === '/auth/logout') {
+    return { message: 'Logged out of demo session.' } as T;
+  }
+
+  if (path === '/station' && method === 'GET') {
+    return state.station as T;
+  }
+  if (path === '/station/audit-logs' && method === 'GET') {
+    return state.auditLogs as T;
+  }
+
+  if (path === '/nozzles' && method === 'GET') {
+    return state.nozzles as T;
+  }
+  if (path === '/nozzles' && method === 'POST') {
+    const tank = state.tanks.find((t) => t.id === body.tankId);
+    if (!tank) throw new Error('Selected tank not found.');
+    const created: NozzleApi = {
+      id: `noz-${Date.now()}`,
+      name: String(body.name),
+      tankId: tank.id,
+      fuelProductId: tank.fuelProductId,
+      currentReading: Number(body.currentReading ?? 0),
+      pricePerLitre: Number(body.pricePerLitre ?? tank.fuelProduct.pricePerLitre),
+      status: 'ACTIVE',
+      tank: { id: tank.id, name: tank.name, currentStock: tank.currentStock },
+      fuelProduct: {
+        id: tank.fuelProduct.id,
+        name: tank.fuelProduct.name,
+        code: tank.fuelProduct.code,
+      },
+    };
+    state.nozzles.push(created);
+    addAudit('NOZZLE_CREATED', 'NOZZLE', created.id, created);
+    return created as T;
+  }
+  if (path.startsWith('/nozzles/') && method === 'PATCH') {
+    const id = path.replace('/nozzles/', '');
+    const nozzle = state.nozzles.find((n) => n.id === id);
+    if (!nozzle) throw new Error('Nozzle not found.');
+    if (body.name !== undefined) nozzle.name = String(body.name);
+    if (body.pricePerLitre !== undefined) nozzle.pricePerLitre = Number(body.pricePerLitre);
+    if (body.status === 'ACTIVE' || body.status === 'MAINTENANCE') nozzle.status = body.status;
+    addAudit('NOZZLE_UPDATED', 'NOZZLE', nozzle.id, body);
+    return nozzle as T;
+  }
+
+  if (path === '/inventory/products' && method === 'GET') {
+    return state.products as T;
+  }
+  if (path === '/inventory/tanks' && method === 'GET') {
+    return state.tanks as T;
+  }
+  if (path === '/inventory/tanks' && method === 'POST') {
+    const prod = state.products.find((p) => p.id === body.fuelProductId);
+    if (!prod) throw new Error('Fuel product not found.');
+    const created: TankApi = {
+      id: `tank-${Date.now()}`,
+      stationId: state.station.id,
+      fuelProductId: prod.id,
+      name: String(body.name),
+      capacityLitres: Number(body.capacityLitres),
+      currentStock: Number(body.currentStock),
+      lowStockThreshold: Number(body.lowStockThreshold),
+      fuelProduct: { ...prod },
+    };
+    state.tanks.push(created);
+    addAudit('TANK_CREATED', 'TANK', created.id, created);
+    return created as T;
+  }
+  if (path.startsWith('/inventory/tanks/') && path.endsWith('/adjust') && method === 'POST') {
+    const tankId = path.split('/')[3];
+    const tank = state.tanks.find((t) => t.id === tankId);
+    if (!tank) throw new Error('Tank not found.');
+    const nextStock = Number(tank.currentStock) + Number(body.deltaLitres);
+    if (nextStock < 0) throw new Error('Stock cannot become negative.');
+    tank.currentStock = nextStock;
+    syncNozzleTanks(tank.id, nextStock);
+    addAudit('TANK_ADJUSTED', 'TANK', tank.id, body);
+    return tank as T;
+  }
+  if (path === '/inventory/deliveries' && method === 'GET') {
+    return state.deliveries as T;
+  }
+  if (path === '/inventory/deliveries' && method === 'POST') {
+    const supplier = state.suppliers.find((s) => s.id === body.supplierId);
+    const tank = state.tanks.find((t) => t.id === body.tankId);
+    if (!supplier || !tank) throw new Error('Supplier or tank not found.');
+    const litresDelivered = Number(body.litresDelivered);
+    const price = Number(body.purchasePricePerLitre);
+    const totalAmount = litresDelivered * price;
+    tank.currentStock = Number(tank.currentStock) + litresDelivered;
+    syncNozzleTanks(tank.id, Number(tank.currentStock));
+    supplier.currentPayable = Number(supplier.currentPayable) + totalAmount;
+    const created: DeliveryApi = {
+      id: `del-${Date.now()}`,
+      supplierId: supplier.id,
+      tankId: tank.id,
+      deliveryDate: String(body.deliveryDate),
+      litresOrdered: Number(body.litresOrdered),
+      litresDelivered,
+      purchasePricePerLitre: price,
+      totalAmount,
+      invoiceNumber: String(body.invoiceNumber),
+      supplier: { id: supplier.id, name: supplier.name },
+      tank: { id: tank.id, name: tank.name },
+      fuelProduct: {
+        id: tank.fuelProduct.id,
+        name: tank.fuelProduct.name,
+        code: tank.fuelProduct.code,
+      },
+    };
+    state.deliveries.unshift(created);
+    addAudit('DELIVERY_RECORDED', 'DELIVERY', created.id, created);
+    return created as T;
+  }
+
+  if (path === '/shifts' && method === 'GET') {
+    return state.shifts as T;
+  }
+  if (path === '/shifts/open' && method === 'POST') {
+    if (state.shifts.some((s) => s.status === 'OPEN')) {
+      throw new Error('Close the currently open shift before opening a new shift.');
+    }
+    const openingCash = Number(body.openingCash ?? 0);
+    const created: ShiftApi = {
+      id: `shift-${Date.now()}`,
+      shiftName: (body.shiftName as ShiftApi['shiftName']) || 'MORNING',
+      shiftDate: String(body.shiftDate),
+      status: 'OPEN',
+      openingCash,
+      closingCash: 0,
+      totalSales: 0,
+      cashSales: 0,
+      creditSales: 0,
+      cashCollections: 0,
+      expensesTotal: 0,
+      expectedCash: openingCash,
+      shortageOrExcess: 0,
+      openedAt: new Date().toISOString(),
+      closedAt: null,
+      cashier: { id: state.user.id, username: state.user.username, fullName: state.user.fullName },
+    };
+    state.shifts.unshift(created);
+    addAudit('SHIFT_OPENED', 'SHIFT', created.id, created);
+    return created as T;
+  }
+  if (path.startsWith('/shifts/') && path.endsWith('/close') && method === 'POST') {
+    const shiftId = path.split('/')[2];
+    const shift = state.shifts.find((s) => s.id === shiftId);
+    if (!shift || shift.status === 'CLOSED') throw new Error('Open shift not found.');
+    const closingCash = Number(body.closingCash ?? 0);
+    shift.status = 'CLOSED';
+    shift.closingCash = closingCash;
+    shift.shortageOrExcess = closingCash - shift.expectedCash;
+    shift.closedAt = new Date().toISOString();
+    addAudit('SHIFT_CLOSED', 'SHIFT', shift.id, { closingCash, expectedCash: shift.expectedCash });
+    return shift as T;
+  }
+
+  if (path === '/sales' && method === 'GET') {
+    return state.sales as T;
+  }
+  if (path === '/sales' && method === 'POST') {
+    const nozzle = state.nozzles.find((n) => n.id === body.nozzleId);
+    const shift = state.shifts.find((s) => s.id === body.shiftId);
+    if (!nozzle || !shift) throw new Error('Nozzle or shift not found.');
+    const tank = state.tanks.find((t) => t.id === nozzle.tankId);
+    if (!tank) throw new Error('Connected tank not found.');
+
+    const opening = Number(body.openingReading);
+    const closing = Number(body.closingReading);
+    const testLitres = Number(body.testLitres ?? 0);
+    const soldLitres = closing - opening - testLitres;
+    if (soldLitres <= 0) throw new Error('Closing meter must be greater than opening + test litres.');
+    if (Number(tank.currentStock) < soldLitres) {
+      throw new Error('Insufficient tank stock for this sale.');
+    }
+
+    const price = Number(nozzle.pricePerLitre);
+    const totalAmount = soldLitres * price;
+    const paymentMode = body.paymentMode === 'CREDIT' ? 'CREDIT' : 'CASH';
+
+    if (paymentMode === 'CREDIT') {
+      const customer = state.customers.find((c) => c.id === body.customerId);
+      if (!customer) throw new Error('Select a customer for credit sale.');
+      customer.currentBalance = Number(customer.currentBalance) + totalAmount;
+      state.creditTxs.unshift({
+        id: `ctx-${Date.now()}`,
+        customerId: customer.id,
+        txDate: String(body.readingDate),
+        type: 'FUEL_PURCHASE',
+        amount: totalAmount,
+        balanceAfter: customer.currentBalance,
+        referenceNo: `SALE-${Date.now().toString().slice(-4)}`,
+        notes: `${soldLitres} L via ${nozzle.name}`,
+        customer: { id: customer.id, name: customer.name, vehicleNumber: customer.vehicleNumber },
+      });
+      shift.creditSales = Number(shift.creditSales) + totalAmount;
+    } else {
+      shift.cashSales = Number(shift.cashSales) + totalAmount;
+      shift.expectedCash = Number(shift.expectedCash) + totalAmount;
+    }
+
+    shift.totalSales = Number(shift.totalSales) + totalAmount;
+    nozzle.currentReading = closing;
+    tank.currentStock = Number(tank.currentStock) - soldLitres;
+    syncNozzleTanks(tank.id, Number(tank.currentStock));
+
+    const saleRec: SaleRecordApi = {
+      id: `sale-rec-${Date.now()}`,
+      shiftId: shift.id,
+      nozzleId: nozzle.id,
+      readingDate: String(body.readingDate),
+      openingReading: opening,
+      closingReading: closing,
+      testLitres,
+      soldLitres,
+      nozzle: { id: nozzle.id, name: nozzle.name },
+      shift: { id: shift.id, shiftName: shift.shiftName, shiftDate: shift.shiftDate },
+      sale: {
+        id: `sale-${Date.now()}`,
+        paymentMode,
+        litres: soldLitres,
+        pricePerLitre: price,
+        totalAmount,
+        customerId: paymentMode === 'CREDIT' ? String(body.customerId) : null,
+      },
+    };
+    state.sales.unshift(saleRec);
+    addAudit('SALE_RECORDED', 'SALE', saleRec.id, { soldLitres, totalAmount, paymentMode });
+    return { meterReading: saleRec, sale: saleRec.sale } as T;
+  }
+
+  if (path === '/expenses' && method === 'GET') {
+    return state.expenses as T;
+  }
+  if (path === '/expenses' && method === 'POST') {
+    const amount = Number(body.amount);
+    const created: ExpenseApi = {
+      id: `exp-${Date.now()}`,
+      shiftId: body.shiftId ? String(body.shiftId) : null,
+      expenseDate: String(body.expenseDate),
+      category: (body.category as ExpenseApi['category']) || 'OTHER',
+      amount,
+      paidTo: String(body.paidTo),
+      notes: body.notes ? String(body.notes) : null,
+      recordedBy: { id: state.user.id, username: state.user.username, fullName: state.user.fullName },
+    };
+    state.expenses.unshift(created);
+    const openShift = state.shifts.find((s) => s.status === 'OPEN');
+    if (openShift) {
+      openShift.expensesTotal = Number(openShift.expensesTotal) + amount;
+      openShift.expectedCash = Number(openShift.expectedCash) - amount;
+    }
+    addAudit('EXPENSE_RECORDED', 'EXPENSE', created.id, created);
+    return created as T;
+  }
+
+  if (path === '/credit/customers' && method === 'GET') {
+    return state.customers as T;
+  }
+  if (path === '/credit/customers' && method === 'POST') {
+    const created: CustomerApi = {
+      id: `cust-${Date.now()}`,
+      name: String(body.name),
+      company: String(body.company),
+      phone: String(body.phone),
+      vehicleNumber: String(body.vehicleNumber),
+      creditLimit: Number(body.creditLimit),
+      currentBalance: 0,
+      isActive: true,
+    };
+    state.customers.push(created);
+    addAudit('CUSTOMER_CREATED', 'CUSTOMER', created.id, created);
+    return created as T;
+  }
+  if (path.startsWith('/credit/transactions') && method === 'GET') {
+    return state.creditTxs as T;
+  }
+  if (path === '/credit/collections' && method === 'POST') {
+    const customer = state.customers.find((c) => c.id === body.customerId);
+    if (!customer) throw new Error('Customer not found.');
+    const amount = Number(body.amount);
+    if (amount <= 0 || amount > Number(customer.currentBalance)) {
+      throw new Error('Payment amount must be positive and not exceed balance.');
+    }
+    customer.currentBalance = Number(customer.currentBalance) - amount;
+    const openShift = state.shifts.find((s) => s.status === 'OPEN');
+    if (openShift) {
+      openShift.cashCollections = Number(openShift.cashCollections) + amount;
+      openShift.expectedCash = Number(openShift.expectedCash) + amount;
+    }
+    const tx: CreditTxApi = {
+      id: `ctx-${Date.now()}`,
+      customerId: customer.id,
+      txDate: String(body.txDate),
+      type: 'PAYMENT_RECEIVED',
+      amount,
+      balanceAfter: customer.currentBalance,
+      referenceNo: String(body.referenceNo),
+      notes: body.notes ? String(body.notes) : null,
+      customer: { id: customer.id, name: customer.name, vehicleNumber: customer.vehicleNumber },
+    };
+    state.creditTxs.unshift(tx);
+    addAudit('CREDIT_COLLECTION_RECORDED', 'CREDIT_TX', tx.id, tx);
+    return tx as T;
+  }
+
+  if (path === '/suppliers' && method === 'GET') {
+    return state.suppliers as T;
+  }
+  if (path === '/suppliers' && method === 'POST') {
+    const prod = state.products.find((p) => p.id === body.fuelProductId) ?? null;
+    const created: SupplierApi = {
+      id: `sup-${Date.now()}`,
+      name: String(body.name),
+      fuelProductId: prod?.id ?? null,
+      contactPerson: String(body.contactPerson),
+      phone: String(body.phone),
+      email: body.email ? String(body.email) : null,
+      currentPayable: 0,
+      fuelProduct: prod ? { id: prod.id, name: prod.name, code: prod.code } : null,
+    };
+    state.suppliers.push(created);
+    return created as T;
+  }
+  if (path === '/suppliers/payments' && method === 'GET') {
+    return state.supplierPayments as T;
+  }
+  if (path === '/suppliers/payments' && method === 'POST') {
+    const supplier = state.suppliers.find((s) => s.id === body.supplierId);
+    if (!supplier) throw new Error('Supplier not found.');
+    const amount = Number(body.amount);
+    supplier.currentPayable = Math.max(0, Number(supplier.currentPayable) - amount);
+    const pay: SupplierPaymentApi = {
+      id: `spay-${Date.now()}`,
+      supplierId: supplier.id,
+      paymentDate: String(body.paymentDate),
+      amount,
+      balanceAfter: supplier.currentPayable,
+      referenceNo: String(body.referenceNo),
+      notes: body.notes ? String(body.notes) : null,
+      supplier: { id: supplier.id, name: supplier.name },
+    };
+    state.supplierPayments.unshift(pay);
+    return pay as T;
+  }
+
+  if (path === '/employees' && method === 'GET') {
+    return state.employees as T;
+  }
+  if (path === '/employees/payments' && method === 'GET') {
+    return state.employeePayments as T;
+  }
+  if (path === '/employees' && method === 'POST') {
+    const created: EmployeeApi = {
+      id: `emp-${Date.now()}`,
+      fullName: String(body.fullName),
+      designation: String(body.designation),
+      phone: String(body.phone),
+      cnic: body.cnic ? String(body.cnic) : null,
+      monthlySalary: Number(body.monthlySalary),
+      shiftPreference: (body.shiftPreference as EmployeeApi['shiftPreference']) ?? null,
+      isActive: true,
+      joinedDate: String(body.joinedDate),
+    };
+    state.employees.push(created);
+    return created as T;
+  }
+  if (path.startsWith('/employees/') && path.endsWith('/payments') && method === 'POST') {
+    const empId = path.split('/')[2];
+    const emp = state.employees.find((e) => e.id === empId);
+    if (!emp) throw new Error('Employee not found.');
+    const pay: EmployeePaymentApi = {
+      id: `epay-${Date.now()}`,
+      employeeId: emp.id,
+      paymentDate: String(body.paymentDate),
+      type: body.type === 'ADVANCE' ? 'ADVANCE' : 'SALARY',
+      amount: Number(body.amount),
+      notes: body.notes ? String(body.notes) : null,
+      employee: { id: emp.id, fullName: emp.fullName, designation: emp.designation },
+    };
+    state.employeePayments.unshift(pay);
+    return pay as T;
+  }
+  if (path.startsWith('/employees/') && method === 'PATCH') {
+    const empId = path.split('/')[2];
+    const emp = state.employees.find((e) => e.id === empId);
+    if (!emp) throw new Error('Employee not found.');
+    if (body.isActive !== undefined) emp.isActive = Boolean(body.isActive);
+    if (body.monthlySalary !== undefined) emp.monthlySalary = Number(body.monthlySalary);
+    if (body.designation !== undefined) emp.designation = String(body.designation);
+    return emp as T;
+  }
+
+  if (path === '/reports/summary' && method === 'GET') {
+    return computeSummary() as T;
+  }
+
+  if (path === '/users' && method === 'GET') {
+    return state.users as T;
+  }
+  if (path === '/users' && method === 'POST') {
+    const created: UserAccountApi = {
+      id: `user-${Date.now()}`,
+      username: String(body.username),
+      fullName: String(body.fullName),
+      isActive: true,
+      stationId: state.station.id,
+      role: (body.roleName as RoleName) || 'cashier',
+      createdAt: new Date().toISOString(),
+    };
+    state.users.push(created);
+    return created as T;
+  }
+  if (path.startsWith('/users/') && path.endsWith('/status') && method === 'PATCH') {
+    const userId = path.split('/')[2];
+    const u = state.users.find((x) => x.id === userId);
+    if (!u) throw new Error('User not found.');
+    u.isActive = Boolean(body.isActive);
+    return u as T;
+  }
+
+  throw new Error(`Demo endpoint not implemented: ${method} ${path}`);
+}
+
+export function generateDemoCsv(path: string): string {
+  if (path.includes('expenses')) {
+    const rows = [
+      ['Date', 'Category', 'Paid To', 'Amount (PKR)', 'Notes'].join(','),
+      ...state.expenses.map((e) =>
+        [e.expenseDate, e.category, `"${e.paidTo}"`, e.amount, `"${e.notes ?? ''}"`].join(',')
+      ),
+    ];
+    return rows.join('\n');
+  }
+  const rows = [
+    ['Date', 'Nozzle', 'Opening', 'Closing', 'Sold Litres', 'Mode', 'Total (PKR)'].join(','),
+    ...state.sales.map((s) =>
+      [
+        s.readingDate,
+        `"${s.nozzle.name}"`,
+        s.openingReading,
+        s.closingReading,
+        s.soldLitres,
+        s.sale?.paymentMode ?? 'CASH',
+        s.sale?.totalAmount ?? 0,
+      ].join(',')
+    ),
+  ];
+  return rows.join('\n');
+}

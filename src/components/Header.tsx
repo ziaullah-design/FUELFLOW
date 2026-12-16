@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Bell, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { isDemoMode } from '../api/client';
 import type { AuthUser, StationInfo, TankApi } from '../api/types';
 
 interface HeaderProps {
@@ -84,7 +85,7 @@ export const Header: React.FC<HeaderProps> = ({ currentUser, station, tanks }) =
           <span className="text-xs font-bold text-white tracking-wide">
             <span className="text-amber-300">{station?.currency || 'PKR'}</span>
             <span className="mx-1.5 text-emerald-300/60">•</span>
-            PostgreSQL Live
+            {isDemoMode() ? 'Interactive Demo' : 'PostgreSQL Live'}
           </span>
         </div>
       </div>

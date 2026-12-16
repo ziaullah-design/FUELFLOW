@@ -30,7 +30,13 @@ export function App() {
   }
 
   if (!store.currentUser) {
-    return <LoginView onLogin={store.login} sessionNotice={store.sessionNotice} />;
+    return (
+      <LoginView
+        onLogin={store.login}
+        onEnterDemo={store.enterDemoMode}
+        sessionNotice={store.sessionNotice}
+      />
+    );
   }
 
   const perms = new Set(store.currentUser.permissions);
@@ -53,6 +59,21 @@ export function App() {
         />
 
         <main className="flex-1 p-8 overflow-y-auto space-y-6">
+          {store.isDemo && (
+            <div className="bg-gradient-to-r from-amber-50 via-white to-emerald-50 border border-amber-200/80 text-[#052E23] rounded-xl px-4 py-3 text-xs font-semibold flex flex-wrap items-center justify-between gap-2 shadow-xs">
+              <span>
+                <strong className="text-amber-700">Interactive Client Demo Mode:</strong> Exploring FUELFLOW with sample PKR station data in browser memory (changes are not saved to PostgreSQL).
+              </span>
+              <button
+                type="button"
+                onClick={() => void store.logout()}
+                className="text-xs font-bold text-emerald-800 hover:text-emerald-950 underline cursor-pointer"
+              >
+                Exit Demo
+              </button>
+            </div>
+          )}
+
           {store.dataError && (
             <div className="bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-4 text-xs font-semibold flex justify-between items-center">
               <span>{store.dataError}</span>

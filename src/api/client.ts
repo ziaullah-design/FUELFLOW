@@ -1,3 +1,5 @@
+import { generateDemoCsv, handleDemoApiRequest, resetDemoState } from './demoBackend.ts';
+
 const CONFIGURED_API_BASE =
   typeof import.meta !== 'undefined'
     ? (import.meta as { env?: Record<string, string> }).env?.VITE_API_BASE_URL
@@ -8,6 +10,21 @@ const API_BASE = CONFIGURED_API_BASE || '/api/v1';
 export function isStaticPreviewWithoutBackend(): boolean {
   if (typeof window === 'undefined') return false;
   return window.location.hostname.endsWith('github.io') && !CONFIGURED_API_BASE;
+}
+
+let demoModeEnabled = false;
+
+export function isDemoMode(): boolean {
+  return demoModeEnabled;
+}
+
+export function enableDemoMode(): void {
+  demoModeEnabled = true;
+  resetDemoState();
+}
+
+export function disableDemoMode(): void {
+  demoModeEnabled = false;
 }
 
 export class ApiError extends Error {
@@ -86,6 +103,10 @@ export async function apiRequest<T>(
   path: string,
   options: RequestInit & { skipAuthRefresh?: boolean } = {}
 ): Promise<T> {
+  if (demoModeEnabled) {
+    return handleDemoApiRequest<T>(path, options);
+  }
+
   const { skipAuthRefresh, headers, ...fetchOpts } = options;
 
   const buildHeaders = (): HeadersInit => ({
@@ -154,6 +175,20 @@ export async function apiRequest<T>(
 }
 
 export async function downloadAuthenticatedCsv(path: string, filename: string): Promise<void> {
+  if (demoModeEnabled) {
+    const csvText = generateDemoCsv(path);
+    const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    return;
+  }
+
   const makeRequest = () =>
     fetch(`${API_BASE}${path}`, {
       method: 'GET',
