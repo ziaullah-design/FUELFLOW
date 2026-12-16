@@ -8,13 +8,14 @@ interface ValidationSchemas {
 }
 
 export function validateRequest(schemas: ValidationSchemas) {
-  return (req: Request, _res: Response, next: NextFunction): void => {
+  return (req: Request, res: Response, next: NextFunction): void => {
     try {
       if (schemas.body) {
         req.body = schemas.body.parse(req.body);
       }
       if (schemas.query) {
-        req.query = schemas.query.parse(req.query);
+        const parsedQuery = schemas.query.parse(req.query);
+        res.locals.validatedQuery = parsedQuery;
       }
       if (schemas.params) {
         req.params = schemas.params.parse(req.params);
