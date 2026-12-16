@@ -92,74 +92,100 @@ export const Dashboard: React.FC<DashboardProps> = ({
         <button
           type="button"
           onClick={() => setCurrentTab('sales')}
-          className="text-left bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 hover:border-emerald-500/40 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 flex flex-col justify-between cursor-pointer"
+          className="group relative overflow-hidden text-left bg-gradient-to-br from-[#052E23] via-[#064E3B] to-[#047857] rounded-2xl p-6 shadow-lg shadow-emerald-950/15 border border-emerald-700/60 hover:-translate-y-1 hover:shadow-xl hover:shadow-emerald-950/25 transition-all duration-300 flex flex-col justify-between cursor-pointer"
         >
-          <div className="flex items-center justify-between w-full">
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Total Sales</span>
-            <div className="p-2.5 bg-emerald-50 text-emerald-700 rounded-xl border border-emerald-100">
+          <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-amber-400/15 blur-2xl group-hover:bg-amber-400/25 transition-all duration-300" />
+          <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 via-amber-300 to-emerald-400" />
+          <div className="relative flex items-center justify-between w-full">
+            <span className="text-xs font-bold text-emerald-200/90 uppercase tracking-wider">Total Sales</span>
+            <div className="p-2.5 bg-gradient-to-br from-amber-400 to-amber-500 text-[#052E23] rounded-xl shadow-md shadow-amber-500/30 group-hover:scale-105 transition-transform duration-300">
               <TrendingUp className="w-5 h-5" />
             </div>
           </div>
-          <div className="mt-4">
-            <h3 className="text-2xl font-black text-[#052E23]">PKR {totalSalesAmount.toLocaleString()}</h3>
-            <p className="text-xs text-emerald-600 font-semibold mt-1 flex items-center">
-              <ArrowUpRight className="w-3.5 h-3.5 mr-1" /> {totalLitresSold.toLocaleString()} Litres Sold
-            </p>
+          <div className="relative mt-5">
+            <h3 className="text-2xl font-black text-white tracking-tight">PKR {totalSalesAmount.toLocaleString()}</h3>
+            <div className="mt-2.5">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-white/10 text-emerald-100 border border-white/15 backdrop-blur-xs">
+                <ArrowUpRight className="w-3.5 h-3.5 mr-1 text-amber-300" /> {totalLitresSold.toLocaleString()} Litres Sold
+              </span>
+            </div>
           </div>
         </button>
 
         <button
           type="button"
           onClick={() => setCurrentTab('inventory')}
-          className="text-left bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 hover:border-sky-500/40 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 flex flex-col justify-between cursor-pointer"
+          className="group relative overflow-hidden text-left bg-gradient-to-br from-white via-white to-sky-50/80 rounded-2xl p-6 shadow-sm border border-sky-200/80 hover:border-sky-400/70 hover:-translate-y-1 hover:shadow-lg hover:shadow-sky-900/10 transition-all duration-300 flex flex-col justify-between cursor-pointer"
         >
-          <div className="flex items-center justify-between w-full">
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Total Tank Stock</span>
-            <div className="p-2.5 bg-sky-50 text-sky-700 rounded-xl border border-sky-100">
+          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-500 via-cyan-500 to-emerald-500" />
+          <div className="absolute -right-6 -bottom-6 w-28 h-28 rounded-full bg-sky-400/10 blur-xl group-hover:bg-sky-400/20 transition-all duration-300" />
+          <div className="relative flex items-center justify-between w-full">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Tank Stock</span>
+            <div className="p-2.5 bg-gradient-to-br from-sky-500 to-blue-600 text-white rounded-xl shadow-md shadow-sky-500/25 group-hover:scale-105 transition-transform duration-300">
               <Fuel className="w-5 h-5" />
             </div>
           </div>
-          <div className="mt-4">
-            <h3 className="text-2xl font-black text-[#052E23]">{totalTankStock.toLocaleString()} L</h3>
-            <p className={`text-xs font-semibold mt-1 ${lowTanks.length > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
-              {lowTanks.length > 0 ? `${lowTanks.length} Tank(s) Low Stock` : 'All Tanks Healthy'}
-            </p>
+          <div className="relative mt-5">
+            <h3 className="text-2xl font-black text-[#052E23] tracking-tight">{totalTankStock.toLocaleString()} L</h3>
+            <div className="mt-2.5">
+              <span
+                className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border ${
+                  lowTanks.length > 0
+                    ? 'bg-amber-50 text-amber-700 border-amber-200/80'
+                    : 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+                }`}
+              >
+                {lowTanks.length > 0 ? `${lowTanks.length} Tank(s) Low Stock` : 'All Tanks Healthy'}
+              </span>
+            </div>
           </div>
         </button>
 
         <button
           type="button"
           onClick={() => setCurrentTab('credit')}
-          className="text-left bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 hover:border-amber-500/40 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 flex flex-col justify-between cursor-pointer"
+          className="group relative overflow-hidden text-left bg-gradient-to-br from-white via-white to-amber-50/80 rounded-2xl p-6 shadow-sm border border-amber-200/80 hover:border-amber-400/70 hover:-translate-y-1 hover:shadow-lg hover:shadow-amber-900/10 transition-all duration-300 flex flex-col justify-between cursor-pointer"
         >
-          <div className="flex items-center justify-between w-full">
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Credit Receivables</span>
-            <div className="p-2.5 bg-amber-50 text-amber-600 rounded-xl border border-amber-100">
+          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500" />
+          <div className="absolute -right-6 -bottom-6 w-28 h-28 rounded-full bg-amber-400/10 blur-xl group-hover:bg-amber-400/20 transition-all duration-300" />
+          <div className="relative flex items-center justify-between w-full">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Credit Receivables</span>
+            <div className="p-2.5 bg-gradient-to-br from-amber-400 to-amber-600 text-white rounded-xl shadow-md shadow-amber-500/25 group-hover:scale-105 transition-transform duration-300">
               <Users className="w-5 h-5" />
             </div>
           </div>
-          <div className="mt-4">
-            <h3 className="text-2xl font-black text-[#052E23]">PKR {totalCreditOutstanding.toLocaleString()}</h3>
-            <p className="text-xs text-gray-500 mt-1">{customers.length} Fleet Accounts</p>
+          <div className="relative mt-5">
+            <h3 className="text-2xl font-black text-[#052E23] tracking-tight">PKR {totalCreditOutstanding.toLocaleString()}</h3>
+            <div className="mt-2.5">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200/80">
+                {customers.length} Fleet Accounts
+              </span>
+            </div>
           </div>
         </button>
 
         <button
           type="button"
           onClick={() => setCurrentTab('nozzles')}
-          className="text-left bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 hover:border-emerald-500/40 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 flex flex-col justify-between cursor-pointer"
+          className="group relative overflow-hidden text-left bg-gradient-to-br from-white via-white to-emerald-50/80 rounded-2xl p-6 shadow-sm border border-emerald-200/80 hover:border-emerald-400/70 hover:-translate-y-1 hover:shadow-lg hover:shadow-emerald-900/10 transition-all duration-300 flex flex-col justify-between cursor-pointer"
         >
-          <div className="flex items-center justify-between w-full">
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Active Nozzles</span>
-            <div className="p-2.5 bg-emerald-900/5 text-[#052E23] rounded-xl border border-emerald-900/10">
+          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#052E23] via-emerald-600 to-emerald-400" />
+          <div className="absolute -right-6 -bottom-6 w-28 h-28 rounded-full bg-emerald-500/10 blur-xl group-hover:bg-emerald-500/20 transition-all duration-300" />
+          <div className="relative flex items-center justify-between w-full">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Active Nozzles</span>
+            <div className="p-2.5 bg-gradient-to-br from-[#052E23] to-emerald-700 text-amber-300 rounded-xl shadow-md shadow-emerald-900/25 group-hover:scale-105 transition-transform duration-300">
               <Receipt className="w-5 h-5" />
             </div>
           </div>
-          <div className="mt-4">
-            <h3 className="text-2xl font-black text-[#052E23]">
+          <div className="relative mt-5">
+            <h3 className="text-2xl font-black text-[#052E23] tracking-tight">
               {activeNozzlesCount} / {nozzles.length}
             </h3>
-            <p className="text-xs text-gray-500 mt-1">Operational Dispensers</p>
+            <div className="mt-2.5">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200/80">
+                Operational Dispensers
+              </span>
+            </div>
           </div>
         </button>
       </div>
