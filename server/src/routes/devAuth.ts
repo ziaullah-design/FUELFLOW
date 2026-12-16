@@ -46,20 +46,22 @@ function extractDevRefreshToken(req: Request): string | undefined {
 }
 
 function setDevRefreshCookie(res: Response, token: string): void {
+  const isProd = env.NODE_ENV === 'production';
   res.cookie(DEV_REFRESH_COOKIE, token, {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: env.NODE_ENV === 'production',
+    sameSite: isProd ? 'none' : 'lax',
+    secure: isProd,
     path: '/api/v1/dev/auth',
     maxAge: env.JWT_REFRESH_EXPIRES_DAYS * 24 * 60 * 60 * 1000,
   });
 }
 
 function clearDevRefreshCookie(res: Response): void {
+  const isProd = env.NODE_ENV === 'production';
   res.clearCookie(DEV_REFRESH_COOKIE, {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: env.NODE_ENV === 'production',
+    sameSite: isProd ? 'none' : 'lax',
+    secure: isProd,
     path: '/api/v1/dev/auth',
   });
 }

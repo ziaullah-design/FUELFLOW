@@ -1,4 +1,9 @@
-const DEV_API_BASE = '/api/v1/dev';
+const CONFIGURED_API_BASE =
+  typeof import.meta !== 'undefined'
+    ? (import.meta as { env?: Record<string, string> }).env?.VITE_API_BASE_URL
+    : undefined;
+
+const DEV_API_BASE = `${CONFIGURED_API_BASE || '/api/v1'}/dev`;
 
 let devAccessToken: string | null = null;
 let devRefreshPromise: Promise<boolean> | null = null;
