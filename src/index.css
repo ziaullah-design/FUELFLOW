@@ -1,12 +1,30 @@
 @import "tailwindcss";
 
 @theme {
-  --color-navy-900: #0B132B;
-  --color-navy-800: #1C2541;
-  --color-navy-700: #3A506B;
+  --color-navy-900: #052E23;
+  --color-navy-800: #083D2E;
+  --color-navy-700: #0D5742;
+  --color-brand-forest: #052E23;
+  --color-brand-emerald: #059669;
+  --color-brand-gold: #F59E0B;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeInUp 0.25s ease-out both;
 }
 
 body {
-  @apply bg-gray-50 text-gray-900 antialiased font-sans;
+  @apply bg-[#F6F9F7] text-gray-900 antialiased font-sans;
   margin: 0;
 }

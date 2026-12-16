@@ -17,6 +17,7 @@ import {
   LogOut,
 } from 'lucide-react';
 import type { AuthUser } from '../api/types';
+import { BrandLogo } from './BrandLogo';
 
 interface SidebarProps {
   currentTab: string;
@@ -50,18 +51,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ].filter((item) => perms.has(item.perm));
 
   return (
-    <aside className="w-64 bg-[#0B132B] text-slate-300 flex flex-col h-screen sticky top-0 shadow-xl">
-      <div className="p-6 border-b border-slate-800 flex items-center space-x-3">
-        <div className="bg-blue-600 text-white p-2.5 rounded-xl shadow-lg flex items-center justify-center">
-          <Fuel className="w-6 h-6" />
+    <aside className="w-64 bg-[#052E23] text-emerald-100/80 flex flex-col h-screen sticky top-0 shadow-2xl border-r border-emerald-950">
+      {/* Golden-emerald top accent bar */}
+      <div className="h-1 bg-gradient-to-r from-emerald-500 via-amber-400 to-emerald-500" />
+
+      <div className="p-5 border-b border-emerald-900/70 flex items-center space-x-3">
+        <div className="bg-white/10 backdrop-blur-sm p-2 rounded-xl border border-amber-400/25 shadow-inner flex items-center justify-center">
+          <BrandLogo className="w-8 h-8" />
         </div>
         <div>
           <h1 className="text-xl font-black tracking-wider text-white">FUELFLOW</h1>
-          <p className="text-xs text-blue-400 font-medium">{currentUser.stationCode}</p>
+          <p className="text-[11px] text-amber-300 font-semibold tracking-wide">
+            {currentUser.stationCode} • PETROLEUM
+          </p>
         </div>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-4 py-4 space-y-1">
+      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
         {menuItems.map((item) => {
           const Icon = item.icon;
           const isActive = currentTab === item.id;
@@ -69,35 +75,42 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               key={item.id}
               onClick={() => setCurrentTab(item.id)}
-              className={`w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-medium text-sm transition-all duration-200 ${
+              className={`group w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 cursor-pointer ${
                 isActive
-                  ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
-                  : 'hover:bg-slate-800/60 text-slate-400 hover:text-white'
+                  ? 'bg-gradient-to-r from-emerald-600 to-emerald-500 text-white shadow-lg shadow-black/25'
+                  : 'hover:bg-emerald-900/50 text-emerald-100/70 hover:text-white hover:translate-x-0.5'
               }`}
             >
-              <Icon className={`w-5 h-5 ${isActive ? 'text-white' : 'text-slate-400'}`} />
-              <span>{item.label}</span>
+              <span className="flex items-center space-x-3">
+                <Icon
+                  className={`w-4 h-4 transition-colors ${
+                    isActive ? 'text-amber-300' : 'text-emerald-300/70 group-hover:text-amber-300'
+                  }`}
+                />
+                <span>{item.label}</span>
+              </span>
+              {isActive && <span className="w-1.5 h-1.5 rounded-full bg-amber-300" />}
             </button>
           );
         })}
       </nav>
 
-      <div className="p-4 border-t border-slate-800 bg-[#070d1f] space-y-3">
+      <div className="p-4 border-t border-emerald-900/70 bg-[#032018] space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2 min-w-0">
-            <ShieldCheck className="w-4 h-4 text-blue-400 flex-shrink-0" />
+            <ShieldCheck className="w-4 h-4 text-amber-400 flex-shrink-0" />
             <span className="text-xs text-white font-semibold truncate">{currentUser.fullName}</span>
           </div>
-          <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-900/60 text-blue-300 uppercase font-bold border border-blue-700/50">
+          <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 uppercase font-bold border border-amber-400/30">
             {currentUser.role}
           </span>
         </div>
 
         <button
           onClick={() => void onLogout()}
-          className="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg px-3 py-2 border border-slate-700 flex items-center justify-center space-x-2 transition"
+          className="w-full bg-emerald-950/80 hover:bg-emerald-900 text-emerald-100 text-xs font-semibold rounded-xl px-3 py-2 border border-emerald-800/70 flex items-center justify-center space-x-2 transition cursor-pointer"
         >
-          <LogOut className="w-3.5 h-3.5" />
+          <LogOut className="w-3.5 h-3.5 text-amber-300" />
           <span>Sign Out</span>
         </button>
       </div>
