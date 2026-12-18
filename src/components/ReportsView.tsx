@@ -18,6 +18,7 @@ import {
   reportsApi,
   suppliersApi,
 } from '../api/fuelflowApi';
+import { printOnePageReport } from '../utils/printReceipt';
 import type {
   CreditTxApi,
   CustomerApi,
@@ -189,7 +190,202 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
   };
 
   const handlePrintCurrentReport = () => {
-    window.print();
+    const dateRangeLabel =
+      fromDate || toDate ? `${fromDate || 'Start'} to ${toDate || 'Today'}` : 'All Dates';
+
+    if (activeReport === 'sales') {
+      printOnePageReport({
+        stationName,
+        reportTitle: 'Fuel Sales Report',
+        dateRangeLabel,
+        kpis: [
+          { label: 'Total Fuel Sales', value: `PKR ${fuelSalesTotal.toLocaleString()}` },
+          { label: 'Total Litres', value: `${fuelLitresTotal.toLocaleString()} L` },
+          { label: 'Cash Sales', value: `PKR ${fuelCashTotal.toLocaleString()}` },
+          { label: 'Credit Sales', value: `PKR ${fuelCreditTotal.toLocaleString()}` },
+        ],
+        tableHeaders: ['Date', 'Nozzle', 'Opening', 'Closing', 'Litres', 'Mode', 'Amount (PKR)'],
+        tableRows: filteredSales.slice(0, 35).map((s) => [
+          String(s.readingDate).slice(0, 10),
+          s.nozzle.name,
+          s.openingReading,
+          s.closingReading,
+          `${Number(s.soldLitres).toLocaleString()} L`,
+          s.sale?.paymentMode ?? 'CASH',
+          `PKR ${Number(s.sale?.totalAmount ?? 0).toLocaleString()}`,
+        ]),
+      });
+      return;
+    }
+
+    if (activeReport === 'shifts') {
+      printOnePageReport({
+        stationName,
+        reportTitle: 'Shift Reconciliation Report',
+        dateRangeLabel,
+        kpis: [
+          { label: 'Shifts Count', value: `${filteredShifts.length}` },
+          { label: 'Cash Sales', value: `PKR ${filteredShifts.reduce((a, s) => a + Number(s.cashSales), 0).toLocaleString()}` },
+          { label: 'Credit Sales', value: `PKR ${filteredShifts.reduce((a, s) => a + Number(s.creditSales), 0).toLocaleString()}` },
+          { label: 'Expenses', value: `PKR ${filteredShifts.reduce((a, s) => a + Number(s.expensesTotal), 0).toLocaleString()}` },
+        ],
+        tableHeaders: ['Date', 'Shift', 'Cashier', 'Status', 'Expected Cash', 'Closing Cash', 'Short/Excess'],
+        tableRows: filteredShifts.slice(0, 35).map((s) => [
+          String(s.shiftDate).slice(0, 10),
+          s.shiftName,
+          s.cashier.fullName,
+          s.status,
+          `PKR ${Number(s.expectedCash).toLocaleString()}`,
+          s.status === 'CLOSED' ? `PKR ${Number(s.closingCash).toLocaleString()}` : 'Open',
+          s.status === 'CLOSED' ? `PKR ${Number(s.shortageOrExcess).toLocaleString()}` : '—',
+        ]),
+      });
+      return;
+    }
+
+    if (activeReport === 'inventory') {
+      printOnePageReport({
+        stationName,
+        reportTitle: 'Tanks & Physical Dip Report',
+        dateRangeLabel,
+        kpis: [
+          { label: 'Total Tank Stock', value: `${tanks.reduce((a, t) => a + Number(t.currentStock), 0).toLocaleString()} L` },
+          { label: 'Tanks Count', value: `${tanks.length}` },
+          { label: 'Deliveries', value: `${filteredDeliveries.length}` },
+          { label: 'Dip Checks', value: `${filteredDips.length}` },
+        ],
+        tableHeaders: ['Date', 'Tank', 'System (L)', 'Physical Dip (L)', 'Variance (L)', 'Notes'],
+        tableRows: filteredDips.slice(0, 35).map((d) => [
+          String(d.dipDate).slice(0, 10),
+          d.tank.name,
+          Number(d.systemLitres).toLocaleString(),
+          Number(d.physicalLitres).toLocaleString(),
+          Number(d.varianceLitres).toLocaleString(),
+          d.notes || '—',
+        ]),
+      });
+      return;
+    }
+
+    if (activeReport === 'credit') {
+      printOnePageReport({
+        stationName,
+        reportTitle: 'Customer Credit Report',
+        dateRangeLabel,
+        kpis: [
+          { label: 'Fleet Accounts', value: `${customers.length}` },
+          { label: 'Total Receivables', value: `PKR ${customers.reduce((a, c) => a + Number(c.currentBalance), 0).toLocaleString()}` },
+          { label: 'Credit Sales', value: `PKR ${fuelCreditTotal.toLocaleString()}` },
+          { label: 'Collections', value: `PKR ${creditCollectionsTotal.toLocaleString()}` },
+        ],
+        tableHeaders: ['Customer', 'Company', 'Vehicle', 'Phone', 'Limit (PKR)', 'Balance (PKR)'],
+        tableRows: customers.slice(0, 35).map((c) => [
+          c.name,
+          c.company,
+          c.vehicleNumber,
+          c.phone,
+          Number(c.creditLimit).toLocaleString(),
+          Number(c.currentBalance).toLocaleString(),
+        ]),
+      });
+      return;
+    }
+
+    if (activeReport === 'suppliers') {
+      printOnePageReport({
+        stationName,
+        reportTitle: 'Suppliers & Payables Report',
+        dateRangeLabel,
+        kpis: [
+          { label: 'Suppliers', value: `${suppliers.length}` },
+          { label: 'Total Payables', value: `PKR ${suppliers.reduce((a, s) => a + Number(s.currentPayable), 0).toLocaleString()}` },
+          { label: 'Tanker Deliveries', value: `${filteredDeliveries.length}` },
+          { label: 'Purchases Total', value: `PKR ${deliveriesCostTotal.toLocaleString()}` },
+        ],
+        tableHeaders: ['Supplier', 'Contact', 'Phone', 'Fuel', 'Payable (PKR)'],
+        tableRows: suppliers.slice(0, 35).map((s) => [
+          s.name,
+          s.contactPerson,
+          s.phone,
+          s.fuelProduct?.name ?? '—',
+          `PKR ${Number(s.currentPayable).toLocaleString()}`,
+        ]),
+      });
+      return;
+    }
+
+    if (activeReport === 'expenses') {
+      printOnePageReport({
+        stationName,
+        reportTitle: 'Expenses & Payroll Report',
+        dateRangeLabel,
+        kpis: [
+          { label: 'Station Expenses', value: `PKR ${expensesTotal.toLocaleString()}` },
+          { label: 'Staff Payroll', value: `PKR ${payrollTotal.toLocaleString()}` },
+          { label: 'Combined Outflow', value: `PKR ${(expensesTotal + payrollTotal).toLocaleString()}` },
+          { label: 'Active Staff', value: `${employees.filter((e) => e.isActive).length}` },
+        ],
+        tableHeaders: ['Date', 'Category', 'Paid To', 'Notes', 'Amount (PKR)'],
+        tableRows: filteredExpenses.slice(0, 35).map((e) => [
+          String(e.expenseDate).slice(0, 10),
+          e.category,
+          e.paidTo,
+          e.notes || '—',
+          `PKR ${Number(e.amount).toLocaleString()}`,
+        ]),
+      });
+      return;
+    }
+
+    if (activeReport === 'pos') {
+      printOnePageReport({
+        stationName,
+        reportTitle: 'POS & Lubricants Report',
+        dateRangeLabel,
+        kpis: [
+          { label: 'POS Sales Total', value: `PKR ${posSalesTotal.toLocaleString()}` },
+          { label: 'Transactions', value: `${filteredPosSales.length}` },
+          { label: 'Catalog Items', value: `${posProducts.length}` },
+          { label: 'Units in Stock', value: `${posProducts.reduce((a, p) => a + p.stockQty, 0)}` },
+        ],
+        tableHeaders: ['Date', 'Item', 'Category', 'Qty', 'Mode', 'Total (PKR)'],
+        tableRows: filteredPosSales.slice(0, 35).map((p) => [
+          String(p.saleDate).slice(0, 10),
+          p.product.name,
+          p.product.category,
+          p.quantity,
+          p.paymentMode,
+          `PKR ${Number(p.totalAmount).toLocaleString()}`,
+        ]),
+      });
+      return;
+    }
+
+    // Default: Profit & Summary one-page report
+    printOnePageReport({
+      stationName,
+      reportTitle: 'Executive Profit & Station Summary',
+      dateRangeLabel,
+      kpis: [
+        { label: 'Total Fuel + POS Sales', value: `PKR ${combinedRevenue.toLocaleString()}` },
+        { label: 'Cash vs Credit', value: `${fuelCashTotal.toLocaleString()} / ${fuelCreditTotal.toLocaleString()}` },
+        { label: 'Expenses + Payroll', value: `PKR ${(expensesTotal + payrollTotal).toLocaleString()}` },
+        { label: 'Net Operating Cash', value: `PKR ${netProfitEstimate.toLocaleString()}` },
+      ],
+      tableHeaders: ['Summary Metric', 'Details', 'Amount / Value'],
+      tableRows: [
+        ['Fuel Sales Revenue', `${fuelLitresTotal.toLocaleString()} Litres Sold`, `PKR ${fuelSalesTotal.toLocaleString()}`],
+        ['POS & Lubricants Sales', `${filteredPosSales.length} POS Sale(s)`, `PKR ${posSalesTotal.toLocaleString()}`],
+        ['Cash Sales Received', 'Direct Cash at Dispenser & POS', `PKR ${fuelCashTotal.toLocaleString()}`],
+        ['Credit Sales Issued', 'Billed to Fleet Accounts', `PKR ${fuelCreditTotal.toLocaleString()}`],
+        ['Credit Collections', 'Payments Received from Fleet', `PKR ${creditCollectionsTotal.toLocaleString()}`],
+        ['Station Expenses', `${filteredExpenses.length} Expense Entry(s)`, `PKR ${expensesTotal.toLocaleString()}`],
+        ['Staff Salaries & Advances', `${filteredEmpPayments.length} Payment(s)`, `PKR ${payrollTotal.toLocaleString()}`],
+        ['Customer Credit Receivables', `${customers.length} Fleet Account(s)`, `PKR ${customers.reduce((a, c) => a + Number(c.currentBalance), 0).toLocaleString()}`],
+        ['Supplier Payables Owed', `${suppliers.length} Supplier(s)`, `PKR ${suppliers.reduce((a, s) => a + Number(s.currentPayable), 0).toLocaleString()}`],
+        ['Underground Tank Stock', `${tanks.length} Tank(s)`, `${tanks.reduce((a, t) => a + Number(t.currentStock), 0).toLocaleString()} L`],
+      ],
+    });
   };
 
   const reportTabs: Array<{ id: ReportTab; label: string; icon: React.ReactNode }> = [
