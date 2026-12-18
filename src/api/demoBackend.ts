@@ -492,13 +492,19 @@ export function resetDemoState(): AuthUser {
   return state.user;
 }
 
-function addAudit(action: string, entityType: string, entityId: string, newData: unknown) {
+function addAudit(
+  action: string,
+  entityType: string,
+  entityId: string,
+  newData: unknown,
+  previousData: unknown = null
+) {
   state.auditLogs.unshift({
-    id: `aud-${Date.now()}`,
+    id: `aud-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
     action,
     entityType,
     entityId,
-    previousData: null,
+    previousData,
     newData,
     createdAt: new Date().toISOString(),
     actor: {
@@ -1023,13 +1029,24 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
   }
   if (path.startsWith('/sales/') && path.endsWith('/void') && method === 'POST') {
     const saleId = path.split('/')[2];
+    const rec = state.sales.find((s) => s.sale?.id === saleId);
     state.sales = state.sales.filter((s) => s.sale?.id !== saleId);
+    addAudit(
+      'SALE_REVERSED',
+      'Sale',
+      saleId,
+      { reason: body.reason },
+      rec?.sale ? { totalAmount: rec.sale.totalAmount, litres: rec.sale.litres } : null
+    );
     return { id: saleId, isVoided: true, message: 'Fuel sale reversed in demo session.' } as T;
   }
   if (path.startsWith('/sales/') && method === 'PATCH') {
     const saleId = path.split('/')[2];
     const rec = state.sales.find((s) => s.sale?.id === saleId);
     if (!rec || !rec.sale) throw new Error('Fuel sale not found.');
+    const oldAmount = Number(rec.sale.totalAmount);
+    const oldLitres = Number(rec.sale.litres);
+    const oldMode = rec.sale.paymentMode;
     const closing = Number(body.closingReading);
     const testLitres = Number(body.testLitres ?? 0);
     const sold = closing - Number(rec.openingReading) - testLitres;
@@ -1044,17 +1061,40 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
     rec.sale.editedByUsername = state.user.username;
     rec.sale.editedAt = new Date().toISOString();
     rec.sale.editReason = String(body.reason || 'Edited');
+    addAudit(
+      'SALE_EDITED',
+      'Sale',
+      saleId,
+      {
+        litres: sold,
+        totalAmount: rec.sale.totalAmount,
+        paymentMode: rec.sale.paymentMode,
+        reason: rec.sale.editReason,
+      },
+      { litres: oldLitres, totalAmount: oldAmount, paymentMode: oldMode }
+    );
     return rec.sale as T;
   }
   if (path.startsWith('/expenses/') && path.endsWith('/void') && method === 'POST') {
     const expId = path.split('/')[2];
+    const exp = state.expenses.find((e) => e.id === expId);
     state.expenses = state.expenses.filter((e) => e.id !== expId);
+    addAudit(
+      'EXPENSE_REVERSED',
+      'Expense',
+      expId,
+      { reason: body.reason },
+      exp ? { amount: exp.amount, paidTo: exp.paidTo } : null
+    );
     return { id: expId, isVoided: true, message: 'Expense reversed in demo session.' } as T;
   }
   if (path.startsWith('/expenses/') && method === 'PATCH') {
     const expId = path.split('/')[2];
     const exp = state.expenses.find((e) => e.id === expId);
     if (!exp) throw new Error('Expense not found.');
+    const oldAmount = Number(exp.amount);
+    const oldCategory = exp.category;
+    const oldPaidTo = exp.paidTo;
     exp.category = (body.category as ExpenseApi['category']) || exp.category;
     exp.amount = Number(body.amount);
     exp.paidTo = String(body.paidTo);
@@ -1063,17 +1103,34 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
     exp.editedByUsername = state.user.username;
     exp.editedAt = new Date().toISOString();
     exp.editReason = String(body.reason || 'Edited');
+    addAudit(
+      'EXPENSE_EDITED',
+      'Expense',
+      expId,
+      { category: exp.category, amount: exp.amount, paidTo: exp.paidTo, reason: exp.editReason },
+      { category: oldCategory, amount: oldAmount, paidTo: oldPaidTo }
+    );
     return exp as T;
   }
   if (path.startsWith('/pos/sales/') && path.endsWith('/void') && method === 'POST') {
     const posId = path.split('/')[3];
+    const ps = state.shopSales.find((p) => p.id === posId);
     state.shopSales = state.shopSales.filter((p) => p.id !== posId);
+    addAudit(
+      'POS_SALE_REVERSED',
+      'ShopSale',
+      posId,
+      { reason: body.reason },
+      ps ? { totalAmount: ps.totalAmount, quantity: ps.quantity } : null
+    );
     return { id: posId, isVoided: true, message: 'POS sale reversed in demo session.' } as T;
   }
   if (path.startsWith('/pos/sales/') && method === 'PATCH') {
     const posId = path.split('/')[3];
     const ps = state.shopSales.find((p) => p.id === posId);
     if (!ps) throw new Error('POS sale not found.');
+    const oldQty = ps.quantity;
+    const oldAmount = Number(ps.totalAmount);
     ps.quantity = Number(body.quantity);
     ps.paymentMode = body.paymentMode === 'CREDIT' ? 'CREDIT' : 'CASH';
     ps.totalAmount = ps.quantity * Number(ps.unitPrice);
@@ -1081,17 +1138,34 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
     ps.editedByUsername = state.user.username;
     ps.editedAt = new Date().toISOString();
     ps.editReason = String(body.reason || 'Edited');
+    addAudit(
+      'POS_SALE_EDITED',
+      'ShopSale',
+      posId,
+      { quantity: ps.quantity, totalAmount: ps.totalAmount, reason: ps.editReason },
+      { quantity: oldQty, totalAmount: oldAmount }
+    );
     return ps as T;
   }
   if (path.startsWith('/credit/transactions/') && path.endsWith('/void') && method === 'POST') {
     const txId = path.split('/')[3];
+    const tx = state.creditTxs.find((c) => c.id === txId);
     state.creditTxs = state.creditTxs.filter((c) => c.id !== txId);
+    addAudit(
+      'CREDIT_COLLECTION_REVERSED',
+      'CreditTransaction',
+      txId,
+      { reason: body.reason },
+      tx ? { amount: tx.amount, referenceNo: tx.referenceNo } : null
+    );
     return { id: txId, isVoided: true, message: 'Receipt reversed in demo session.' } as T;
   }
   if (path.startsWith('/credit/transactions/') && method === 'PATCH') {
     const txId = path.split('/')[3];
     const tx = state.creditTxs.find((c) => c.id === txId);
     if (!tx) throw new Error('Receipt not found.');
+    const oldAmount = Number(tx.amount);
+    const oldRef = tx.referenceNo;
     tx.amount = Number(body.amount);
     tx.referenceNo = String(body.referenceNo);
     tx.notes = body.notes ? String(body.notes) : null;
@@ -1099,6 +1173,13 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
     tx.editedByUsername = state.user.username;
     tx.editedAt = new Date().toISOString();
     tx.editReason = String(body.reason || 'Edited');
+    addAudit(
+      'CREDIT_COLLECTION_EDITED',
+      'CreditTransaction',
+      txId,
+      { amount: tx.amount, referenceNo: tx.referenceNo, reason: tx.editReason },
+      { amount: oldAmount, referenceNo: oldRef }
+    );
     return tx as T;
   }
   if (path.startsWith('/shifts/') && path.endsWith('/reopen') && method === 'POST') {
