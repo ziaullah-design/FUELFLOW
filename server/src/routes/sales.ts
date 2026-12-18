@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth, requirePermission } from '../middleware/auth.js';
 import { validateRequest } from '../middleware/validate.js';
-import { voidFuelSale } from '../services/corrections.service.js';
+import { editFuelSale, voidFuelSale } from '../services/corrections.service.js';
 import { listMeterReadingsAndSales, recordMeterReadingAndSale } from '../services/sales.service.js';
 
 export const salesRouter = Router();
@@ -38,6 +38,28 @@ salesRouter.post(
     try {
       const result = await recordMeterReadingAndSale(req.authUser!, req.body);
       res.status(201).json({ success: true, data: result });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+const editSaleSchema = z.object({
+  closingReading: z.number().min(0),
+  testLitres: z.number().min(0).default(0),
+  paymentMode: z.nativeEnum(PaymentMode),
+  customerId: z.string().min(1).nullable().optional(),
+  reason: z.string().trim().min(2).max(200),
+});
+
+salesRouter.patch(
+  '/:id',
+  requirePermission('sales:view'),
+  validateRequest({ body: editSaleSchema }),
+  async (req, res, next) => {
+    try {
+      const result = await editFuelSale(req.authUser!, String(req.params.id), req.body);
+      res.status(200).json({ success: true, data: result });
     } catch (error) {
       next(error);
     }

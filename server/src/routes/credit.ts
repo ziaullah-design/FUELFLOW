@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { requireAuth, requirePermission } from '../middleware/auth.js';
 import { requireFeatureEnabled } from '../middleware/featureGate.js';
 import { validateRequest } from '../middleware/validate.js';
-import { voidCreditCollection } from '../services/corrections.service.js';
+import { editCreditCollection, voidCreditCollection } from '../services/corrections.service.js';
 import {
   createCustomer,
   listCreditTransactions,
@@ -82,6 +82,27 @@ creditRouter.post(
     try {
       const tx = await recordCreditCollection(req.authUser!, req.body);
       res.status(201).json({ success: true, data: tx });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+const editCreditSchema = z.object({
+  amount: z.number().positive(),
+  referenceNo: z.string().trim().min(2).max(60),
+  notes: z.string().trim().max(300).nullable().optional(),
+  reason: z.string().trim().min(2).max(200),
+});
+
+creditRouter.patch(
+  '/transactions/:id',
+  requirePermission('credit:view'),
+  validateRequest({ body: editCreditSchema }),
+  async (req, res, next) => {
+    try {
+      const result = await editCreditCollection(req.authUser!, String(req.params.id), req.body);
+      res.status(200).json({ success: true, data: result });
     } catch (error) {
       next(error);
     }

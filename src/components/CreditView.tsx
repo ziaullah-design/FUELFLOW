@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Users, Plus, CreditCard, Printer, Share2, RotateCcw } from 'lucide-react';
+import { Users, Plus, CreditCard, Printer, Share2, RotateCcw, Edit3 } from 'lucide-react';
 import { creditApi } from '../api/fuelflowApi';
 import type { CreditTxApi, CustomerApi } from '../api/types';
 import { openWhatsAppShare, printReceiptHtml } from '../utils/printReceipt';
@@ -27,6 +27,12 @@ export const CreditView: React.FC<CreditViewProps> = ({
   const [payAmount, setPayAmount] = useState(10000);
   const [refNo, setRefNo] = useState('REC-' + Math.floor(1000 + Math.random() * 9000));
   const [notes, setNotes] = useState('Cash collection');
+
+  const [editTx, setEditTx] = useState<CreditTxApi | null>(null);
+  const [editTxAmt, setEditTxAmt] = useState(0);
+  const [editTxRef, setEditTxRef] = useState('');
+  const [editTxNotes, setEditTxNotes] = useState('');
+  const [editTxReason, setEditTxReason] = useState('');
 
   const [newCustName, setNewCustName] = useState('');
   const [newCompany, setNewCompany] = useState('');
@@ -357,7 +363,7 @@ export const CreditView: React.FC<CreditViewProps> = ({
                   <th className="py-3 px-4">Amount (PKR)</th>
                   <th className="py-3 px-4">Balance After</th>
                   <th className="py-3 px-4">Notes</th>
-                  {isAdmin && <th className="py-3 px-4 text-right">Admin Fix</th>}
+                  <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -368,6 +374,12 @@ export const CreditView: React.FC<CreditViewProps> = ({
                       <td className="py-3 px-4">
                         <p className="font-bold text-gray-900">{tx.txDate.split('T')[0]}</p>
                         <p className="text-xs text-gray-400 font-mono">{tx.referenceNo}</p>
+                        {tx.editedByName && (
+                          <p className="text-[11px] text-gray-400 italic mt-0.5">
+                            Edited by {tx.editedByName} (@{tx.editedByUsername})
+                            {tx.editReason ? ` • ${tx.editReason}` : ''}
+                          </p>
+                        )}
                       </td>
                       <td className="py-3 px-4 font-semibold text-gray-900">{tx.customer.name}</td>
                       <td className="py-3 px-4">
@@ -380,33 +392,49 @@ export const CreditView: React.FC<CreditViewProps> = ({
                       </td>
                       <td className="py-3 px-4 font-bold text-gray-900">PKR {Number(tx.balanceAfter).toLocaleString()}</td>
                       <td className="py-3 px-4 text-xs text-gray-500">{tx.notes || '—'}</td>
-                      {isAdmin && (
-                        <td className="py-3 px-4 text-right">
-                          {isPayment && (
+                      <td className="py-3 px-4 text-right">
+                        {isPayment && (
+                          <div className="inline-flex items-center space-x-2">
                             <button
                               type="button"
                               onClick={() => {
-                                const reason = window.prompt('Enter reason to void this credit payment receipt:');
-                                if (!reason || reason.trim().length < 3) return;
-                                void (async () => {
-                                  try {
-                                    setError(null);
-                                    const res = await creditApi.voidCollection(tx.id, reason.trim());
-                                    setNotice(res.message);
-                                    await onRefresh();
-                                  } catch (err) {
-                                    setError(err instanceof Error ? err.message : 'Failed to void receipt.');
-                                  }
-                                })();
+                                setEditTx(tx);
+                                setEditTxAmt(Number(tx.amount));
+                                setEditTxRef(tx.referenceNo);
+                                setEditTxNotes(tx.notes || '');
+                                setEditTxReason('');
                               }}
-                              className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer"
+                              className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 text-[#052E23] text-xs font-bold cursor-pointer"
                             >
-                              <RotateCcw className="w-3 h-3" />
-                              <span>Void</span>
+                              <Edit3 className="w-3 h-3" />
+                              <span>Edit</span>
                             </button>
-                          )}
-                        </td>
-                      )}
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const reason = window.prompt('Enter reason to reverse this credit payment receipt:');
+                                  if (!reason || reason.trim().length < 3) return;
+                                  void (async () => {
+                                    try {
+                                      setError(null);
+                                      const res = await creditApi.voidCollection(tx.id, reason.trim());
+                                      setNotice(res.message);
+                                      await onRefresh();
+                                    } catch (err) {
+                                      setError(err instanceof Error ? err.message : 'Failed to reverse receipt.');
+                                    }
+                                  })();
+                                }}
+                                className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer"
+                              >
+                                <RotateCcw className="w-3 h-3" />
+                                <span>Reverse</span>
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </td>
                     </tr>
                   );
                 })}
@@ -415,6 +443,87 @@ export const CreditView: React.FC<CreditViewProps> = ({
           </div>
         )}
       </div>
+
+      {editTx && (
+        <div className="fixed inset-0 bg-[#052E23]/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-emerald-900/10 space-y-4">
+            <h3 className="text-lg font-extrabold text-[#052E23]">Edit Credit Payment Receipt</h3>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Amount (PKR)</label>
+                <input
+                  type="number"
+                  value={editTxAmt}
+                  onChange={(e) => setEditTxAmt(Number(e.target.value))}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Receipt / Ref No</label>
+                <input
+                  type="text"
+                  value={editTxRef}
+                  onChange={(e) => setEditTxRef(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Notes</label>
+              <input
+                type="text"
+                value={editTxNotes}
+                onChange={(e) => setEditTxNotes(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Edit Reason</label>
+              <input
+                type="text"
+                placeholder="e.g. Wrong receipt amount"
+                value={editTxReason}
+                onChange={(e) => setEditTxReason(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="flex justify-end space-x-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditTx(null)}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={editTxReason.trim().length < 2 || editTxAmt <= 0}
+                onClick={() => {
+                  void (async () => {
+                    try {
+                      setError(null);
+                      await creditApi.editCollection(editTx.id, {
+                        amount: editTxAmt,
+                        referenceNo: editTxRef.trim(),
+                        notes: editTxNotes.trim() || null,
+                        reason: editTxReason.trim(),
+                      });
+                      setNotice('Credit receipt updated and stamped with your username.');
+                      setEditTx(null);
+                      await onRefresh();
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : 'Failed to edit receipt.');
+                    }
+                  })();
+                }}
+                className="px-5 py-2 rounded-xl text-xs font-bold bg-[#052E23] hover:bg-emerald-900 disabled:opacity-50 text-white cursor-pointer"
+              >
+                Save Correction
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

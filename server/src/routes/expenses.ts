@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth, requirePermission } from '../middleware/auth.js';
 import { validateRequest } from '../middleware/validate.js';
-import { voidExpense } from '../services/corrections.service.js';
+import { editExpense, voidExpense } from '../services/corrections.service.js';
 import { listExpenses, recordExpense } from '../services/expenses.service.js';
 
 export const expensesRouter = Router();
@@ -36,6 +36,28 @@ expensesRouter.post(
     try {
       const expense = await recordExpense(req.authUser!, req.body);
       res.status(201).json({ success: true, data: expense });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+const editExpenseSchema = z.object({
+  category: z.nativeEnum(ExpenseCategory),
+  amount: z.number().positive(),
+  paidTo: z.string().trim().min(2).max(100),
+  notes: z.string().trim().max(300).nullable().optional(),
+  reason: z.string().trim().min(2).max(200),
+});
+
+expensesRouter.patch(
+  '/:id',
+  requirePermission('expense:view'),
+  validateRequest({ body: editExpenseSchema }),
+  async (req, res, next) => {
+    try {
+      const result = await editExpense(req.authUser!, String(req.params.id), req.body);
+      res.status(200).json({ success: true, data: result });
     } catch (error) {
       next(error);
     }

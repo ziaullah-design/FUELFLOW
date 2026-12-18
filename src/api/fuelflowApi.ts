@@ -217,6 +217,20 @@ export const salesApi = {
       method: 'POST',
       body: JSON.stringify({ reason }),
     }),
+  editSale: (
+    saleId: string,
+    payload: {
+      closingReading: number;
+      testLitres: number;
+      paymentMode: 'CASH' | 'CREDIT';
+      customerId?: string | null;
+      reason: string;
+    }
+  ) =>
+    apiRequest<unknown>(`/sales/${saleId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
 };
 
 export const expensesApi = {
@@ -237,6 +251,20 @@ export const expensesApi = {
     apiRequest<{ id: string; isVoided: boolean; message: string }>(`/expenses/${expenseId}/void`, {
       method: 'POST',
       body: JSON.stringify({ reason }),
+    }),
+  editExpense: (
+    expenseId: string,
+    payload: {
+      category: 'UTILITIES' | 'MAINTENANCE' | 'SALARY' | 'TRANSPORT' | 'OTHER';
+      amount: number;
+      paidTo: string;
+      notes?: string | null;
+      reason: string;
+    }
+  ) =>
+    apiRequest<ExpenseApi>(`/expenses/${expenseId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
     }),
 };
 
@@ -273,6 +301,14 @@ export const creditApi = {
       `/credit/transactions/${txId}/void`,
       { method: 'POST', body: JSON.stringify({ reason }) }
     ),
+  editCollection: (
+    txId: string,
+    payload: { amount: number; referenceNo: string; notes?: string | null; reason: string }
+  ) =>
+    apiRequest<CreditTxApi>(`/credit/transactions/${txId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
 };
 
 export const suppliersApi = {
@@ -408,4 +444,17 @@ export const posApi = {
       `/pos/sales/${posSaleId}/void`,
       { method: 'POST', body: JSON.stringify({ reason }) }
     ),
+  editSale: (
+    posSaleId: string,
+    payload: {
+      quantity: number;
+      paymentMode: 'CASH' | 'CREDIT';
+      customerId?: string | null;
+      reason: string;
+    }
+  ) =>
+    apiRequest<ShopSaleApi>(`/pos/sales/${posSaleId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
 };

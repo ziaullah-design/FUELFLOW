@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Receipt, Plus, RotateCcw } from 'lucide-react';
+import { Receipt, Plus, RotateCcw, Edit3 } from 'lucide-react';
 import { salesApi } from '../api/fuelflowApi';
 import type { CustomerApi, NozzleApi, SaleRecordApi, ShiftApi } from '../api/types';
 
@@ -39,6 +39,14 @@ export const SalesView: React.FC<SalesViewProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  // Edit sale modal state (available to all employees)
+  const [editTarget, setEditTarget] = useState<SaleRecordApi | null>(null);
+  const [editClosing, setEditClosing] = useState(0);
+  const [editTestLitres, setEditTestLitres] = useState(0);
+  const [editMode, setEditMode] = useState<'CASH' | 'CREDIT'>('CASH');
+  const [editCustomerId, setEditCustomerId] = useState('');
+  const [editReason, setEditReason] = useState('');
 
   useEffect(() => {
     if (selectedNozzle) {
@@ -259,7 +267,7 @@ export const SalesView: React.FC<SalesViewProps> = ({
                   <th className="py-3 px-4">Sold Litres</th>
                   <th className="py-3 px-4">Rate</th>
                   <th className="py-3 px-4">Total Amount (PKR)</th>
-                  {isAdmin && <th className="py-3 px-4 text-right">Admin Fix</th>}
+                  <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -268,6 +276,12 @@ export const SalesView: React.FC<SalesViewProps> = ({
                     <td className="py-3 px-4">
                       <p className="font-bold text-gray-900">{r.readingDate.split('T')[0]}</p>
                       <p className="text-xs text-gray-400">{r.shift.shiftName}</p>
+                      {r.sale?.editedByName && (
+                        <p className="text-[11px] text-gray-400 italic mt-0.5">
+                          Edited by {r.sale.editedByName} (@{r.sale.editedByUsername})
+                          {r.sale.editReason ? ` • ${r.sale.editReason}` : ''}
+                        </p>
+                      )}
                     </td>
                     <td className="py-3 px-4 font-semibold text-gray-900">{r.nozzle.name}</td>
                     <td className="py-3 px-4">
@@ -289,33 +303,50 @@ export const SalesView: React.FC<SalesViewProps> = ({
                     <td className="py-3 px-4 font-black text-gray-900">
                       PKR {Number(r.sale?.totalAmount ?? 0).toLocaleString()}
                     </td>
-                    {isAdmin && (
-                      <td className="py-3 px-4 text-right">
-                        {r.sale?.id && (
+                    <td className="py-3 px-4 text-right">
+                      {r.sale?.id && (
+                        <div className="inline-flex items-center space-x-2">
                           <button
                             type="button"
                             onClick={() => {
-                              const reason = window.prompt('Enter reason to void this mistaken fuel sale:');
-                              if (!reason || reason.trim().length < 3) return;
-                              void (async () => {
-                                try {
-                                  setError(null);
-                                  const res = await salesApi.voidSale(r.sale!.id, reason.trim());
-                                  setNotice(res.message);
-                                  await onRefresh();
-                                } catch (err) {
-                                  setError(err instanceof Error ? err.message : 'Failed to void sale.');
-                                }
-                              })();
+                              setEditTarget(r);
+                              setEditClosing(Number(r.closingReading));
+                              setEditTestLitres(Number(r.testLitres));
+                              setEditMode(r.sale?.paymentMode === 'CREDIT' ? 'CREDIT' : 'CASH');
+                              setEditCustomerId(r.sale?.customerId || customers[0]?.id || '');
+                              setEditReason('');
                             }}
-                            className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer"
+                            className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 text-[#052E23] text-xs font-bold cursor-pointer"
                           >
-                            <RotateCcw className="w-3 h-3" />
-                            <span>Void</span>
+                            <Edit3 className="w-3 h-3" />
+                            <span>Edit</span>
                           </button>
-                        )}
-                      </td>
-                    )}
+                          {isAdmin && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const reason = window.prompt('Enter reason to reverse this mistaken fuel sale:');
+                                if (!reason || reason.trim().length < 3) return;
+                                void (async () => {
+                                  try {
+                                    setError(null);
+                                    const res = await salesApi.voidSale(r.sale!.id, reason.trim());
+                                    setNotice(res.message);
+                                    await onRefresh();
+                                  } catch (err) {
+                                    setError(err instanceof Error ? err.message : 'Failed to reverse sale.');
+                                  }
+                                })();
+                              }}
+                              className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer"
+                            >
+                              <RotateCcw className="w-3 h-3" />
+                              <span>Reverse</span>
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -323,6 +354,107 @@ export const SalesView: React.FC<SalesViewProps> = ({
           </div>
         )}
       </div>
+
+      {editTarget && editTarget.sale && (
+        <div className="fixed inset-0 bg-[#052E23]/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-emerald-900/10 space-y-4">
+            <h3 className="text-lg font-extrabold text-[#052E23]">Edit Fuel Sale</h3>
+            <p className="text-xs text-slate-500">
+              {editTarget.nozzle.name} • Opening Meter: <strong>{editTarget.openingReading}</strong>
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Closing Meter</label>
+                <input
+                  type="number"
+                  value={editClosing}
+                  onChange={(e) => setEditClosing(Number(e.target.value))}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Test Litres</label>
+                <input
+                  type="number"
+                  value={editTestLitres}
+                  onChange={(e) => setEditTestLitres(Number(e.target.value))}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Payment Mode</label>
+              <select
+                value={editMode}
+                onChange={(e) => setEditMode(e.target.value as 'CASH' | 'CREDIT')}
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold"
+              >
+                <option value="CASH">Cash Sale</option>
+                <option value="CREDIT">Credit Sale (Fleet)</option>
+              </select>
+            </div>
+            {editMode === 'CREDIT' && (
+              <div>
+                <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Fleet Customer</label>
+                <select
+                  value={editCustomerId}
+                  onChange={(e) => setEditCustomerId(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                >
+                  {customers.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name} ({c.vehicleNumber})</option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <div>
+              <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Edit Reason</label>
+              <input
+                type="text"
+                placeholder="e.g. Wrong closing meter entered"
+                value={editReason}
+                onChange={(e) => setEditReason(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="flex justify-end space-x-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditTarget(null)}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={editReason.trim().length < 2}
+                onClick={() => {
+                  void (async () => {
+                    try {
+                      setError(null);
+                      await salesApi.editSale(editTarget.sale!.id, {
+                        closingReading: editClosing,
+                        testLitres: editTestLitres,
+                        paymentMode: editMode,
+                        customerId: editMode === 'CREDIT' ? editCustomerId : null,
+                        reason: editReason.trim(),
+                      });
+                      setNotice('Fuel sale updated and stamped with your username.');
+                      setEditTarget(null);
+                      await onRefresh();
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : 'Failed to edit sale.');
+                    }
+                  })();
+                }}
+                className="px-5 py-2 rounded-xl text-xs font-bold bg-[#052E23] hover:bg-emerald-900 disabled:opacity-50 text-white cursor-pointer"
+              >
+                Save Correction
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

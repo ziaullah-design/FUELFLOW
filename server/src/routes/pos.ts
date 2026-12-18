@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth, requirePermission } from '../middleware/auth.js';
 import { validateRequest } from '../middleware/validate.js';
-import { voidPosSale } from '../services/corrections.service.js';
+import { editPosSale, voidPosSale } from '../services/corrections.service.js';
 import {
   createShopProduct,
   listShopProducts,
@@ -91,6 +91,27 @@ posRouter.post(
     try {
       const data = await recordShopSale(req.authUser!, req.body);
       res.status(201).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+const editPosSchema = z.object({
+  quantity: z.number().int().positive().max(10000),
+  paymentMode: z.nativeEnum(PaymentMode),
+  customerId: z.string().min(1).nullable().optional(),
+  reason: z.string().trim().min(2).max(200),
+});
+
+posRouter.patch(
+  '/sales/:id',
+  requirePermission('sales:view'),
+  validateRequest({ body: editPosSchema }),
+  async (req, res, next) => {
+    try {
+      const data = await editPosSale(req.authUser!, String(req.params.id), req.body);
+      res.status(200).json({ success: true, data });
     } catch (error) {
       next(error);
     }

@@ -91,6 +91,10 @@ export interface SaleRecordApi {
     pricePerLitre: string | number;
     totalAmount: string | number;
     customerId: string | null;
+    editedByName?: string | null;
+    editedByUsername?: string | null;
+    editedAt?: string | null;
+    editReason?: string | null;
   } | null;
 }
 
@@ -102,6 +106,10 @@ export interface ExpenseApi {
   amount: string | number;
   paidTo: string;
   notes: string | null;
+  editedByName?: string | null;
+  editedByUsername?: string | null;
+  editedAt?: string | null;
+  editReason?: string | null;
   recordedBy: { id: string; username: string; fullName: string };
 }
 
@@ -125,6 +133,10 @@ export interface CreditTxApi {
   balanceAfter: string | number;
   referenceNo: string;
   notes: string | null;
+  editedByName?: string | null;
+  editedByUsername?: string | null;
+  editedAt?: string | null;
+  editReason?: string | null;
   customer: { id: string; name: string; vehicleNumber: string };
 }
 
@@ -270,6 +282,10 @@ export interface ShopSaleApi {
   totalAmount: string | number;
   paymentMode: 'CASH' | 'CREDIT';
   customerId: string | null;
+  editedByName?: string | null;
+  editedByUsername?: string | null;
+  editedAt?: string | null;
+  editReason?: string | null;
   createdAt: string;
   product: { id: string; name: string; category: string };
   soldBy: { id: string; fullName: string; username: string };

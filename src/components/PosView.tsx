@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { PackagePlus, Printer, RotateCcw, ShoppingBag, ShoppingCart } from 'lucide-react';
+import { Edit3, PackagePlus, Printer, RotateCcw, ShoppingBag, ShoppingCart } from 'lucide-react';
 import { posApi } from '../api/fuelflowApi';
 import type { CustomerApi, ShopProductApi, ShopSaleApi, StationInfo } from '../api/types';
 import { printReceiptHtml } from '../utils/printReceipt';
@@ -41,6 +41,12 @@ export const PosView: React.FC<PosViewProps> = ({
   const [itemPrice, setItemPrice] = useState(1500);
   const [itemStock, setItemStock] = useState(10);
   const [savingItem, setSavingItem] = useState(false);
+
+  const [editPos, setEditPos] = useState<ShopSaleApi | null>(null);
+  const [editQty, setEditQty] = useState(1);
+  const [editMode, setEditMode] = useState<'CASH' | 'CREDIT'>('CASH');
+  const [editCustId, setEditCustId] = useState('');
+  const [editReason, setEditReason] = useState('');
 
   const loadPos = async () => {
     setLoading(true);
@@ -334,7 +340,15 @@ export const PosView: React.FC<PosViewProps> = ({
                 {sales.map((s) => (
                   <tr key={s.id}>
                     <td className="py-3 text-slate-600">{String(s.saleDate).slice(0, 10)}</td>
-                    <td className="py-3 font-bold text-[#052E23]">{s.product.name}</td>
+                    <td className="py-3 font-bold text-[#052E23]">
+                      <p>{s.product.name}</p>
+                      {s.editedByName && (
+                        <p className="text-[11px] font-normal text-slate-400 italic mt-0.5">
+                          Edited by {s.editedByName} (@{s.editedByUsername})
+                          {s.editReason ? ` • ${s.editReason}` : ''}
+                        </p>
+                      )}
+                    </td>
                     <td className="py-3">{s.quantity}</td>
                     <td className="py-3">
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${s.paymentMode === 'CASH' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
@@ -352,11 +366,25 @@ export const PosView: React.FC<PosViewProps> = ({
                           <Printer className="w-3.5 h-3.5" />
                           <span>Print</span>
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditPos(s);
+                            setEditQty(s.quantity);
+                            setEditMode(s.paymentMode);
+                            setEditCustId(s.customerId || customers[0]?.id || '');
+                            setEditReason('');
+                          }}
+                          className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 text-[#052E23] font-bold cursor-pointer"
+                        >
+                          <Edit3 className="w-3 h-3" />
+                          <span>Edit</span>
+                        </button>
                         {isAdmin && (
                           <button
                             type="button"
                             onClick={() => {
-                              const reason = window.prompt('Enter reason to void this POS sale:');
+                              const reason = window.prompt('Enter reason to reverse this POS sale:');
                               if (!reason || reason.trim().length < 3) return;
                               void (async () => {
                                 try {
@@ -365,14 +393,14 @@ export const PosView: React.FC<PosViewProps> = ({
                                   setSuccess(res.message);
                                   await Promise.all([loadPos(), onRefresh()]);
                                 } catch (err) {
-                                  setError(err instanceof Error ? err.message : 'Failed to void POS sale.');
+                                  setError(err instanceof Error ? err.message : 'Failed to reverse POS sale.');
                                 }
                               })();
                             }}
                             className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold cursor-pointer"
                           >
                             <RotateCcw className="w-3 h-3" />
-                            <span>Void</span>
+                            <span>Reverse</span>
                           </button>
                         )}
                       </div>
@@ -384,6 +412,95 @@ export const PosView: React.FC<PosViewProps> = ({
           </div>
         )}
       </div>
+
+      {editPos && (
+        <div className="fixed inset-0 bg-[#052E23]/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-emerald-900/10 space-y-4">
+            <h3 className="text-lg font-extrabold text-[#052E23]">Edit POS Sale — {editPos.product.name}</h3>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Quantity</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={editQty}
+                  onChange={(e) => setEditQty(Math.max(1, Number(e.target.value)))}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Payment Mode</label>
+                <select
+                  value={editMode}
+                  onChange={(e) => setEditMode(e.target.value as 'CASH' | 'CREDIT')}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold"
+                >
+                  <option value="CASH">CASH</option>
+                  <option value="CREDIT">CREDIT</option>
+                </select>
+              </div>
+            </div>
+            {editMode === 'CREDIT' && (
+              <div>
+                <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Fleet Customer</label>
+                <select
+                  value={editCustId}
+                  onChange={(e) => setEditCustId(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                >
+                  {customers.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name} ({c.vehicleNumber})</option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <div>
+              <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Edit Reason</label>
+              <input
+                type="text"
+                placeholder="e.g. Wrong quantity entered"
+                value={editReason}
+                onChange={(e) => setEditReason(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="flex justify-end space-x-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditPos(null)}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={editReason.trim().length < 2}
+                onClick={() => {
+                  void (async () => {
+                    try {
+                      setError(null);
+                      await posApi.editSale(editPos.id, {
+                        quantity: editQty,
+                        paymentMode: editMode,
+                        customerId: editMode === 'CREDIT' ? editCustId : null,
+                        reason: editReason.trim(),
+                      });
+                      setSuccess('POS sale updated and stamped with your username.');
+                      setEditPos(null);
+                      await Promise.all([loadPos(), onRefresh()]);
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : 'Failed to edit POS sale.');
+                    }
+                  })();
+                }}
+                className="px-5 py-2 rounded-xl text-xs font-bold bg-[#052E23] hover:bg-emerald-900 disabled:opacity-50 text-white cursor-pointer"
+              >
+                Save Correction
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

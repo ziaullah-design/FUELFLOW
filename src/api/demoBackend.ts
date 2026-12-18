@@ -1024,22 +1024,82 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
   if (path.startsWith('/sales/') && path.endsWith('/void') && method === 'POST') {
     const saleId = path.split('/')[2];
     state.sales = state.sales.filter((s) => s.sale?.id !== saleId);
-    return { id: saleId, isVoided: true, message: 'Fuel sale voided in demo session.' } as T;
+    return { id: saleId, isVoided: true, message: 'Fuel sale reversed in demo session.' } as T;
+  }
+  if (path.startsWith('/sales/') && method === 'PATCH') {
+    const saleId = path.split('/')[2];
+    const rec = state.sales.find((s) => s.sale?.id === saleId);
+    if (!rec || !rec.sale) throw new Error('Fuel sale not found.');
+    const closing = Number(body.closingReading);
+    const testLitres = Number(body.testLitres ?? 0);
+    const sold = closing - Number(rec.openingReading) - testLitres;
+    if (sold <= 0) throw new Error('Closing meter must exceed opening + test litres.');
+    rec.closingReading = closing;
+    rec.testLitres = testLitres;
+    rec.soldLitres = sold;
+    rec.sale.litres = sold;
+    rec.sale.paymentMode = body.paymentMode === 'CREDIT' ? 'CREDIT' : 'CASH';
+    rec.sale.totalAmount = sold * Number(rec.sale.pricePerLitre);
+    rec.sale.editedByName = state.user.fullName;
+    rec.sale.editedByUsername = state.user.username;
+    rec.sale.editedAt = new Date().toISOString();
+    rec.sale.editReason = String(body.reason || 'Edited');
+    return rec.sale as T;
   }
   if (path.startsWith('/expenses/') && path.endsWith('/void') && method === 'POST') {
     const expId = path.split('/')[2];
     state.expenses = state.expenses.filter((e) => e.id !== expId);
-    return { id: expId, isVoided: true, message: 'Expense voided in demo session.' } as T;
+    return { id: expId, isVoided: true, message: 'Expense reversed in demo session.' } as T;
+  }
+  if (path.startsWith('/expenses/') && method === 'PATCH') {
+    const expId = path.split('/')[2];
+    const exp = state.expenses.find((e) => e.id === expId);
+    if (!exp) throw new Error('Expense not found.');
+    exp.category = (body.category as ExpenseApi['category']) || exp.category;
+    exp.amount = Number(body.amount);
+    exp.paidTo = String(body.paidTo);
+    exp.notes = body.notes ? String(body.notes) : null;
+    exp.editedByName = state.user.fullName;
+    exp.editedByUsername = state.user.username;
+    exp.editedAt = new Date().toISOString();
+    exp.editReason = String(body.reason || 'Edited');
+    return exp as T;
   }
   if (path.startsWith('/pos/sales/') && path.endsWith('/void') && method === 'POST') {
     const posId = path.split('/')[3];
     state.shopSales = state.shopSales.filter((p) => p.id !== posId);
-    return { id: posId, isVoided: true, message: 'POS sale voided in demo session.' } as T;
+    return { id: posId, isVoided: true, message: 'POS sale reversed in demo session.' } as T;
+  }
+  if (path.startsWith('/pos/sales/') && method === 'PATCH') {
+    const posId = path.split('/')[3];
+    const ps = state.shopSales.find((p) => p.id === posId);
+    if (!ps) throw new Error('POS sale not found.');
+    ps.quantity = Number(body.quantity);
+    ps.paymentMode = body.paymentMode === 'CREDIT' ? 'CREDIT' : 'CASH';
+    ps.totalAmount = ps.quantity * Number(ps.unitPrice);
+    ps.editedByName = state.user.fullName;
+    ps.editedByUsername = state.user.username;
+    ps.editedAt = new Date().toISOString();
+    ps.editReason = String(body.reason || 'Edited');
+    return ps as T;
   }
   if (path.startsWith('/credit/transactions/') && path.endsWith('/void') && method === 'POST') {
     const txId = path.split('/')[3];
     state.creditTxs = state.creditTxs.filter((c) => c.id !== txId);
-    return { id: txId, isVoided: true, message: 'Receipt voided in demo session.' } as T;
+    return { id: txId, isVoided: true, message: 'Receipt reversed in demo session.' } as T;
+  }
+  if (path.startsWith('/credit/transactions/') && method === 'PATCH') {
+    const txId = path.split('/')[3];
+    const tx = state.creditTxs.find((c) => c.id === txId);
+    if (!tx) throw new Error('Receipt not found.');
+    tx.amount = Number(body.amount);
+    tx.referenceNo = String(body.referenceNo);
+    tx.notes = body.notes ? String(body.notes) : null;
+    tx.editedByName = state.user.fullName;
+    tx.editedByUsername = state.user.username;
+    tx.editedAt = new Date().toISOString();
+    tx.editReason = String(body.reason || 'Edited');
+    return tx as T;
   }
   if (path.startsWith('/shifts/') && path.endsWith('/reopen') && method === 'POST') {
     const shiftId = path.split('/')[2];

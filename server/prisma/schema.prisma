@@ -265,10 +265,14 @@ model Sale {
   litres         Decimal     @db.Decimal(14, 3)
   pricePerLitre  Decimal     @db.Decimal(12, 2)
   totalAmount    Decimal     @db.Decimal(14, 2)
-  isVoided       Boolean     @default(false)
-  voidReason     String?
-  voidedAt       DateTime?
-  createdAt      DateTime    @default(now())
+  isVoided         Boolean     @default(false)
+  voidReason       String?
+  voidedAt         DateTime?
+  editedByName     String?
+  editedByUsername String?
+  editedAt         DateTime?
+  editReason       String?
+  createdAt        DateTime    @default(now())
 
   station           Station            @relation(fields: [stationId], references: [id])
   shift             Shift              @relation(fields: [shiftId], references: [id])
@@ -289,10 +293,14 @@ model Expense {
   amount       Decimal         @db.Decimal(14, 2)
   paidTo       String
   notes        String?
-  isVoided     Boolean         @default(false)
-  voidReason   String?
-  voidedAt     DateTime?
-  createdAt    DateTime        @default(now())
+  isVoided         Boolean         @default(false)
+  voidReason       String?
+  voidedAt         DateTime?
+  editedByName     String?
+  editedByUsername String?
+  editedAt         DateTime?
+  editReason       String?
+  createdAt        DateTime        @default(now())
 
   station    Station @relation(fields: [stationId], references: [id])
   shift      Shift?  @relation(fields: [shiftId], references: [id])
@@ -333,10 +341,14 @@ model CreditTransaction {
   balanceAfter Decimal      @db.Decimal(14, 2)
   referenceNo  String
   notes        String?
-  isVoided     Boolean      @default(false)
-  voidReason   String?
-  voidedAt     DateTime?
-  createdAt    DateTime     @default(now())
+  isVoided         Boolean      @default(false)
+  voidReason       String?
+  voidedAt         DateTime?
+  editedByName     String?
+  editedByUsername String?
+  editedAt         DateTime?
+  editReason       String?
+  createdAt        DateTime     @default(now())
 
   station  Station  @relation(fields: [stationId], references: [id])
   customer Customer @relation(fields: [customerId], references: [id])
@@ -710,10 +722,14 @@ model ShopSale {
   totalAmount Decimal     @db.Decimal(14, 2)
   paymentMode PaymentMode @default(CASH)
   customerId  String?
-  isVoided    Boolean     @default(false)
-  voidReason  String?
-  voidedAt    DateTime?
-  createdAt   DateTime    @default(now())
+  isVoided         Boolean     @default(false)
+  voidReason       String?
+  voidedAt         DateTime?
+  editedByName     String?
+  editedByUsername String?
+  editedAt         DateTime?
+  editReason       String?
+  createdAt        DateTime    @default(now())
 
   station Station     @relation(fields: [stationId], references: [id], onDelete: Cascade)
   shift   Shift?      @relation(fields: [shiftId], references: [id])
