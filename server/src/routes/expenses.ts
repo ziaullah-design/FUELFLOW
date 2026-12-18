@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth, requirePermission } from '../middleware/auth.js';
 import { validateRequest } from '../middleware/validate.js';
+import { voidExpense } from '../services/corrections.service.js';
 import { listExpenses, recordExpense } from '../services/expenses.service.js';
 
 export const expensesRouter = Router();
@@ -35,6 +36,23 @@ expensesRouter.post(
     try {
       const expense = await recordExpense(req.authUser!, req.body);
       res.status(201).json({ success: true, data: expense });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+const voidExpenseSchema = z.object({ reason: z.string().trim().min(3).max(200) });
+
+expensesRouter.post(
+  '/:id/void',
+  requirePermission('user:manage'),
+  validateRequest({ body: voidExpenseSchema }),
+  async (req, res, next) => {
+    try {
+      const { reason } = req.body as z.infer<typeof voidExpenseSchema>;
+      const result = await voidExpense(req.authUser!, String(req.params.id), reason);
+      res.status(200).json({ success: true, data: result });
     } catch (error) {
       next(error);
     }

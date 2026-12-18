@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, resolveUserPermissions } from '../middleware/auth.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { loginRateLimiter } from '../middleware/rateLimit.js';
 import { validateRequest } from '../middleware/validate.js';
@@ -156,7 +156,7 @@ authRouter.post(
             role: user.role.name,
             stationId: user.stationId,
             stationCode: user.station.code,
-            permissions: user.role.permissions.map((rp) => rp.permission.key),
+            permissions: resolveUserPermissions(user.role.permissions, user.customPermissions),
           },
         },
       });

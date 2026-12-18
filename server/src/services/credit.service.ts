@@ -56,6 +56,7 @@ export async function listCreditTransactions(stationId: string, customerId?: str
   return prisma.creditTransaction.findMany({
     where: {
       stationId,
+      isVoided: false,
       ...(customerId ? { customerId } : {}),
     },
     orderBy: { createdAt: 'desc' },

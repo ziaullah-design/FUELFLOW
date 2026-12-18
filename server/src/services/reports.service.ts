@@ -16,8 +16,8 @@ function toCsv(headers: string[], rows: Array<Array<unknown>>): string {
 
 export async function getReportsSummary(stationId: string) {
   const [sales, expenses, customers, tanks] = await Promise.all([
-    prisma.sale.findMany({ where: { stationId } }),
-    prisma.expense.findMany({ where: { stationId } }),
+    prisma.sale.findMany({ where: { stationId, isVoided: false } }),
+    prisma.expense.findMany({ where: { stationId, isVoided: false } }),
     prisma.customer.findMany({ where: { stationId } }),
     prisma.tank.findMany({ where: { stationId } }),
   ]);
@@ -57,7 +57,7 @@ export async function getReportsSummary(stationId: string) {
 
 export async function exportSalesCsv(stationId: string): Promise<string> {
   const sales = await prisma.sale.findMany({
-    where: { stationId },
+    where: { stationId, isVoided: false },
     orderBy: { createdAt: 'desc' },
     include: {
       meterReading: {
@@ -95,7 +95,7 @@ export async function exportSalesCsv(stationId: string): Promise<string> {
 
 export async function exportExpensesCsv(stationId: string): Promise<string> {
   const expenses = await prisma.expense.findMany({
-    where: { stationId },
+    where: { stationId, isVoided: false },
     orderBy: { createdAt: 'desc' },
   });
 

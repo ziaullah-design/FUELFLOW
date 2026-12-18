@@ -88,7 +88,7 @@ export async function restockShopProduct(
 
 export async function listShopSales(stationId: string) {
   return prisma.shopSale.findMany({
-    where: { stationId },
+    where: { stationId, isVoided: false },
     orderBy: { createdAt: 'desc' },
     take: 100,
     include: {

@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth, requirePermission } from '../middleware/auth.js';
 import { validateRequest } from '../middleware/validate.js';
+import { voidFuelSale } from '../services/corrections.service.js';
 import { listMeterReadingsAndSales, recordMeterReadingAndSale } from '../services/sales.service.js';
 
 export const salesRouter = Router();
@@ -37,6 +38,23 @@ salesRouter.post(
     try {
       const result = await recordMeterReadingAndSale(req.authUser!, req.body);
       res.status(201).json({ success: true, data: result });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+const voidSaleSchema = z.object({ reason: z.string().trim().min(3).max(200) });
+
+salesRouter.post(
+  '/:id/void',
+  requirePermission('user:manage'),
+  validateRequest({ body: voidSaleSchema }),
+  async (req, res, next) => {
+    try {
+      const { reason } = req.body as z.infer<typeof voidSaleSchema>;
+      const result = await voidFuelSale(req.authUser!, String(req.params.id), reason);
+      res.status(200).json({ success: true, data: result });
     } catch (error) {
       next(error);
     }

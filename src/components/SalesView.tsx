@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Receipt, Plus } from 'lucide-react';
+import { Receipt, Plus, RotateCcw } from 'lucide-react';
 import { salesApi } from '../api/fuelflowApi';
 import type { CustomerApi, NozzleApi, SaleRecordApi, ShiftApi } from '../api/types';
 
@@ -8,6 +8,7 @@ interface SalesViewProps {
   sales: SaleRecordApi[];
   shifts: ShiftApi[];
   customers: CustomerApi[];
+  isAdmin?: boolean;
   canCreate: boolean;
   onRefresh: () => Promise<void>;
 }
@@ -17,6 +18,7 @@ export const SalesView: React.FC<SalesViewProps> = ({
   sales,
   shifts,
   customers,
+  isAdmin = false,
   canCreate,
   onRefresh,
 }) => {
@@ -257,6 +259,7 @@ export const SalesView: React.FC<SalesViewProps> = ({
                   <th className="py-3 px-4">Sold Litres</th>
                   <th className="py-3 px-4">Rate</th>
                   <th className="py-3 px-4">Total Amount (PKR)</th>
+                  {isAdmin && <th className="py-3 px-4 text-right">Admin Fix</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -286,6 +289,33 @@ export const SalesView: React.FC<SalesViewProps> = ({
                     <td className="py-3 px-4 font-black text-gray-900">
                       PKR {Number(r.sale?.totalAmount ?? 0).toLocaleString()}
                     </td>
+                    {isAdmin && (
+                      <td className="py-3 px-4 text-right">
+                        {r.sale?.id && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const reason = window.prompt('Enter reason to void this mistaken fuel sale:');
+                              if (!reason || reason.trim().length < 3) return;
+                              void (async () => {
+                                try {
+                                  setError(null);
+                                  const res = await salesApi.voidSale(r.sale!.id, reason.trim());
+                                  setNotice(res.message);
+                                  await onRefresh();
+                                } catch (err) {
+                                  setError(err instanceof Error ? err.message : 'Failed to void sale.');
+                                }
+                              })();
+                            }}
+                            className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            <span>Void</span>
+                          </button>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth, requirePermission } from '../middleware/auth.js';
 import { validateRequest } from '../middleware/validate.js';
+import { reopenClosedShift } from '../services/corrections.service.js';
 import { closeShift, listShifts, openShift } from '../services/shifts.service.js';
 
 export const shiftsRouter = Router();
@@ -53,6 +54,23 @@ shiftsRouter.post(
       const { closingCash } = req.body as z.infer<typeof closeShiftSchema>;
       const closed = await closeShift(req.authUser!, String(req.params.id), closingCash);
       res.status(200).json({ success: true, data: closed });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+const reopenShiftSchema = z.object({ reason: z.string().trim().min(3).max(200) });
+
+shiftsRouter.post(
+  '/:id/reopen',
+  requirePermission('user:manage'),
+  validateRequest({ params: idParamsSchema, body: reopenShiftSchema }),
+  async (req, res, next) => {
+    try {
+      const { reason } = req.body as z.infer<typeof reopenShiftSchema>;
+      const reopened = await reopenClosedShift(req.authUser!, String(req.params.id), reason);
+      res.status(200).json({ success: true, data: reopened });
     } catch (error) {
       next(error);
     }

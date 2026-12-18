@@ -1007,7 +1007,49 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
   }
 
   if (path === '/users' && method === 'GET') {
-    return state.users as T;
+    return state.users.map((u) => ({
+      ...u,
+      hasCustomPermissions: false,
+      permissions: ALL_PERMISSIONS,
+    })) as T;
+  }
+  if (path === '/users/permissions' && method === 'GET') {
+    return ALL_PERMISSIONS.map((key) => ({ key, description: key })) as T;
+  }
+  if (path.startsWith('/users/') && path.endsWith('/permissions') && method === 'PATCH') {
+    const userId = path.split('/')[2];
+    const perms = Array.isArray(body.permissions) ? (body.permissions as string[]) : ALL_PERMISSIONS;
+    return { id: userId, hasCustomPermissions: Array.isArray(body.permissions), permissions: perms } as T;
+  }
+  if (path.startsWith('/sales/') && path.endsWith('/void') && method === 'POST') {
+    const saleId = path.split('/')[2];
+    state.sales = state.sales.filter((s) => s.sale?.id !== saleId);
+    return { id: saleId, isVoided: true, message: 'Fuel sale voided in demo session.' } as T;
+  }
+  if (path.startsWith('/expenses/') && path.endsWith('/void') && method === 'POST') {
+    const expId = path.split('/')[2];
+    state.expenses = state.expenses.filter((e) => e.id !== expId);
+    return { id: expId, isVoided: true, message: 'Expense voided in demo session.' } as T;
+  }
+  if (path.startsWith('/pos/sales/') && path.endsWith('/void') && method === 'POST') {
+    const posId = path.split('/')[3];
+    state.shopSales = state.shopSales.filter((p) => p.id !== posId);
+    return { id: posId, isVoided: true, message: 'POS sale voided in demo session.' } as T;
+  }
+  if (path.startsWith('/credit/transactions/') && path.endsWith('/void') && method === 'POST') {
+    const txId = path.split('/')[3];
+    state.creditTxs = state.creditTxs.filter((c) => c.id !== txId);
+    return { id: txId, isVoided: true, message: 'Receipt voided in demo session.' } as T;
+  }
+  if (path.startsWith('/shifts/') && path.endsWith('/reopen') && method === 'POST') {
+    const shiftId = path.split('/')[2];
+    const s = state.shifts.find((x) => x.id === shiftId);
+    if (!s) throw new Error('Shift not found.');
+    s.status = 'OPEN';
+    s.closedAt = null;
+    s.closingCash = 0;
+    s.shortageOrExcess = 0;
+    return s as T;
   }
   if (path === '/users' && method === 'POST') {
     const created: UserAccountApi = {

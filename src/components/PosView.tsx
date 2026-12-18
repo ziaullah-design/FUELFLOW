@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { PackagePlus, Printer, ShoppingBag, ShoppingCart } from 'lucide-react';
+import { PackagePlus, Printer, RotateCcw, ShoppingBag, ShoppingCart } from 'lucide-react';
 import { posApi } from '../api/fuelflowApi';
 import type { CustomerApi, ShopProductApi, ShopSaleApi, StationInfo } from '../api/types';
 import { printReceiptHtml } from '../utils/printReceipt';
@@ -7,6 +7,7 @@ import { printReceiptHtml } from '../utils/printReceipt';
 interface PosViewProps {
   station: StationInfo | null;
   customers: CustomerApi[];
+  isAdmin?: boolean;
   canSell: boolean;
   canManageStock: boolean;
   onRefresh: () => Promise<void>;
@@ -15,6 +16,7 @@ interface PosViewProps {
 export const PosView: React.FC<PosViewProps> = ({
   station,
   customers,
+  isAdmin = false,
   canSell,
   canManageStock,
   onRefresh,
@@ -341,14 +343,39 @@ export const PosView: React.FC<PosViewProps> = ({
                     </td>
                     <td className="py-3 font-bold text-[#052E23]">PKR {Number(s.totalAmount).toLocaleString()}</td>
                     <td className="py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handlePrintPosReceipt(s)}
-                        className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 text-[#052E23] font-bold cursor-pointer"
-                      >
-                        <Printer className="w-3.5 h-3.5" />
-                        <span>Print</span>
-                      </button>
+                      <div className="inline-flex items-center space-x-2">
+                        <button
+                          type="button"
+                          onClick={() => handlePrintPosReceipt(s)}
+                          className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 text-[#052E23] font-bold cursor-pointer"
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                          <span>Print</span>
+                        </button>
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const reason = window.prompt('Enter reason to void this POS sale:');
+                              if (!reason || reason.trim().length < 3) return;
+                              void (async () => {
+                                try {
+                                  setError(null);
+                                  const res = await posApi.voidSale(s.id, reason.trim());
+                                  setSuccess(res.message);
+                                  await Promise.all([loadPos(), onRefresh()]);
+                                } catch (err) {
+                                  setError(err instanceof Error ? err.message : 'Failed to void POS sale.');
+                                }
+                              })();
+                            }}
+                            className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold cursor-pointer"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            <span>Void</span>
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

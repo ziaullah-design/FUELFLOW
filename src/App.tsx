@@ -43,6 +43,7 @@ export function App() {
 
   const perms = new Set(store.currentUser.permissions);
   const can = (perm: string) => perms.has(perm);
+  const isAdmin = store.currentUser.role === 'admin';
 
   return (
     <div className="flex min-h-screen bg-gray-50 text-gray-900 font-sans">
@@ -135,6 +136,7 @@ export function App() {
             <ShiftsView
               shifts={store.shifts}
               stationName={store.station?.name}
+              isAdmin={isAdmin}
               canOpen={can('shift:open')}
               canClose={can('shift:close')}
               onRefresh={store.refreshAll}
@@ -147,6 +149,7 @@ export function App() {
               sales={store.sales}
               shifts={store.shifts}
               customers={store.customers}
+              isAdmin={isAdmin}
               canCreate={can('sales:create')}
               onRefresh={store.refreshAll}
             />
@@ -156,6 +159,7 @@ export function App() {
             <PosView
               station={store.station}
               customers={store.customers}
+              isAdmin={isAdmin}
               canSell={can('sales:create')}
               canManageStock={can('inventory:adjust_stock')}
               onRefresh={store.refreshAll}
@@ -165,6 +169,7 @@ export function App() {
           {currentTab === 'expenses' && can('expense:view') && (
             <ExpensesView
               expenses={store.expenses}
+              isAdmin={isAdmin}
               canCreate={can('expense:create')}
               onRefresh={store.refreshAll}
             />
@@ -175,6 +180,7 @@ export function App() {
               customers={store.customers}
               creditTxs={store.creditTxs}
               stationName={store.station?.name}
+              isAdmin={isAdmin}
               canManageCustomers={can('credit:manage_customers')}
               canRecordPayment={can('credit:record_payment')}
               onRefresh={store.refreshAll}
@@ -219,6 +225,7 @@ export function App() {
           {currentTab === 'users' && can('user:view') && (
             <UsersView
               currentUserId={store.currentUser.id}
+              isAdmin={isAdmin}
               canManage={can('user:manage')}
             />
           )}

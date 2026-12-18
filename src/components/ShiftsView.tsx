@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CalendarDays, Printer, Share2 } from 'lucide-react';
+import { CalendarDays, Printer, RotateCcw, Share2 } from 'lucide-react';
 import { shiftsApi } from '../api/fuelflowApi';
 import type { ShiftApi } from '../api/types';
 import { openWhatsAppShare, printReceiptHtml } from '../utils/printReceipt';
@@ -7,6 +7,7 @@ import { openWhatsAppShare, printReceiptHtml } from '../utils/printReceipt';
 interface ShiftsViewProps {
   shifts: ShiftApi[];
   stationName?: string;
+  isAdmin?: boolean;
   canOpen: boolean;
   canClose: boolean;
   onRefresh: () => Promise<void>;
@@ -15,6 +16,7 @@ interface ShiftsViewProps {
 export const ShiftsView: React.FC<ShiftsViewProps> = ({
   shifts,
   stationName = 'FUELFLOW Petrol Station',
+  isAdmin = false,
   canOpen,
   canClose,
   onRefresh,
@@ -254,6 +256,30 @@ export const ShiftsView: React.FC<ShiftsViewProps> = ({
                       <Share2 className="w-3.5 h-3.5" />
                       <span>Share on WhatsApp</span>
                     </button>
+
+                    {isAdmin && shift.status === 'CLOSED' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const reason = window.prompt('Enter reason to re-open this closed shift:');
+                          if (!reason || reason.trim().length < 3) return;
+                          void (async () => {
+                            try {
+                              setError(null);
+                              await shiftsApi.reopen(shift.id, reason.trim());
+                              setNotice(`${shift.shiftName} shift re-opened by Station Admin.`);
+                              await onRefresh();
+                            } catch (err) {
+                              setError(err instanceof Error ? err.message : 'Could not re-open shift.');
+                            }
+                          })();
+                        }}
+                        className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-xs font-bold text-amber-900 cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Re-open Shift</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               );

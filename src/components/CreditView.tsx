@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Users, Plus, CreditCard, Printer, Share2 } from 'lucide-react';
+import { Users, Plus, CreditCard, Printer, Share2, RotateCcw } from 'lucide-react';
 import { creditApi } from '../api/fuelflowApi';
 import type { CreditTxApi, CustomerApi } from '../api/types';
 import { openWhatsAppShare, printReceiptHtml } from '../utils/printReceipt';
@@ -8,6 +8,7 @@ interface CreditViewProps {
   customers: CustomerApi[];
   creditTxs: CreditTxApi[];
   stationName?: string;
+  isAdmin?: boolean;
   canManageCustomers: boolean;
   canRecordPayment: boolean;
   onRefresh: () => Promise<void>;
@@ -17,6 +18,7 @@ export const CreditView: React.FC<CreditViewProps> = ({
   customers,
   creditTxs,
   stationName = 'FUELFLOW Petrol Station',
+  isAdmin = false,
   canManageCustomers,
   canRecordPayment,
   onRefresh,
@@ -355,6 +357,7 @@ export const CreditView: React.FC<CreditViewProps> = ({
                   <th className="py-3 px-4">Amount (PKR)</th>
                   <th className="py-3 px-4">Balance After</th>
                   <th className="py-3 px-4">Notes</th>
+                  {isAdmin && <th className="py-3 px-4 text-right">Admin Fix</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -377,6 +380,33 @@ export const CreditView: React.FC<CreditViewProps> = ({
                       </td>
                       <td className="py-3 px-4 font-bold text-gray-900">PKR {Number(tx.balanceAfter).toLocaleString()}</td>
                       <td className="py-3 px-4 text-xs text-gray-500">{tx.notes || '—'}</td>
+                      {isAdmin && (
+                        <td className="py-3 px-4 text-right">
+                          {isPayment && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const reason = window.prompt('Enter reason to void this credit payment receipt:');
+                                if (!reason || reason.trim().length < 3) return;
+                                void (async () => {
+                                  try {
+                                    setError(null);
+                                    const res = await creditApi.voidCollection(tx.id, reason.trim());
+                                    setNotice(res.message);
+                                    await onRefresh();
+                                  } catch (err) {
+                                    setError(err instanceof Error ? err.message : 'Failed to void receipt.');
+                                  }
+                                })();
+                              }}
+                              className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer"
+                            >
+                              <RotateCcw className="w-3 h-3" />
+                              <span>Void</span>
+                            </button>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   );
                 })}

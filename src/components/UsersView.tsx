@@ -1,15 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { UserPlus, Shield, RefreshCw, KeyRound } from 'lucide-react';
+import { UserPlus, Shield, RefreshCw, KeyRound, Sliders } from 'lucide-react';
 import { usersApi } from '../api/fuelflowApi';
-import type { RoleName, UserAccountApi } from '../api/types';
+import type { PermissionOptionApi, RoleName, UserAccountApi } from '../api/types';
 
 interface UsersViewProps {
   currentUserId: string;
+  isAdmin: boolean;
   canManage: boolean;
 }
 
-export const UsersView: React.FC<UsersViewProps> = ({ currentUserId, canManage }) => {
+export const UsersView: React.FC<UsersViewProps> = ({ currentUserId, isAdmin, canManage }) => {
   const [users, setUsers] = useState<UserAccountApi[]>([]);
+  const [allPerms, setAllPerms] = useState<PermissionOptionApi[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,12 +25,19 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUserId, canManage }
   const [resetPasswordInput, setResetPasswordInput] = useState('');
   const [resetMsg, setResetMsg] = useState<string | null>(null);
 
+  const [permTarget, setPermTarget] = useState<UserAccountApi | null>(null);
+  const [selectedPerms, setSelectedPerms] = useState<string[]>([]);
+
   const loadUsers = async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await usersApi.list();
+      const [data, perms] = await Promise.all([
+        usersApi.list(),
+        usersApi.listPermissions().catch(() => [] as PermissionOptionApi[]),
+      ]);
       setUsers(data);
+      setAllPerms(perms);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load station users.');
     } finally {
@@ -175,7 +184,22 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUserId, canManage }
                     </td>
                     {canManage && (
                       <td className="py-3 px-4 text-right">
-                        <div className="inline-flex items-center space-x-2">
+                        <div className="inline-flex flex-wrap items-center justify-end gap-2">
+                          {isAdmin && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPermTarget(u);
+                                setSelectedPerms(u.permissions ?? []);
+                                setError(null);
+                                setResetMsg(null);
+                              }}
+                              className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 inline-flex items-center space-x-1 transition cursor-pointer"
+                            >
+                              <Sliders className="w-3 h-3" />
+                              <span>{u.hasCustomPermissions ? 'Custom Access ✓' : 'Custom Access'}</span>
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => {
@@ -258,6 +282,100 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUserId, canManage }
               >
                 Save New Password
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {permTarget && (
+        <div className="fixed inset-0 bg-[#052E23]/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-emerald-900/10 space-y-4 max-h-[85vh] flex flex-col">
+            <div>
+              <h3 className="text-lg font-extrabold text-[#052E23]">
+                Customize Access for {permTarget.fullName}
+              </h3>
+              <p className="text-xs text-slate-500">
+                Choose exactly which screens and actions <strong>{permTarget.username}</strong> ({permTarget.role}) can use.
+              </p>
+            </div>
+
+            <div className="overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2.5 pr-1">
+              {allPerms.map((p) => {
+                const checked = selectedPerms.includes(p.key);
+                return (
+                  <label
+                    key={p.key}
+                    className={`flex items-start space-x-2.5 p-3 rounded-xl border text-xs cursor-pointer transition ${
+                      checked
+                        ? 'bg-emerald-50 border-emerald-300 text-[#052E23]'
+                        : 'bg-slate-50 border-slate-200 text-slate-600'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() =>
+                        setSelectedPerms((prev) =>
+                          prev.includes(p.key) ? prev.filter((x) => x !== p.key) : [...prev, p.key]
+                        )
+                      }
+                      className="mt-0.5"
+                    />
+                    <div>
+                      <p className="font-bold">{p.key}</p>
+                      {p.description && <p className="text-[11px] text-slate-500">{p.description}</p>}
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap justify-between items-center gap-2 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  void (async () => {
+                    try {
+                      await usersApi.updatePermissions(permTarget.id, null);
+                      setResetMsg(`Reset ${permTarget.username} back to default ${permTarget.role} permissions.`);
+                      setPermTarget(null);
+                      await loadUsers();
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : 'Failed to reset permissions.');
+                    }
+                  })();
+                }}
+                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+              >
+                Reset to Role Default
+              </button>
+              <div className="flex space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setPermTarget(null)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void (async () => {
+                      try {
+                        await usersApi.updatePermissions(permTarget.id, selectedPerms);
+                        setResetMsg(`Saved custom permissions for ${permTarget.username}.`);
+                        setPermTarget(null);
+                        await loadUsers();
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : 'Failed to save permissions.');
+                      }
+                    })();
+                  }}
+                  className="px-5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-[#052E23] to-[#047857] text-white cursor-pointer"
+                >
+                  Save Custom Access
+                </button>
+              </div>
             </div>
           </div>
         </div>

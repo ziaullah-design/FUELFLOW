@@ -6,7 +6,7 @@ import { parseIsoDateOnly, round2, toNumber } from '../utils/calculations.js';
 
 export async function listExpenses(stationId: string) {
   return prisma.expense.findMany({
-    where: { stationId },
+    where: { stationId, isVoided: false },
     orderBy: { createdAt: 'desc' },
     take: 100,
     include: {

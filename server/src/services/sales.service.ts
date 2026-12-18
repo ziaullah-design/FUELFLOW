@@ -13,7 +13,10 @@ import {
 
 export async function listMeterReadingsAndSales(stationId: string) {
   return prisma.meterReading.findMany({
-    where: { stationId },
+    where: {
+      stationId,
+      sale: { isVoided: false },
+    },
     orderBy: { createdAt: 'desc' },
     take: 100,
     include: {
@@ -27,6 +30,7 @@ export async function listMeterReadingsAndSales(stationId: string) {
           pricePerLitre: true,
           totalAmount: true,
           customerId: true,
+          isVoided: true,
         },
       },
     },

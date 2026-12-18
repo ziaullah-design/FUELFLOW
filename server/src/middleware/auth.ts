@@ -21,6 +21,16 @@ declare global {
   }
 }
 
+export function resolveUserPermissions(
+  rolePermissions: Array<{ permission: { key: string } }>,
+  customPermissions: unknown
+): string[] {
+  if (Array.isArray(customPermissions)) {
+    return customPermissions.filter((p): p is string => typeof p === 'string');
+  }
+  return rolePermissions.map((rp) => rp.permission.key);
+}
+
 export async function requireAuth(req: Request, _res: Response, next: NextFunction): Promise<void> {
   try {
     const header = req.headers.authorization;
@@ -69,7 +79,7 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
       stationId: user.stationId,
       stationCode: user.station.code,
       role: user.role.name,
-      permissions: new Set(user.role.permissions.map((rp) => rp.permission.key)),
+      permissions: new Set(resolveUserPermissions(user.role.permissions, user.customPermissions)),
     };
 
     next();

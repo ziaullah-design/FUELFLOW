@@ -173,7 +173,14 @@ export interface UserAccountApi {
   isActive: boolean;
   stationId: string;
   role: RoleName;
+  hasCustomPermissions?: boolean;
+  permissions?: string[];
   createdAt: string;
+}
+
+export interface PermissionOptionApi {
+  key: string;
+  description: string | null;
 }
 
 export interface SupplierPaymentApi {

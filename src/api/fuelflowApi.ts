@@ -11,6 +11,7 @@ import type {
   ExpenseApi,
   FuelProductApi,
   NozzleApi,
+  PermissionOptionApi,
   ReportsSummaryApi,
   RoleName,
   SaleRecordApi,
@@ -188,6 +189,11 @@ export const shiftsApi = {
       method: 'POST',
       body: JSON.stringify({ closingCash }),
     }),
+  reopen: (shiftId: string, reason: string) =>
+    apiRequest<ShiftApi>(`/shifts/${shiftId}/reopen`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
 };
 
 export const salesApi = {
@@ -206,6 +212,11 @@ export const salesApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  voidSale: (saleId: string, reason: string) =>
+    apiRequest<{ id: string; isVoided: boolean; message: string }>(`/sales/${saleId}/void`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
 };
 
 export const expensesApi = {
@@ -221,6 +232,11 @@ export const expensesApi = {
     apiRequest<ExpenseApi>('/expenses', {
       method: 'POST',
       body: JSON.stringify(payload),
+    }),
+  voidExpense: (expenseId: string, reason: string) =>
+    apiRequest<{ id: string; isVoided: boolean; message: string }>(`/expenses/${expenseId}/void`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
     }),
 };
 
@@ -252,6 +268,11 @@ export const creditApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  voidCollection: (txId: string, reason: string) =>
+    apiRequest<{ id: string; isVoided: boolean; message: string }>(
+      `/credit/transactions/${txId}/void`,
+      { method: 'POST', body: JSON.stringify({ reason }) }
+    ),
 };
 
 export const suppliersApi = {
@@ -327,6 +348,7 @@ export const reportsApi = {
 
 export const usersApi = {
   list: () => apiRequest<UserAccountApi[]>('/users'),
+  listPermissions: () => apiRequest<PermissionOptionApi[]>('/users/permissions'),
   create: (payload: { username: string; fullName: string; password: string; roleName: RoleName }) =>
     apiRequest<UserAccountApi>('/users', {
       method: 'POST',
@@ -337,6 +359,14 @@ export const usersApi = {
       method: 'PATCH',
       body: JSON.stringify({ isActive }),
     }),
+  updatePermissions: (id: string, permissions: string[] | null) =>
+    apiRequest<{ id: string; hasCustomPermissions: boolean; permissions: string[] }>(
+      `/users/${id}/permissions`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ permissions }),
+      }
+    ),
   resetPassword: (id: string, newPassword: string) =>
     apiRequest<{ message: string }>(`/users/${id}/password`, {
       method: 'PATCH',
@@ -373,4 +403,9 @@ export const posApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  voidSale: (posSaleId: string, reason: string) =>
+    apiRequest<{ id: string; isVoided: boolean; message: string }>(
+      `/pos/sales/${posSaleId}/void`,
+      { method: 'POST', body: JSON.stringify({ reason }) }
+    ),
 };

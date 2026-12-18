@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth, requirePermission } from '../middleware/auth.js';
 import { validateRequest } from '../middleware/validate.js';
+import { voidPosSale } from '../services/corrections.service.js';
 import {
   createShopProduct,
   listShopProducts,
@@ -90,6 +91,23 @@ posRouter.post(
     try {
       const data = await recordShopSale(req.authUser!, req.body);
       res.status(201).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+const voidPosSchema = z.object({ reason: z.string().trim().min(3).max(200) });
+
+posRouter.post(
+  '/sales/:id/void',
+  requirePermission('user:manage'),
+  validateRequest({ body: voidPosSchema }),
+  async (req, res, next) => {
+    try {
+      const { reason } = req.body as z.infer<typeof voidPosSchema>;
+      const data = await voidPosSale(req.authUser!, String(req.params.id), reason);
+      res.status(200).json({ success: true, data });
     } catch (error) {
       next(error);
     }

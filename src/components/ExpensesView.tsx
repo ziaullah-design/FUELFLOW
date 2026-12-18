@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
-import { WalletCards, Plus } from 'lucide-react';
+import { WalletCards, Plus, RotateCcw } from 'lucide-react';
 import { expensesApi } from '../api/fuelflowApi';
 import type { ExpenseApi } from '../api/types';
 
 interface ExpensesViewProps {
   expenses: ExpenseApi[];
+  isAdmin?: boolean;
   canCreate: boolean;
   onRefresh: () => Promise<void>;
 }
 
 export const ExpensesView: React.FC<ExpensesViewProps> = ({
   expenses,
+  isAdmin = false,
   canCreate,
   onRefresh,
 }) => {
@@ -153,6 +155,7 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({
                   <th className="py-3 px-4">Paid To</th>
                   <th className="py-3 px-4">Notes</th>
                   <th className="py-3 px-4 text-right">Amount (PKR)</th>
+                  {isAdmin && <th className="py-3 px-4 text-right">Admin Fix</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -169,6 +172,31 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({
                     <td className="py-3 px-4 text-right font-black text-amber-600">
                       PKR {Number(exp.amount).toLocaleString()}
                     </td>
+                    {isAdmin && (
+                      <td className="py-3 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const reason = window.prompt('Enter reason to void this mistaken expense:');
+                            if (!reason || reason.trim().length < 3) return;
+                            void (async () => {
+                              try {
+                                setError(null);
+                                const res = await expensesApi.voidExpense(exp.id, reason.trim());
+                                setNotice(res.message);
+                                await onRefresh();
+                              } catch (err) {
+                                setError(err instanceof Error ? err.message : 'Failed to void expense.');
+                              }
+                            })();
+                          }}
+                          className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          <span>Void</span>
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

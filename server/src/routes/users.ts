@@ -1,7 +1,8 @@
+import { Prisma } from '@prisma/client';
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db/prisma.js';
-import { requireAuth, requirePermission } from '../middleware/auth.js';
+import { requireAuth, requirePermission, resolveUserPermissions } from '../middleware/auth.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { validateRequest } from '../middleware/validate.js';
 import { hashPassword } from '../utils/password.js';
@@ -42,9 +43,13 @@ usersRouter.get('/', requirePermission('user:view'), async (req, res, next) => {
         fullName: true,
         isActive: true,
         stationId: true,
+        customPermissions: true,
         createdAt: true,
         role: {
-          select: { name: true },
+          select: {
+            name: true,
+            permissions: { include: { permission: true } },
+          },
         },
       },
     });
@@ -58,6 +63,8 @@ usersRouter.get('/', requirePermission('user:view'), async (req, res, next) => {
         isActive: u.isActive,
         stationId: u.stationId,
         role: u.role.name,
+        hasCustomPermissions: Array.isArray(u.customPermissions),
+        permissions: resolveUserPermissions(u.role.permissions, u.customPermissions),
         createdAt: u.createdAt,
       })),
     });
@@ -65,6 +72,101 @@ usersRouter.get('/', requirePermission('user:view'), async (req, res, next) => {
     next(error);
   }
 });
+
+usersRouter.get('/permissions', requirePermission('user:view'), async (_req, res, next) => {
+  try {
+    const perms = await prisma.permission.findMany({
+      orderBy: { key: 'asc' },
+      select: { key: true, description: true },
+    });
+    res.status(200).json({ success: true, data: perms });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const updatePermissionsSchema = z.object({
+  permissions: z.array(z.string().min(1)).nullable(),
+});
+
+usersRouter.patch(
+  '/:id/permissions',
+  requirePermission('user:manage'),
+  validateRequest({ params: userIdParamsSchema, body: updatePermissionsSchema }),
+  async (req, res, next) => {
+    try {
+      const authUser = req.authUser!;
+      if (authUser.role !== 'admin') {
+        throw new AppError(
+          'Only the Station Admin (Superadmin) can customize employee permissions.',
+          403,
+          'FORBIDDEN'
+        );
+      }
+
+      const targetId = String(req.params.id);
+      const { permissions } = req.body as z.infer<typeof updatePermissionsSchema>;
+
+      const target = await prisma.user.findFirst({
+        where: { id: targetId, stationId: authUser.stationId },
+        include: {
+          role: {
+            include: { permissions: { include: { permission: true } } },
+          },
+        },
+      });
+      if (!target) {
+        throw new AppError('User not found in your station.', 404, 'USER_NOT_FOUND');
+      }
+
+      if (target.id === authUser.id && permissions && !permissions.includes('user:manage')) {
+        throw new AppError(
+          'You cannot remove User Management access from your own Admin account.',
+          400,
+          'SELF_LOCKOUT_FORBIDDEN'
+        );
+      }
+
+      const validPerms = await prisma.permission.findMany({ select: { key: true } });
+      const validSet = new Set(validPerms.map((p) => p.key));
+      const cleanPerms = permissions ? permissions.filter((k) => validSet.has(k)) : null;
+
+      await prisma.$transaction(async (tx) => {
+        await tx.user.update({
+          where: { id: target.id },
+          data: {
+            customPermissions: cleanPerms === null ? Prisma.JsonNull : cleanPerms,
+          },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            stationId: authUser.stationId,
+            actorId: authUser.id,
+            action: 'USER_PERMISSIONS_CUSTOMIZED',
+            entityType: 'User',
+            entityId: target.id,
+            newData: {
+              username: target.username,
+              customPermissions: cleanPerms,
+            },
+          },
+        });
+      });
+
+      res.status(200).json({
+        success: true,
+        data: {
+          id: target.id,
+          hasCustomPermissions: cleanPerms !== null,
+          permissions: resolveUserPermissions(target.role.permissions, cleanPerms),
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
 
 usersRouter.post(
   '/',
