@@ -114,6 +114,8 @@ export interface DevProfile {
 export interface DevDashboardData {
   totalClients: number;
   totalStations: number;
+  totalRegisteredUsers: number;
+  pendingClientRequests: number;
   totalInstallations: number;
   activeInstallations: number;
   inactiveInstallations: number;
@@ -126,6 +128,15 @@ export interface DevDashboardData {
     uptimeSeconds: number;
     memoryRssMb: number;
   };
+  latestBackup: {
+    id: string;
+    status: string;
+    fileName?: string | null;
+    sizeBytes?: number | null;
+    locationLabel: string;
+    verifiedAt?: string | null;
+    createdAt: string;
+  } | null;
   recentErrors: Array<{ id: string; source: string; severity: string; message: string; createdAt: string }>;
   recentBackups: Array<{ id: string; status: string; locationLabel: string; createdAt: string }>;
   recentMaintenance: Array<{
@@ -136,6 +147,51 @@ export interface DevDashboardData {
     developer: { fullName: string };
     installation: { installationCode: string; name: string } | null;
   }>;
+}
+
+export async function downloadDevBackup(backupIdOrLatest: string, fallbackName: string): Promise<void> {
+  const makeRequest = () =>
+    fetch(`${DEV_API_BASE}/backups/${encodeURIComponent(backupIdOrLatest)}/download`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: devAccessToken ? { Authorization: `Bearer ${devAccessToken}` } : {},
+    });
+
+  let res = await makeRequest();
+  if (res.status === 401) {
+    const ok = await tryRefreshDevSession();
+    if (ok) {
+      res = await makeRequest();
+    } else {
+      onDevSessionExpired?.();
+      throw new Error('Developer session expired. Please sign in again.');
+    }
+  }
+
+  if (!res.ok) {
+    let msg = `Could not download backup (${res.status}).`;
+    try {
+      const errJson = (await res.json()) as { error?: { message?: string } };
+      if (errJson.error?.message) msg = errJson.error.message;
+    } catch {
+      // ignore non-json
+    }
+    throw new Error(msg);
+  }
+
+  const disposition = res.headers.get('content-disposition') || '';
+  const match = disposition.match(/filename="?([^"]+)"?/i);
+  const fileName = match?.[1] || fallbackName;
+
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }
 
 export const devApi = {
@@ -155,6 +211,19 @@ export const devApi = {
   dashboard: () => devRequest<DevDashboardData>('/dashboard'),
   stations: () =>
     devRequest<Array<{ id: string; code: string; name: string; city: string | null }>>('/stations'),
+  onboardStation: (payload: {
+    clientId: string;
+    stationCode: string;
+    stationName: string;
+    city?: string;
+    adminUsername: string;
+    adminFullName: string;
+    adminPassword: string;
+  }) =>
+    devRequest<{
+      station: { id: string; code: string; name: string };
+      adminUser: { id: string; username: string; fullName: string };
+    }>('/stations/onboard', { method: 'POST', body: JSON.stringify(payload) }),
   clients: () =>
     devRequest<
       Array<{
@@ -238,6 +307,9 @@ export const devApi = {
       Array<{
         id: string;
         status: 'VERIFIED' | 'FAILED' | 'PENDING';
+        fileName: string | null;
+        checksumSha256: string | null;
+        includesFiles: boolean;
         sizeBytes: number | null;
         locationLabel: string;
         notes: string | null;
@@ -246,12 +318,108 @@ export const devApi = {
         installation: { installationCode: string; name: string } | null;
       }>
     >('/backups'),
+  runBackup: (payload: { installationId?: string; notes?: string } = {}) =>
+    devRequest<{ id: string; fileName: string; sizeBytes: number; status: string }>('/backups/run', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  verifyBackup: (id: string) =>
+    devRequest<{ id: string; status: string; fileName: string }>(`/backups/${id}/verify`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }),
+  restoreBackup: (id: string, confirmPhrase: string) =>
+    devRequest<{ restoredFile: string; safetyBackupFile: string; message: string }>(
+      `/backups/${id}/restore`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ confirmPhrase }),
+      }
+    ),
   createBackup: (payload: {
     installationId?: string;
     status: 'VERIFIED' | 'FAILED' | 'PENDING';
     locationLabel: string;
     notes?: string;
   }) => devRequest('/backups', { method: 'POST', body: JSON.stringify(payload) }),
+  updateInstallationConfig: (
+    installationId: string,
+    payload: {
+      customExpenseCategories?: string[];
+      employeeProfileFields?: {
+        showCnic: boolean;
+        requireCnic: boolean;
+        showShiftPreference: boolean;
+      };
+      reportOptions?: {
+        allowCsvExport: boolean;
+        includeAuditSummary: boolean;
+        defaultCurrencyLabel: string;
+      };
+      businessSettings?: {
+        stationName?: string;
+        city?: string;
+        lowStockAlertDefault: number;
+        receiptFooter: string;
+      };
+    }
+  ) =>
+    devRequest(`/installations/${installationId}/config`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  requests: () =>
+    devRequest<
+      Array<{
+        id: string;
+        title: string;
+        category: 'FEATURE' | 'SUPPORT' | 'BUG';
+        description: string;
+        status: 'PENDING' | 'APPROVED' | 'IN_PROGRESS' | 'COMPLETED' | 'REJECTED';
+        developerNotes: string | null;
+        implementedVersion: string | null;
+        createdAt: string;
+        station: { id: string; code: string; name: string };
+        submittedBy: { id: string; fullName: string; username: string };
+      }>
+    >('/requests'),
+  updateRequest: (
+    id: string,
+    payload: {
+      status?: 'PENDING' | 'APPROVED' | 'IN_PROGRESS' | 'COMPLETED' | 'REJECTED';
+      developerNotes?: string | null;
+      implementedVersion?: string | null;
+    }
+  ) => devRequest(`/requests/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  updates: () =>
+    devRequest<{
+      installedVersion: string;
+      currentRelease: { id: string; version: string; releaseNotes: string; publishedAt: string } | null;
+      availableRelease: { id: string; version: string; releaseNotes: string; publishedAt: string } | null;
+      releases: Array<{ id: string; version: string; releaseNotes: string; isCurrent: boolean; publishedAt: string }>;
+      githubDeploymentConfigured: boolean;
+      latestVerifiedBackup: { id: string; fileName: string | null; createdAt: string } | null;
+    }>('/updates'),
+  checkUpdates: () =>
+    devRequest<{
+      installedVersion: string;
+      availableRelease: { id: string; version: string; releaseNotes: string } | null;
+    }>('/updates/check', { method: 'POST', body: JSON.stringify({}) }),
+  installUpdate: (payload: { targetVersion: string; installationId?: string }) =>
+    devRequest<{ version: string; safetyBackupFile: string; deploymentTriggered: boolean; message: string }>(
+      '/updates/install',
+      { method: 'POST', body: JSON.stringify(payload) }
+    ),
+  rollbackUpdate: (payload: {
+    backupId: string;
+    previousVersion: string;
+    installationId?: string;
+    confirmPhrase: string;
+  }) =>
+    devRequest<{ restoredFile: string; version: string; message: string }>('/updates/rollback', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   maintenance: () =>
     devRequest<
       Array<{

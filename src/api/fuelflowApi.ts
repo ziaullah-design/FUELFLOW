@@ -2,6 +2,7 @@ import { apiRequest, downloadAuthenticatedCsv } from './client';
 import type {
   AuditLogApi,
   AuthUser,
+  ClientRequestApi,
   CreditTxApi,
   CustomerApi,
   DeliveryApi,
@@ -29,6 +30,16 @@ export const authApi = {
       body: JSON.stringify({ username, password }),
     }),
   me: () => apiRequest<AuthUser>('/auth/me'),
+  updateProfile: (payload: { fullName: string; username: string }) =>
+    apiRequest<AuthUser>('/auth/profile', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  changePassword: (payload: { currentPassword: string; newPassword: string }) =>
+    apiRequest<{ message: string }>('/auth/password', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
   logout: () =>
     apiRequest<{ message: string }>('/auth/logout', {
       method: 'POST',
@@ -39,7 +50,59 @@ export const authApi = {
 
 export const stationApi = {
   getProfile: () => apiRequest<StationInfo>('/station'),
+  getConfig: () =>
+    apiRequest<{
+      station: StationInfo | null;
+      config: {
+        customExpenseCategories?: string[];
+        employeeProfileFields?: {
+          showCnic: boolean;
+          requireCnic: boolean;
+          showShiftPreference: boolean;
+        };
+        reportOptions?: {
+          allowCsvExport: boolean;
+          includeAuditSummary: boolean;
+          defaultCurrencyLabel: string;
+        };
+        businessSettings?: {
+          lowStockAlertDefault?: number;
+          receiptFooter?: string;
+        };
+      };
+    }>('/station/config'),
+  updateProfile: (payload: {
+    name: string;
+    city?: string | null;
+    lowStockAlertDefault?: number;
+    receiptFooter?: string;
+    customExpenseCategories?: string[];
+    employeeProfileFields?: {
+      showCnic: boolean;
+      requireCnic: boolean;
+      showShiftPreference: boolean;
+    };
+    reportOptions?: {
+      allowCsvExport: boolean;
+      includeAuditSummary: boolean;
+      defaultCurrencyLabel: string;
+    };
+  }) =>
+    apiRequest<{ station: StationInfo }>('/station/profile', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
   getAuditLogs: () => apiRequest<AuditLogApi[]>('/station/audit-logs'),
+  listRequests: () => apiRequest<ClientRequestApi[]>('/station/requests'),
+  createRequest: (payload: {
+    title: string;
+    category: 'FEATURE' | 'SUPPORT' | 'BUG';
+    description: string;
+  }) =>
+    apiRequest<ClientRequestApi>('/station/requests', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };
 
 export const nozzlesApi = {

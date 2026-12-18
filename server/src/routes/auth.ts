@@ -13,7 +13,7 @@ import {
   signRefreshToken,
   verifyRefreshToken,
 } from '../utils/jwt.js';
-import { verifyPassword } from '../utils/password.js';
+import { hashPassword, verifyPassword } from '../utils/password.js';
 
 export const authRouter = Router();
 
@@ -311,3 +311,115 @@ authRouter.get('/me', requireAuth, (req, res) => {
     },
   });
 });
+
+const updateProfileSchema = z.object({
+  fullName: z.string().trim().min(2).max(100),
+  username: z.string().trim().min(3).max(64),
+});
+
+authRouter.patch(
+  '/profile',
+  requireAuth,
+  validateRequest({ body: updateProfileSchema }),
+  async (req, res, next) => {
+    try {
+      const authUser = req.authUser!;
+      const { fullName, username } = req.body as z.infer<typeof updateProfileSchema>;
+
+      if (username !== authUser.username) {
+        const existing = await prisma.user.findUnique({ where: { username } });
+        if (existing && existing.id !== authUser.id) {
+          throw new AppError('That username is already taken.', 409, 'USERNAME_TAKEN');
+        }
+      }
+
+      const updated = await prisma.$transaction(async (tx) => {
+        const nextUser = await tx.user.update({
+          where: { id: authUser.id },
+          data: { fullName, username },
+          select: { id: true, username: true, fullName: true },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            stationId: authUser.stationId,
+            actorId: authUser.id,
+            action: 'USER_PROFILE_UPDATED',
+            entityType: 'User',
+            entityId: authUser.id,
+            previousData: { username: authUser.username, fullName: authUser.fullName },
+            newData: { username: nextUser.username, fullName: nextUser.fullName },
+          },
+        });
+
+        return nextUser;
+      });
+
+      res.status(200).json({
+        success: true,
+        data: {
+          ...updated,
+          role: authUser.role,
+          stationId: authUser.stationId,
+          stationCode: authUser.stationCode,
+          permissions: Array.from(authUser.permissions),
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(128),
+  newPassword: z.string().min(8).max(128),
+});
+
+authRouter.patch(
+  '/password',
+  requireAuth,
+  validateRequest({ body: changePasswordSchema }),
+  async (req, res, next) => {
+    try {
+      const authUser = req.authUser!;
+      const { currentPassword, newPassword } = req.body as z.infer<typeof changePasswordSchema>;
+
+      const user = await prisma.user.findUnique({ where: { id: authUser.id } });
+      if (!user) {
+        throw new AppError('User account not found.', 404, 'USER_NOT_FOUND');
+      }
+
+      const matches = await verifyPassword(currentPassword, user.passwordHash);
+      if (!matches) {
+        throw new AppError('Current password is incorrect.', 401, 'INVALID_CURRENT_PASSWORD');
+      }
+
+      const newHash = await hashPassword(newPassword);
+
+      await prisma.$transaction(async (tx) => {
+        await tx.user.update({
+          where: { id: user.id },
+          data: { passwordHash: newHash },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            stationId: authUser.stationId,
+            actorId: authUser.id,
+            action: 'USER_PASSWORD_CHANGED',
+            entityType: 'User',
+            entityId: authUser.id,
+          },
+        });
+      });
+
+      res.status(200).json({
+        success: true,
+        data: { message: 'Password updated successfully.' },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);

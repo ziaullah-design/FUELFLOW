@@ -2,6 +2,7 @@ import { BackupStatus, ClientStatus, SubscriptionStatus } from '@prisma/client';
 import { prisma } from '../db/prisma.js';
 import type { AuthenticatedDeveloper } from '../middleware/devAuth.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { hashPassword } from '../utils/password.js';
 
 export async function getDevDashboardSummary() {
   const dbStart = Date.now();
@@ -17,6 +18,8 @@ export async function getDevDashboardSummary() {
   const [
     totalClients,
     totalStations,
+    totalRegisteredUsers,
+    pendingClientRequests,
     installations,
     currentRelease,
     recentErrors,
@@ -25,6 +28,8 @@ export async function getDevDashboardSummary() {
   ] = await Promise.all([
     prisma.clientOrganization.count(),
     prisma.station.count(),
+    prisma.user.count(),
+    prisma.clientRequest.count({ where: { status: 'PENDING' } }),
     prisma.stationInstallation.findMany({
       select: { id: true, isActive: true, currentVersion: true },
     }),
@@ -51,6 +56,8 @@ export async function getDevDashboardSummary() {
   return {
     totalClients,
     totalStations,
+    totalRegisteredUsers,
+    pendingClientRequests,
     totalInstallations: installations.length,
     activeInstallations,
     inactiveInstallations,
@@ -63,6 +70,7 @@ export async function getDevDashboardSummary() {
       uptimeSeconds: Math.round(process.uptime()),
       memoryRssMb: Math.round(process.memoryUsage().rss / (1024 * 1024)),
     },
+    latestBackup: recentBackups[0] ?? null,
     recentErrors,
     recentBackups,
     recentMaintenance,
@@ -76,7 +84,16 @@ export async function listClients() {
       installations: {
         orderBy: { createdAt: 'asc' },
         include: {
-          station: { select: { id: true, code: true, name: true } },
+          station: {
+            select: {
+              id: true,
+              code: true,
+              name: true,
+              city: true,
+              currency: true,
+              config: true,
+            },
+          },
           featureFlags: true,
         },
       },
@@ -395,6 +412,113 @@ export async function listDevAuditLogs() {
     orderBy: { createdAt: 'desc' },
     take: 100,
     include: { developer: { select: { username: true, fullName: true } } },
+  });
+}
+
+export async function onboardClientStation(
+  dev: AuthenticatedDeveloper,
+  input: {
+    clientId: string;
+    stationCode: string;
+    stationName: string;
+    city?: string;
+    adminUsername: string;
+    adminFullName: string;
+    adminPassword: string;
+  }
+) {
+  const client = await prisma.clientOrganization.findUnique({ where: { id: input.clientId } });
+  if (!client) {
+    throw new AppError('Selected client business was not found.', 404, 'CLIENT_NOT_FOUND');
+  }
+
+  const normalizedCode = input.stationCode.trim().toUpperCase();
+  const normalizedUsername = input.adminUsername.trim();
+
+  const [existingStation, existingUser, adminRole, currentRelease] = await Promise.all([
+    prisma.station.findUnique({ where: { code: normalizedCode } }),
+    prisma.user.findUnique({ where: { username: normalizedUsername } }),
+    prisma.role.findUnique({ where: { name: 'admin' } }),
+    prisma.softwareRelease.findFirst({ where: { isCurrent: true }, orderBy: { publishedAt: 'desc' } }),
+  ]);
+
+  if (existingStation) {
+    throw new AppError(`Station code "${normalizedCode}" is already in use.`, 409, 'STATION_CODE_TAKEN');
+  }
+  if (existingUser) {
+    throw new AppError(`Username "${normalizedUsername}" is already in use.`, 409, 'USERNAME_TAKEN');
+  }
+  if (!adminRole) {
+    throw new AppError('Admin role is not seeded in the database.', 500, 'ROLE_NOT_FOUND');
+  }
+
+  const passwordHash = await hashPassword(input.adminPassword);
+
+  return prisma.$transaction(async (tx) => {
+    const station = await tx.station.create({
+      data: {
+        code: normalizedCode,
+        name: input.stationName.trim(),
+        city: input.city?.trim() || null,
+        currency: 'PKR',
+        isActive: true,
+      },
+    });
+
+    await tx.fuelProduct.createMany({
+      data: [
+        { stationId: station.id, code: 'PETROL', name: 'Petrol', pricePerLitre: 285.5 },
+        { stationId: station.id, code: 'DIESEL', name: 'Diesel', pricePerLitre: 293.0 },
+      ],
+    });
+
+    await tx.stationConfig.create({
+      data: { stationId: station.id },
+    });
+
+    const adminUser = await tx.user.create({
+      data: {
+        stationId: station.id,
+        roleId: adminRole.id,
+        username: normalizedUsername,
+        fullName: input.adminFullName.trim(),
+        passwordHash,
+        isActive: true,
+      },
+      select: { id: true, username: true, fullName: true },
+    });
+
+    const installation = await tx.stationInstallation.create({
+      data: {
+        clientId: client.id,
+        stationId: station.id,
+        installationCode: `INST-${normalizedCode}`,
+        name: station.name,
+        currentVersion: currentRelease?.version ?? '1.0.0',
+        subscriptionStatus: SubscriptionStatus.ACTIVE,
+        isActive: true,
+      },
+    });
+
+    await tx.developerAuditLog.create({
+      data: {
+        developerId: dev.id,
+        action: 'STATION_ONBOARDED',
+        entityType: 'StationInstallation',
+        entityId: installation.id,
+        details: {
+          clientId: client.id,
+          stationCode: station.code,
+          adminUsername: adminUser.username,
+        },
+      },
+    });
+
+    return {
+      station,
+      adminUser,
+      installation,
+    };
   });
 }
 

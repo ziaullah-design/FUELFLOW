@@ -14,6 +14,9 @@ const envSchema = z.object({
   JWT_REFRESH_EXPIRES_DAYS: z.coerce.number().int().positive().default(7),
   DEV_JWT_ACCESS_SECRET: z.string().min(32).optional(),
   DEV_JWT_REFRESH_SECRET: z.string().min(32).optional(),
+  GITHUB_DEPLOY_TOKEN: z.string().min(1).optional(),
+  GITHUB_REPO: z.string().min(1).optional(),
+  GITHUB_DEPLOY_WORKFLOW: z.string().min(1).optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

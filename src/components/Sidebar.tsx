@@ -15,6 +15,7 @@ import {
   UsersRound,
   ShieldAlert,
   LogOut,
+  UserCircle,
 } from 'lucide-react';
 import type { AuthUser } from '../api/types';
 import { BrandLogo } from './BrandLogo';
@@ -48,7 +49,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'audit', label: 'Audit Trail', icon: ShieldAlert, perm: 'audit:view' },
     { id: 'users', label: 'User Management', icon: UserCog, perm: 'user:view' },
     { id: 'settings', label: 'Settings', icon: SettingsIcon, perm: 'settings:view' },
-  ].filter((item) => perms.has(item.perm));
+    { id: 'profile', label: 'My Profile', icon: UserCircle, perm: '' },
+  ].filter((item) => !item.perm || perms.has(item.perm));
 
   return (
     <aside className="w-64 bg-[#052E23] text-emerald-100/80 flex flex-col h-screen sticky top-0 shadow-2xl border-r border-emerald-950">
@@ -96,7 +98,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </nav>
 
       <div className="p-4 border-t border-emerald-900/70 bg-[#032018] space-y-3">
-        <div className="flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => setCurrentTab('profile')}
+          className="w-full flex items-center justify-between hover:bg-white/5 rounded-lg p-1.5 -mx-1.5 transition cursor-pointer"
+          title="Open My Profile & Credentials"
+        >
           <div className="flex items-center space-x-2 min-w-0">
             <ShieldCheck className="w-4 h-4 text-amber-400 flex-shrink-0" />
             <span className="text-xs text-white font-semibold truncate">{currentUser.fullName}</span>
@@ -104,7 +111,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 uppercase font-bold border border-amber-400/30">
             {currentUser.role}
           </span>
-        </div>
+        </button>
 
         <button
           onClick={() => void onLogout()}

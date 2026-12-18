@@ -1,8 +1,18 @@
-import { BackupStatus, SubscriptionStatus } from '@prisma/client';
+import { BackupStatus, ClientRequestStatus, SubscriptionStatus } from '@prisma/client';
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireDeveloperAuth } from '../middleware/devAuth.js';
 import { validateRequest } from '../middleware/validate.js';
+import {
+  getBackupDownloadFile,
+  restoreFromBackup,
+  runRealBackup,
+  verifyBackupIntegrity,
+} from '../services/backup.service.js';
+import {
+  listAllClientRequestsForDev,
+  updateClientRequestForDev,
+} from '../services/clientRequests.service.js';
 import {
   createBackupRecord,
   createClient,
@@ -18,9 +28,17 @@ import {
   listInstallations,
   listMaintenanceLogs,
   listReleases,
+  onboardClientStation,
   setFeatureFlag,
   updateInstallation,
 } from '../services/devPanel.service.js';
+import { updateInstallationConfig } from '../services/stationConfig.service.js';
+import {
+  checkForAvailableUpdates,
+  getUpdateManagerStatus,
+  installApprovedUpdate,
+  rollbackSoftwareWithBackup,
+} from '../services/updateManager.service.js';
 
 export const devPanelRouter = Router();
 
@@ -43,6 +61,29 @@ devPanelRouter.get('/stations', async (_req, res, next) => {
     next(error);
   }
 });
+
+const onboardStationSchema = z.object({
+  clientId: z.string().min(1),
+  stationCode: z.string().trim().min(2).max(30),
+  stationName: z.string().trim().min(2).max(120),
+  city: z.string().trim().max(80).optional(),
+  adminUsername: z.string().trim().min(3).max(64),
+  adminFullName: z.string().trim().min(2).max(100),
+  adminPassword: z.string().min(8).max(128),
+});
+
+devPanelRouter.post(
+  '/stations/onboard',
+  validateRequest({ body: onboardStationSchema }),
+  async (req, res, next) => {
+    try {
+      const data = await onboardClientStation(req.devUser!, req.body);
+      res.status(201).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
 
 const createClientSchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -238,3 +279,192 @@ devPanelRouter.get('/audit-logs', async (_req, res, next) => {
     next(error);
   }
 });
+
+// ============================================================================
+// STAGE 1: Real Backup & Restore Endpoints
+// ============================================================================
+
+const runBackupSchema = z.object({
+  installationId: z.string().min(1).optional(),
+  notes: z.string().trim().max(500).optional(),
+});
+
+devPanelRouter.post('/backups/run', validateRequest({ body: runBackupSchema }), async (req, res, next) => {
+  try {
+    const data = await runRealBackup(req.devUser!, req.body);
+    res.status(201).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+devPanelRouter.get('/backups/:id/download', async (req, res, next) => {
+  try {
+    const { filePath, fileName } = await getBackupDownloadFile(String(req.params.id));
+    res.download(filePath, fileName);
+  } catch (error) {
+    next(error);
+  }
+});
+
+devPanelRouter.post('/backups/:id/verify', async (req, res, next) => {
+  try {
+    const data = await verifyBackupIntegrity(req.devUser!, String(req.params.id));
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const restoreBackupSchema = z.object({
+  confirmPhrase: z.string().trim().min(1),
+});
+
+devPanelRouter.post(
+  '/backups/:id/restore',
+  validateRequest({ body: restoreBackupSchema }),
+  async (req, res, next) => {
+    try {
+      const { confirmPhrase } = req.body as z.infer<typeof restoreBackupSchema>;
+      const data = await restoreFromBackup(req.devUser!, String(req.params.id), confirmPhrase);
+      res.status(200).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+// ============================================================================
+// STAGE 2: Station Feature & Business Config Manager
+// ============================================================================
+
+const installationConfigSchema = z.object({
+  customExpenseCategories: z.array(z.string().trim().min(2).max(40)).max(20).optional(),
+  employeeProfileFields: z
+    .object({
+      showCnic: z.boolean(),
+      requireCnic: z.boolean(),
+      showShiftPreference: z.boolean(),
+    })
+    .optional(),
+  reportOptions: z
+    .object({
+      allowCsvExport: z.boolean(),
+      includeAuditSummary: z.boolean(),
+      defaultCurrencyLabel: z.string().trim().min(1).max(10),
+    })
+    .optional(),
+  businessSettings: z
+    .object({
+      stationName: z.string().trim().min(2).max(120).optional(),
+      city: z.string().trim().max(80).optional(),
+      lowStockAlertDefault: z.number().nonnegative().max(1000000),
+      receiptFooter: z.string().trim().max(200),
+    })
+    .optional(),
+});
+
+devPanelRouter.put(
+  '/installations/:id/config',
+  validateRequest({ body: installationConfigSchema }),
+  async (req, res, next) => {
+    try {
+      const data = await updateInstallationConfig(req.devUser!, String(req.params.id), req.body);
+      res.status(200).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+// ============================================================================
+// STAGE 3: Client Requests Management
+// ============================================================================
+
+const updateClientRequestSchema = z.object({
+  status: z.nativeEnum(ClientRequestStatus).optional(),
+  developerNotes: z.string().trim().max(1000).nullable().optional(),
+  implementedVersion: z.string().trim().max(30).nullable().optional(),
+});
+
+devPanelRouter.get('/requests', async (_req, res, next) => {
+  try {
+    const data = await listAllClientRequestsForDev();
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+devPanelRouter.patch(
+  '/requests/:id',
+  validateRequest({ body: updateClientRequestSchema }),
+  async (req, res, next) => {
+    try {
+      const data = await updateClientRequestForDev(req.devUser!, String(req.params.id), req.body);
+      res.status(200).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+// ============================================================================
+// STAGE 4: Software Update Manager
+// ============================================================================
+
+devPanelRouter.get('/updates', async (_req, res, next) => {
+  try {
+    const data = await getUpdateManagerStatus();
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+devPanelRouter.post('/updates/check', async (req, res, next) => {
+  try {
+    const data = await checkForAvailableUpdates(req.devUser!);
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const installUpdateSchema = z.object({
+  targetVersion: z.string().trim().min(1).max(30),
+  installationId: z.string().min(1).optional(),
+});
+
+devPanelRouter.post(
+  '/updates/install',
+  validateRequest({ body: installUpdateSchema }),
+  async (req, res, next) => {
+    try {
+      const data = await installApprovedUpdate(req.devUser!, req.body);
+      res.status(200).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+const rollbackUpdateSchema = z.object({
+  backupId: z.string().min(1),
+  previousVersion: z.string().trim().min(1).max(30),
+  installationId: z.string().min(1).optional(),
+  confirmPhrase: z.string().trim().min(1),
+});
+
+devPanelRouter.post(
+  '/updates/rollback',
+  validateRequest({ body: rollbackUpdateSchema }),
+  async (req, res, next) => {
+    try {
+      const data = await rollbackSoftwareWithBackup(req.devUser!, req.body);
+      res.status(200).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+);

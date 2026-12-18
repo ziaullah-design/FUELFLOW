@@ -16,6 +16,7 @@ import { EmployeesView } from './components/EmployeesView';
 import { AuditLogsView } from './components/AuditLogsView';
 import { UsersView } from './components/UsersView';
 import { SettingsView } from './components/SettingsView';
+import { ProfileView } from './components/ProfileView';
 
 export function App() {
   const [currentTab, setCurrentTab] = useState('dashboard');
@@ -200,10 +201,19 @@ export function App() {
             />
           )}
 
+          {currentTab === 'profile' && (
+            <ProfileView
+              currentUser={store.currentUser}
+              onRefresh={store.refreshAll}
+            />
+          )}
+
           {currentTab === 'settings' && can('settings:view') && (
             <SettingsView
               station={store.station}
               currentUser={store.currentUser}
+              canManageBusiness={can('settings:manage')}
+              onRefresh={store.refreshAll}
             />
           )}
         </main>

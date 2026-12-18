@@ -1,6 +1,7 @@
 import type {
   AuditLogApi,
   AuthUser,
+  ClientRequestApi,
   CreditTxApi,
   CustomerApi,
   DeliveryApi,
@@ -415,6 +416,8 @@ function createInitialDemoState() {
     },
   ];
 
+  const clientRequests: ClientRequestApi[] = [];
+
   return {
     user,
     station,
@@ -433,6 +436,7 @@ function createInitialDemoState() {
     employeePayments,
     users,
     auditLogs,
+    clientRequests,
   };
 }
 
@@ -506,6 +510,17 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
   if (path === '/auth/me') {
     return state.user as T;
   }
+  if (path === '/auth/profile' && method === 'PATCH') {
+    state.user = {
+      ...state.user,
+      fullName: String(body.fullName || state.user.fullName),
+      username: String(body.username || state.user.username),
+    };
+    return state.user as T;
+  }
+  if (path === '/auth/password' && method === 'PATCH') {
+    return { message: 'Password updated in demo session.' } as T;
+  }
   if (path === '/auth/logout') {
     return { message: 'Logged out of demo session.' } as T;
   }
@@ -513,8 +528,48 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
   if (path === '/station' && method === 'GET') {
     return state.station as T;
   }
+  if (path === '/station/config' && method === 'GET') {
+    return {
+      station: state.station,
+      config: {
+        customExpenseCategories: ['Generator Fuel', 'Canopy Cleaning', 'Staff Tea'],
+        employeeProfileFields: { showCnic: true, requireCnic: false, showShiftPreference: true },
+        reportOptions: { allowCsvExport: true, includeAuditSummary: true, defaultCurrencyLabel: 'PKR' },
+        businessSettings: {
+          lowStockAlertDefault: 3000,
+          receiptFooter: 'Thank you for fueling with FUELFLOW',
+        },
+      },
+    } as T;
+  }
+  if (path === '/station/profile' && method === 'PATCH') {
+    state.station = {
+      ...state.station,
+      name: String(body.name || state.station.name),
+      city: body.city !== undefined ? (body.city ? String(body.city) : null) : state.station.city,
+    };
+    return { station: state.station } as T;
+  }
   if (path === '/station/audit-logs' && method === 'GET') {
     return state.auditLogs as T;
+  }
+  if (path === '/station/requests' && method === 'GET') {
+    return state.clientRequests as T;
+  }
+  if (path === '/station/requests' && method === 'POST') {
+    const created: ClientRequestApi = {
+      id: `req-${Date.now()}`,
+      title: String(body.title),
+      category: (body.category as ClientRequestApi['category']) || 'FEATURE',
+      description: String(body.description),
+      status: 'PENDING',
+      developerNotes: null,
+      implementedVersion: null,
+      createdAt: new Date().toISOString(),
+      submittedBy: { id: state.user.id, fullName: state.user.fullName, username: state.user.username },
+    };
+    state.clientRequests.unshift(created);
+    return created as T;
   }
 
   if (path === '/nozzles' && method === 'GET') {

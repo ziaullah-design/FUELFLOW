@@ -69,6 +69,8 @@ model Station {
   employeePayments   EmployeePayment[]
   auditLogs          AuditLog[]
   installation       StationInstallation?
+  config             StationConfig?
+  clientRequests     ClientRequest[]
 }
 
 model Role {
@@ -116,6 +118,7 @@ model User {
   stockAdjustments StockAdjustment[]
   supplierPayments SupplierPayment[]
   employeePayments EmployeePayment[]
+  clientRequests   ClientRequest[]
 
   @@index([stationId])
 }
@@ -477,6 +480,20 @@ enum BackupStatus {
   PENDING
 }
 
+enum ClientRequestCategory {
+  FEATURE
+  SUPPORT
+  BUG
+}
+
+enum ClientRequestStatus {
+  PENDING
+  APPROVED
+  IN_PROGRESS
+  COMPLETED
+  REJECTED
+}
+
 model DeveloperAccount {
   id           String   @id @default(cuid())
   username     String   @unique
@@ -582,6 +599,9 @@ model BackupRecord {
   id             String       @id @default(cuid())
   installationId String?
   status         BackupStatus @default(PENDING)
+  fileName       String?
+  checksumSha256 String?
+  includesFiles  Boolean      @default(false)
   sizeBytes      Int?
   locationLabel  String
   notes          String?
@@ -589,6 +609,38 @@ model BackupRecord {
   createdAt      DateTime     @default(now())
 
   installation StationInstallation? @relation(fields: [installationId], references: [id])
+}
+
+model StationConfig {
+  id                      String   @id @default(cuid())
+  stationId               String   @unique
+  customExpenseCategories Json     @default("[]")
+  employeeProfileFields   Json     @default("{\"showCnic\":true,\"requireCnic\":false,\"showShiftPreference\":true}")
+  reportOptions           Json     @default("{\"allowCsvExport\":true,\"includeAuditSummary\":true,\"defaultCurrencyLabel\":\"PKR\"}")
+  businessSettings        Json     @default("{\"lowStockAlertDefault\":3000,\"receiptFooter\":\"Thank you for fueling with FUELFLOW\"}")
+  updatedAt               DateTime @updatedAt
+
+  station Station @relation(fields: [stationId], references: [id], onDelete: Cascade)
+}
+
+model ClientRequest {
+  id                 String                @id @default(cuid())
+  stationId          String
+  submittedByUserId  String
+  title              String
+  category           ClientRequestCategory @default(FEATURE)
+  description        String
+  status             ClientRequestStatus   @default(PENDING)
+  developerNotes     String?
+  implementedVersion String?
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  station     Station @relation(fields: [stationId], references: [id], onDelete: Cascade)
+  submittedBy User    @relation(fields: [submittedByUserId], references: [id], onDelete: Cascade)
+
+  @@index([stationId, status])
+  @@index([createdAt])
 }
 
 model MaintenanceLog {

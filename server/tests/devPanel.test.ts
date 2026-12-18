@@ -25,12 +25,18 @@ const createdInstIds: string[] = [];
 const createdReleaseIds: string[] = [];
 
 before(async () => {
-  const [station, adminRole] = await Promise.all([
-    prisma.station.findUnique({ where: { code: 'STATION-01' } }),
-    prisma.role.findUnique({ where: { name: 'admin' } }),
-  ]);
-  assert.ok(station && adminRole);
-  stationId = station.id;
+  const adminRole = await prisma.role.findUnique({ where: { name: 'admin' } });
+  assert.ok(adminRole);
+
+  const testStation = await prisma.station.create({
+    data: {
+      code: `TEST-DEV-${runTag}`,
+      name: `Test Station ${runTag}`,
+      currency: 'PKR',
+      isActive: true,
+    },
+  });
+  stationId = testStation.id;
 
   const passwordHash = await hashPassword(testPass);
 
@@ -103,11 +109,17 @@ after(async () => {
   await prisma.softwareRelease.deleteMany({
     where: { id: { in: createdReleaseIds } },
   });
+  await prisma.clientRequest.deleteMany({
+    where: { submittedBy: { username: clientAdminUsername } },
+  });
   await prisma.auditLog.deleteMany({
     where: { actor: { username: clientAdminUsername } },
   });
   await prisma.user.deleteMany({
     where: { username: clientAdminUsername },
+  });
+  await prisma.station.deleteMany({
+    where: { id: stationId },
   });
   await prisma.developerAccount.deleteMany({
     where: { username: devUsername },
@@ -259,4 +271,69 @@ test('developer panel manages clients, installations, versions, backups, and ser
   const auditRes = await apiJson('/dev/audit-logs', {}, devToken);
   assert.equal(auditRes.status, 200);
   assert.ok(auditRes.body.data.some((a: any) => a.action === 'FEATURE_FLAG_UPDATED'));
+});
+
+test('non-technical developer panel supports client requests, update status, and real backup verification', async () => {
+  // Client submits a feature request
+  const submitReq = await apiJson(
+    '/station/requests',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        title: 'Add generator fuel expense category',
+        category: 'FEATURE',
+        description: 'Need a quick category for daily generator diesel.',
+      }),
+    },
+    clientToken
+  );
+  assert.equal(submitReq.status, 201);
+  const requestId = submitReq.body.data.id;
+
+  // Client cannot access developer requests endpoint
+  const clientBlocked = await apiJson('/dev/requests', {}, clientToken);
+  assert.equal(clientBlocked.status, 401);
+
+  // Developer views and marks request completed
+  const devList = await apiJson('/dev/requests', {}, devToken);
+  assert.equal(devList.status, 200);
+  assert.ok(devList.body.data.some((r: any) => r.id === requestId));
+
+  const devUpdate = await apiJson(
+    `/dev/requests/${requestId}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({
+        status: 'COMPLETED',
+        developerNotes: 'Added via Feature Manager custom categories.',
+        implementedVersion: '1.0.1',
+      }),
+    },
+    devToken
+  );
+  assert.equal(devUpdate.status, 200);
+  assert.equal(devUpdate.body.data.status, 'COMPLETED');
+
+  // Developer checks update manager status
+  const updRes = await apiJson('/dev/updates', {}, devToken);
+  assert.equal(updRes.status, 200);
+  assert.ok(updRes.body.data.installedVersion);
+
+  // Developer runs a real database backup and verifies it
+  const runBkp = await apiJson(
+    '/dev/backups/run',
+    { method: 'POST', body: JSON.stringify({ notes: 'Automated test backup' }) },
+    devToken
+  );
+  assert.equal(runBkp.status, 201);
+  assert.equal(runBkp.body.data.status, 'VERIFIED');
+  assert.ok(runBkp.body.data.sizeBytes > 100);
+
+  const verifyRes = await apiJson(
+    `/dev/backups/${runBkp.body.data.id}/verify`,
+    { method: 'POST', body: JSON.stringify({}) },
+    devToken
+  );
+  assert.equal(verifyRes.status, 200);
+  assert.equal(verifyRes.body.data.status, 'VERIFIED');
 });

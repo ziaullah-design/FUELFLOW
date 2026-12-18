@@ -219,3 +219,15 @@ export interface AuditLogApi {
   createdAt: string;
   actor: { id: string; username: string; fullName: string };
 }
+
+export interface ClientRequestApi {
+  id: string;
+  title: string;
+  category: 'FEATURE' | 'SUPPORT' | 'BUG';
+  description: string;
+  status: 'PENDING' | 'APPROVED' | 'IN_PROGRESS' | 'COMPLETED' | 'REJECTED';
+  developerNotes: string | null;
+  implementedVersion: string | null;
+  createdAt: string;
+  submittedBy: { id: string; fullName: string; username: string };
+}

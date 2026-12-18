@@ -185,7 +185,9 @@ export function useFuelFlowApiStore() {
 
   const refreshAll = async () => {
     if (currentUser) {
-      await loadStationData(currentUser);
+      const freshUser = await authApi.me();
+      setCurrentUser(freshUser);
+      await loadStationData(freshUser);
     }
   };
 
