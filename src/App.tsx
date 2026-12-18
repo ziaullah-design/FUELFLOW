@@ -192,8 +192,17 @@ export function App() {
 
           {currentTab === 'reports' && can('reports:view') && (
             <ReportsView
+              stationName={store.station?.name}
               summary={store.summary}
+              sales={store.sales}
+              shifts={store.shifts}
+              tanks={store.tanks}
+              nozzles={store.nozzles}
+              deliveries={store.deliveries}
               expenses={store.expenses}
+              customers={store.customers}
+              creditTxs={store.creditTxs}
+              suppliers={store.suppliers}
               canExport={can('reports:export')}
             />
           )}
