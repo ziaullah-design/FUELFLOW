@@ -48,6 +48,7 @@ const ALL_PERMISSIONS = [
   'audit:view',
   'user:view',
   'user:manage',
+  'settings:view',
   'settings:manage',
 ];
 
