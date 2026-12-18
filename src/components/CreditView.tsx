@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { Users, Plus, CreditCard } from 'lucide-react';
+import { Users, Plus, CreditCard, Printer, Share2 } from 'lucide-react';
 import { creditApi } from '../api/fuelflowApi';
 import type { CreditTxApi, CustomerApi } from '../api/types';
+import { openWhatsAppShare, printReceiptHtml } from '../utils/printReceipt';
 
 interface CreditViewProps {
   customers: CustomerApi[];
   creditTxs: CreditTxApi[];
+  stationName?: string;
   canManageCustomers: boolean;
   canRecordPayment: boolean;
   onRefresh: () => Promise<void>;
@@ -14,6 +16,7 @@ interface CreditViewProps {
 export const CreditView: React.FC<CreditViewProps> = ({
   customers,
   creditTxs,
+  stationName = 'FUELFLOW Petrol Station',
   canManageCustomers,
   canRecordPayment,
   onRefresh,
@@ -265,6 +268,7 @@ export const CreditView: React.FC<CreditViewProps> = ({
                   <th className="py-3 px-4">Credit Limit</th>
                   <th className="py-3 px-4">Current Outstanding</th>
                   <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Slip / WhatsApp</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -287,6 +291,45 @@ export const CreditView: React.FC<CreditViewProps> = ({
                         ) : (
                           <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Normal</span>
                         )}
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <div className="inline-flex items-center space-x-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              printReceiptHtml({
+                                title: 'Customer Credit Statement',
+                                stationName,
+                                subtitle: `${c.name} (${c.vehicleNumber})`,
+                                rows: [
+                                  { label: 'Company', value: c.company },
+                                  { label: 'Phone', value: c.phone },
+                                  { label: 'Credit Limit', value: `PKR ${limit.toLocaleString()}` },
+                                  { label: 'Outstanding Balance', value: `PKR ${bal.toLocaleString()}`, bold: true },
+                                ],
+                              })
+                            }
+                            className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 text-[#052E23] text-xs font-bold cursor-pointer"
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                            <span>Print</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openWhatsAppShare(
+                                `Assalam-o-Alaikum ${c.name},\n` +
+                                  `Your current outstanding balance at *${stationName}* (${c.vehicleNumber}) is *PKR ${bal.toLocaleString()}*.\n` +
+                                  `Credit Limit: PKR ${limit.toLocaleString()}.\n` +
+                                  `Thank you!`
+                              )
+                            }
+                            className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                          >
+                            <Share2 className="w-3.5 h-3.5" />
+                            <span>WhatsApp</span>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );

@@ -224,3 +224,65 @@ usersRouter.patch(
     }
   }
 );
+
+const resetPasswordSchema = z.object({
+  newPassword: z.string().min(8).max(128),
+});
+
+usersRouter.patch(
+  '/:id/password',
+  requirePermission('user:manage'),
+  validateRequest({ body: resetPasswordSchema }),
+  async (req, res, next) => {
+    try {
+      const authUser = req.authUser!;
+      const targetUserId = String(req.params.id);
+      const { newPassword } = req.body as z.infer<typeof resetPasswordSchema>;
+
+      const target = await prisma.user.findFirst({
+        where: { id: targetUserId, stationId: authUser.stationId },
+        include: { role: { select: { name: true } } },
+      });
+
+      if (!target) {
+        throw new AppError('User not found in your station.', 404, 'USER_NOT_FOUND');
+      }
+
+      if (target.role.name === 'admin' && authUser.role !== 'admin') {
+        throw new AppError('Only an Admin can reset an Admin password.', 403, 'FORBIDDEN');
+      }
+
+      const passwordHash = await hashPassword(newPassword);
+
+      await prisma.$transaction(async (tx) => {
+        await tx.user.update({
+          where: { id: target.id },
+          data: { passwordHash },
+        });
+
+        await tx.refreshToken.updateMany({
+          where: { userId: target.id, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            stationId: authUser.stationId,
+            actorId: authUser.id,
+            action: 'USER_PASSWORD_RESET_BY_ADMIN',
+            entityType: 'User',
+            entityId: target.id,
+            newData: { username: target.username },
+          },
+        });
+      });
+
+      res.status(200).json({
+        success: true,
+        data: { message: `Password reset for ${target.username}.` },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);

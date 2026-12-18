@@ -6,8 +6,10 @@ import {
   adjustTankStock,
   createTank,
   listDeliveries,
+  listTankDips,
   listTanks,
   recordDelivery,
+  recordTankDip,
 } from '../services/inventory.service.js';
 
 export const inventoryRouter = Router();
@@ -107,6 +109,36 @@ inventoryRouter.post(
     try {
       const delivery = await recordDelivery(req.authUser!, req.body);
       res.status(201).json({ success: true, data: delivery });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+inventoryRouter.get('/dips', requirePermission('inventory:view'), async (req, res, next) => {
+  try {
+    const dips = await listTankDips(req.authUser!.stationId);
+    res.status(200).json({ success: true, data: dips });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const dipSchema = z.object({
+  tankId: z.string().min(1),
+  dipDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  physicalLitres: z.number().nonnegative().max(10000000),
+  notes: z.string().trim().max(300).optional(),
+});
+
+inventoryRouter.post(
+  '/dips',
+  requirePermission('inventory:adjust_stock'),
+  validateRequest({ body: dipSchema }),
+  async (req, res, next) => {
+    try {
+      const dip = await recordTankDip(req.authUser!, req.body);
+      res.status(201).json({ success: true, data: dip });
     } catch (error) {
       next(error);
     }

@@ -16,6 +16,7 @@ import {
   ShieldAlert,
   LogOut,
   UserCircle,
+  ShoppingBag,
 } from 'lucide-react';
 import type { AuthUser } from '../api/types';
 import { BrandLogo } from './BrandLogo';
@@ -41,6 +42,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'inventory', label: 'Fuel Inventory', icon: Droplet, perm: 'inventory:view' },
     { id: 'shifts', label: 'Shift Management', icon: CalendarDays, perm: 'shift:view' },
     { id: 'sales', label: 'Daily Sales', icon: Receipt, perm: 'sales:view' },
+    { id: 'pos', label: 'POS & Lubricants', icon: ShoppingBag, perm: 'sales:view' },
     { id: 'expenses', label: 'Expense Management', icon: WalletCards, perm: 'expense:view' },
     { id: 'credit', label: 'Customer Credit', icon: Users, perm: 'credit:view' },
     { id: 'suppliers', label: 'Supplier & Delivery', icon: Truck, perm: 'supplier:view' },

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { UserPlus, Shield, RefreshCw } from 'lucide-react';
+import { UserPlus, Shield, RefreshCw, KeyRound } from 'lucide-react';
 import { usersApi } from '../api/fuelflowApi';
 import type { RoleName, UserAccountApi } from '../api/types';
 
@@ -18,6 +18,10 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUserId, canManage }
   const [password, setPassword] = useState('');
   const [roleName, setRoleName] = useState<RoleName>('cashier');
   const [submitting, setSubmitting] = useState(false);
+
+  const [resetTarget, setResetTarget] = useState<UserAccountApi | null>(null);
+  const [resetPasswordInput, setResetPasswordInput] = useState('');
+  const [resetMsg, setResetMsg] = useState<string | null>(null);
 
   const loadUsers = async () => {
     setLoading(true);
@@ -171,16 +175,31 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUserId, canManage }
                     </td>
                     {canManage && (
                       <td className="py-3 px-4 text-right">
-                        {u.id !== currentUserId ? (
+                        <div className="inline-flex items-center space-x-2">
                           <button
-                            onClick={() => void handleToggleStatus(u)}
-                            className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 transition"
+                            type="button"
+                            onClick={() => {
+                              setResetTarget(u);
+                              setResetPasswordInput('');
+                              setError(null);
+                              setResetMsg(null);
+                            }}
+                            className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 inline-flex items-center space-x-1 transition cursor-pointer"
                           >
-                            {u.isActive ? 'Deactivate' : 'Activate'}
+                            <KeyRound className="w-3 h-3" />
+                            <span>Reset Password</span>
                           </button>
-                        ) : (
-                          <span className="text-xs text-gray-400">Current User</span>
-                        )}
+                          {u.id !== currentUserId ? (
+                            <button
+                              onClick={() => void handleToggleStatus(u)}
+                              className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 transition cursor-pointer"
+                            >
+                              {u.isActive ? 'Deactivate' : 'Activate'}
+                            </button>
+                          ) : (
+                            <span className="text-xs text-gray-400">Current User</span>
+                          )}
+                        </div>
                       </td>
                     )}
                   </tr>
@@ -190,6 +209,59 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUserId, canManage }
           </div>
         )}
       </div>
+
+      {resetMsg && (
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-4 text-xs font-semibold">
+          {resetMsg}
+        </div>
+      )}
+
+      {resetTarget && (
+        <div className="fixed inset-0 bg-[#052E23]/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-emerald-900/10 space-y-4">
+            <h3 className="text-lg font-extrabold text-[#052E23]">
+              Reset Password for {resetTarget.fullName}
+            </h3>
+            <p className="text-xs text-slate-500">
+              Username: <strong>{resetTarget.username}</strong>. Enter a new password (min 8 characters).
+            </p>
+            <input
+              type="password"
+              placeholder="New Password (min 8 chars)"
+              value={resetPasswordInput}
+              onChange={(e) => setResetPasswordInput(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#052E23]"
+            />
+            <div className="flex justify-end space-x-3">
+              <button
+                type="button"
+                onClick={() => setResetTarget(null)}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={resetPasswordInput.length < 8}
+                onClick={() => {
+                  void (async () => {
+                    try {
+                      const res = await usersApi.resetPassword(resetTarget.id, resetPasswordInput);
+                      setResetMsg(res.message);
+                      setResetTarget(null);
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : 'Failed to reset password.');
+                    }
+                  })();
+                }}
+                className="px-5 py-2 rounded-xl text-xs font-bold bg-[#052E23] hover:bg-emerald-900 disabled:opacity-50 text-white cursor-pointer"
+              >
+                Save New Password
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

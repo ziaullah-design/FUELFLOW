@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, Printer, Share2 } from 'lucide-react';
 import { shiftsApi } from '../api/fuelflowApi';
 import type { ShiftApi } from '../api/types';
+import { openWhatsAppShare, printReceiptHtml } from '../utils/printReceipt';
 
 interface ShiftsViewProps {
   shifts: ShiftApi[];
+  stationName?: string;
   canOpen: boolean;
   canClose: boolean;
   onRefresh: () => Promise<void>;
@@ -12,6 +14,7 @@ interface ShiftsViewProps {
 
 export const ShiftsView: React.FC<ShiftsViewProps> = ({
   shifts,
+  stationName = 'FUELFLOW Petrol Station',
   canOpen,
   canClose,
   onRefresh,
@@ -200,6 +203,57 @@ export const ShiftsView: React.FC<ShiftsViewProps> = ({
                         {shift.status === 'CLOSED' ? `PKR ${Number(shift.closingCash).toLocaleString()}` : 'Pending'}
                       </p>
                     </div>
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-gray-200/70 flex flex-wrap justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        printReceiptHtml({
+                          title: `${shift.shiftName} Shift Closing Slip`,
+                          stationName,
+                          subtitle: `${new Date(shift.shiftDate).toLocaleDateString()} • Cashier: ${shift.cashier.fullName}`,
+                          rows: [
+                            { label: 'Status', value: shift.status },
+                            { label: 'Opening Cash', value: `PKR ${Number(shift.openingCash).toLocaleString()}` },
+                            { label: 'Cash Sales', value: `PKR ${Number(shift.cashSales).toLocaleString()}` },
+                            { label: 'Credit Sales', value: `PKR ${Number(shift.creditSales).toLocaleString()}` },
+                            { label: 'Cash Collections', value: `PKR ${Number(shift.cashCollections).toLocaleString()}` },
+                            { label: 'Expenses Deducted', value: `PKR ${Number(shift.expensesTotal).toLocaleString()}` },
+                            { label: 'Expected Cash', value: `PKR ${Number(shift.expectedCash).toLocaleString()}`, bold: true },
+                            {
+                              label: 'Closing Cash',
+                              value: shift.status === 'CLOSED' ? `PKR ${Number(shift.closingCash).toLocaleString()}` : 'Open',
+                              bold: true,
+                            },
+                          ],
+                        })
+                      }
+                      className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-900/15 text-xs font-bold text-[#052E23] cursor-pointer"
+                    >
+                      <Printer className="w-3.5 h-3.5 text-emerald-700" />
+                      <span>Print Shift Slip</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openWhatsAppShare(
+                          `*${stationName} — ${shift.shiftName} Shift Summary*\n` +
+                            `Date: ${new Date(shift.shiftDate).toLocaleDateString()}\n` +
+                            `Cashier: ${shift.cashier.fullName}\n` +
+                            `Cash Sales: PKR ${Number(shift.cashSales).toLocaleString()}\n` +
+                            `Credit Sales: PKR ${Number(shift.creditSales).toLocaleString()}\n` +
+                            `Expenses: PKR ${Number(shift.expensesTotal).toLocaleString()}\n` +
+                            `Expected Cash: PKR ${Number(shift.expectedCash).toLocaleString()}\n` +
+                            `Status: ${shift.status}`
+                        )
+                      }
+                      className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white cursor-pointer"
+                    >
+                      <Share2 className="w-3.5 h-3.5" />
+                      <span>Share on WhatsApp</span>
+                    </button>
                   </div>
                 </div>
               );

@@ -14,10 +14,13 @@ import type {
   RoleName,
   SaleRecordApi,
   ShiftApi,
+  ShopProductApi,
+  ShopSaleApi,
   StationInfo,
   SupplierApi,
   SupplierPaymentApi,
   TankApi,
+  TankDipApi,
   UserAccountApi,
 } from './types';
 
@@ -419,6 +422,44 @@ function createInitialDemoState() {
 
   const clientRequests: ClientRequestApi[] = [];
 
+  const tankDips: TankDipApi[] = [
+    {
+      id: 'dip-1',
+      tankId: 'tank-petrol-1',
+      dipDate: today,
+      physicalLitres: 16680,
+      systemLitres: 16700,
+      varianceLitres: -20,
+      notes: 'Normal morning evaporation check',
+      createdAt: new Date().toISOString(),
+      tank: { id: 'tank-petrol-1', name: 'Underground Tank 1 - Petrol' },
+      recordedBy: { id: user.id, fullName: user.fullName, username: user.username },
+    },
+  ];
+
+  const shopProducts: ShopProductApi[] = [
+    { id: 'pos-1', name: 'Shell Helix HX7 4L (10W-40)', category: 'LUBRICANT', unitPrice: 6450, stockQty: 24, isActive: true },
+    { id: 'pos-2', name: 'Havoline Motor Oil 1L', category: 'LUBRICANT', unitPrice: 1450, stockQty: 40, isActive: true },
+    { id: 'pos-3', name: 'Coolant Bottle 1L', category: 'ACCESSORY', unitPrice: 650, stockQty: 18, isActive: true },
+    { id: 'pos-4', name: 'Oil Filter Universal', category: 'FILTER', unitPrice: 850, stockQty: 30, isActive: true },
+  ];
+
+  const shopSales: ShopSaleApi[] = [
+    {
+      id: 'psale-1',
+      productId: 'pos-1',
+      saleDate: today,
+      quantity: 1,
+      unitPrice: 6450,
+      totalAmount: 6450,
+      paymentMode: 'CASH',
+      customerId: null,
+      createdAt: new Date().toISOString(),
+      product: { id: 'pos-1', name: 'Shell Helix HX7 4L (10W-40)', category: 'LUBRICANT' },
+      soldBy: { id: user.id, fullName: user.fullName, username: user.username },
+    },
+  ];
+
   return {
     user,
     station,
@@ -438,6 +479,9 @@ function createInitialDemoState() {
     users,
     auditLogs,
     clientRequests,
+    tankDips,
+    shopProducts,
+    shopSales,
   };
 }
 
@@ -984,6 +1028,103 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
     if (!u) throw new Error('User not found.');
     u.isActive = Boolean(body.isActive);
     return u as T;
+  }
+  if (path.startsWith('/users/') && path.endsWith('/password') && method === 'PATCH') {
+    const userId = path.split('/')[2];
+    const u = state.users.find((x) => x.id === userId);
+    if (!u) throw new Error('User not found.');
+    return { message: `Password reset for ${u.username}.` } as T;
+  }
+
+  if (path === '/inventory/dips' && method === 'GET') {
+    return state.tankDips as T;
+  }
+  if (path === '/inventory/dips' && method === 'POST') {
+    const tank = state.tanks.find((t) => t.id === body.tankId);
+    if (!tank) throw new Error('Tank not found.');
+    const physicalLitres = Number(body.physicalLitres);
+    const systemLitres = Number(tank.currentStock);
+    const created: TankDipApi = {
+      id: `dip-${Date.now()}`,
+      tankId: tank.id,
+      dipDate: String(body.dipDate),
+      physicalLitres,
+      systemLitres,
+      varianceLitres: Number((physicalLitres - systemLitres).toFixed(3)),
+      notes: body.notes ? String(body.notes) : null,
+      createdAt: new Date().toISOString(),
+      tank: { id: tank.id, name: tank.name },
+      recordedBy: { id: state.user.id, fullName: state.user.fullName, username: state.user.username },
+    };
+    state.tankDips.unshift(created);
+    return created as T;
+  }
+
+  if (path === '/pos/products' && method === 'GET') {
+    return state.shopProducts as T;
+  }
+  if (path === '/pos/products' && method === 'POST') {
+    const created: ShopProductApi = {
+      id: `pos-${Date.now()}`,
+      name: String(body.name),
+      category: String(body.category || 'LUBRICANT'),
+      unitPrice: Number(body.unitPrice),
+      stockQty: Number(body.stockQty),
+      isActive: true,
+    };
+    state.shopProducts.push(created);
+    return created as T;
+  }
+  if (path.startsWith('/pos/products/') && path.endsWith('/restock') && method === 'POST') {
+    const pid = path.split('/')[3];
+    const prod = state.shopProducts.find((p) => p.id === pid);
+    if (!prod) throw new Error('POS item not found.');
+    prod.stockQty += Number(body.addQty);
+    if (body.unitPrice !== undefined) prod.unitPrice = Number(body.unitPrice);
+    return prod as T;
+  }
+  if (path === '/pos/sales' && method === 'GET') {
+    return state.shopSales as T;
+  }
+  if (path === '/pos/sales' && method === 'POST') {
+    const prod = state.shopProducts.find((p) => p.id === body.productId);
+    if (!prod) throw new Error('POS item not found.');
+    const qty = Number(body.quantity);
+    if (prod.stockQty < qty) throw new Error(`Insufficient stock for ${prod.name}.`);
+    prod.stockQty -= qty;
+    const unitPrice = Number(prod.unitPrice);
+    const totalAmount = unitPrice * qty;
+    const mode = body.paymentMode === 'CREDIT' ? 'CREDIT' : 'CASH';
+    if (mode === 'CREDIT') {
+      const cust = state.customers.find((c) => c.id === body.customerId);
+      if (!cust) throw new Error('Select a customer for credit POS sale.');
+      cust.currentBalance = Number(cust.currentBalance) + totalAmount;
+    }
+    const openShift = state.shifts.find((s) => s.status === 'OPEN');
+    if (openShift) {
+      openShift.totalSales = Number(openShift.totalSales) + totalAmount;
+      if (mode === 'CASH') {
+        openShift.cashSales = Number(openShift.cashSales) + totalAmount;
+        openShift.expectedCash = Number(openShift.expectedCash) + totalAmount;
+      } else {
+        openShift.creditSales = Number(openShift.creditSales) + totalAmount;
+      }
+    }
+    const sale: ShopSaleApi = {
+      id: `psale-${Date.now()}`,
+      productId: prod.id,
+      saleDate: String(body.saleDate),
+      quantity: qty,
+      unitPrice,
+      totalAmount,
+      paymentMode: mode,
+      customerId: mode === 'CREDIT' ? String(body.customerId) : null,
+      createdAt: new Date().toISOString(),
+      product: { id: prod.id, name: prod.name, category: prod.category },
+      soldBy: { id: state.user.id, fullName: state.user.fullName, username: state.user.username },
+    };
+    state.shopSales.unshift(sale);
+    return sale as T;
   }
 
   throw new Error(`Demo endpoint not implemented: ${method} ${path}`);

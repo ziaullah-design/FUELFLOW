@@ -231,3 +231,39 @@ export interface ClientRequestApi {
   createdAt: string;
   submittedBy: { id: string; fullName: string; username: string };
 }
+
+export interface TankDipApi {
+  id: string;
+  tankId: string;
+  dipDate: string;
+  physicalLitres: string | number;
+  systemLitres: string | number;
+  varianceLitres: string | number;
+  notes: string | null;
+  createdAt: string;
+  tank: { id: string; name: string };
+  recordedBy: { id: string; fullName: string; username: string };
+}
+
+export interface ShopProductApi {
+  id: string;
+  name: string;
+  category: string;
+  unitPrice: string | number;
+  stockQty: number;
+  isActive: boolean;
+}
+
+export interface ShopSaleApi {
+  id: string;
+  productId: string;
+  saleDate: string;
+  quantity: number;
+  unitPrice: string | number;
+  totalAmount: string | number;
+  paymentMode: 'CASH' | 'CREDIT';
+  customerId: string | null;
+  createdAt: string;
+  product: { id: string; name: string; category: string };
+  soldBy: { id: string; fullName: string; username: string };
+}

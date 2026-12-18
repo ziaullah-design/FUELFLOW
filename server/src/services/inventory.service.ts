@@ -242,3 +242,67 @@ export async function adjustTankStock(
     return adjustment;
   });
 }
+
+export async function listTankDips(stationId: string) {
+  return prisma.tankDipReading.findMany({
+    where: { stationId },
+    orderBy: [{ dipDate: 'desc' }, { createdAt: 'desc' }],
+    take: 60,
+    include: {
+      tank: { select: { id: true, name: true } },
+      recordedBy: { select: { id: true, fullName: true, username: true } },
+    },
+  });
+}
+
+export async function recordTankDip(
+  authUser: AuthenticatedUser,
+  input: { tankId: string; dipDate: string; physicalLitres: number; notes?: string }
+) {
+  return prisma.$transaction(async (tx) => {
+    const tank = await tx.tank.findFirst({
+      where: { id: input.tankId, stationId: authUser.stationId },
+    });
+    if (!tank) {
+      throw new AppError('Tank not found in your station.', 404, 'TANK_NOT_FOUND');
+    }
+
+    const systemLitres = Number(tank.currentStock);
+    const varianceLitres = Number((input.physicalLitres - systemLitres).toFixed(3));
+
+    const dip = await tx.tankDipReading.create({
+      data: {
+        stationId: authUser.stationId,
+        tankId: tank.id,
+        recordedById: authUser.id,
+        dipDate: new Date(input.dipDate),
+        physicalLitres: input.physicalLitres,
+        systemLitres,
+        varianceLitres,
+        notes: input.notes ?? null,
+      },
+      include: {
+        tank: { select: { id: true, name: true } },
+        recordedBy: { select: { id: true, fullName: true, username: true } },
+      },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        stationId: authUser.stationId,
+        actorId: authUser.id,
+        action: 'TANK_DIP_RECORDED',
+        entityType: 'Tank',
+        entityId: tank.id,
+        newData: {
+          dipDate: input.dipDate,
+          physicalLitres: input.physicalLitres,
+          systemLitres,
+          varianceLitres,
+        },
+      },
+    });
+
+    return dip;
+  });
+}

@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import { Truck, AlertTriangle, Plus } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Truck, AlertTriangle, Plus, Ruler } from 'lucide-react';
 import { inventoryApi } from '../api/fuelflowApi';
-import type { DeliveryApi, FuelProductApi, SupplierApi, TankApi } from '../api/types';
+import type { DeliveryApi, FuelProductApi, SupplierApi, TankApi, TankDipApi } from '../api/types';
 
 interface InventoryViewProps {
   tanks: TankApi[];
@@ -41,6 +41,26 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  // Physical Tank Dip state
+  const [dips, setDips] = useState<TankDipApi[]>([]);
+  const [dipTankId, setDipTankId] = useState(tanks[0]?.id || '');
+  const [dipDate, setDipDate] = useState(new Date().toISOString().slice(0, 10));
+  const [dipLitres, setDipLitres] = useState(0);
+  const [dipNotes, setDipNotes] = useState('');
+
+  const loadDips = async () => {
+    try {
+      const data = await inventoryApi.listDips();
+      setDips(data);
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    void loadDips();
+  }, []);
 
   const handleDeliverySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -402,6 +422,114 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                       <td className="py-3 px-4 font-mono font-bold text-gray-900">{Number(del.litresDelivered).toLocaleString()} L</td>
                       <td className="py-3 px-4">PKR {Number(del.purchasePricePerLitre).toFixed(2)}</td>
                       <td className="py-3 px-4 font-black text-gray-900">PKR {Number(del.totalAmount).toLocaleString()}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Physical Tank Dip vs System Stock */}
+      <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 space-y-5">
+        <div className="flex items-center space-x-2.5">
+          <Ruler className="w-5 h-5 text-emerald-700" />
+          <div>
+            <h3 className="text-lg font-bold text-gray-900">Daily Physical Dip vs. System Stock</h3>
+            <p className="text-xs text-gray-500">Record physical dip-stick measurement to track evaporation or variance.</p>
+          </div>
+        </div>
+
+        {canAdjustStock && tanks.length > 0 && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void (async () => {
+                setError(null);
+                setNotice(null);
+                try {
+                  await inventoryApi.recordDip({
+                    tankId: dipTankId || tanks[0].id,
+                    dipDate,
+                    physicalLitres: dipLitres,
+                    notes: dipNotes.trim() || undefined,
+                  });
+                  setDipNotes('');
+                  setNotice('Physical tank dip recorded and variance calculated.');
+                  await loadDips();
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : 'Failed to record tank dip.');
+                }
+              })();
+            }}
+            className="grid grid-cols-1 md:grid-cols-5 gap-3 bg-gray-50 p-4 rounded-xl border border-gray-200"
+          >
+            <select
+              value={dipTankId || tanks[0]?.id || ''}
+              onChange={(e) => setDipTankId(e.target.value)}
+              className="bg-white border border-gray-300 rounded-xl px-3 py-2 text-xs font-semibold text-gray-900"
+            >
+              {tanks.map((t) => (
+                <option key={t.id} value={t.id}>{t.name}</option>
+              ))}
+            </select>
+            <input
+              type="date"
+              value={dipDate}
+              onChange={(e) => setDipDate(e.target.value)}
+              className="bg-white border border-gray-300 rounded-xl px-3 py-2 text-xs font-semibold text-gray-900"
+            />
+            <input
+              type="number"
+              step="0.01"
+              placeholder="Physical Dip (L)"
+              value={dipLitres}
+              onChange={(e) => setDipLitres(Number(e.target.value))}
+              className="bg-white border border-gray-300 rounded-xl px-3 py-2 text-xs font-bold text-gray-900"
+            />
+            <input
+              type="text"
+              placeholder="Notes (optional)"
+              value={dipNotes}
+              onChange={(e) => setDipNotes(e.target.value)}
+              className="bg-white border border-gray-300 rounded-xl px-3 py-2 text-xs text-gray-900"
+            />
+            <button
+              type="submit"
+              className="bg-[#052E23] hover:bg-emerald-900 text-white rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"
+            >
+              Record Dip
+            </button>
+          </form>
+        )}
+
+        {dips.length > 0 && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs text-gray-600">
+              <thead className="bg-gray-50 font-bold uppercase text-gray-500 border-b border-gray-200">
+                <tr>
+                  <th className="py-2.5 px-3">Date & Tank</th>
+                  <th className="py-2.5 px-3">System Stock</th>
+                  <th className="py-2.5 px-3">Physical Dip</th>
+                  <th className="py-2.5 px-3">Variance</th>
+                  <th className="py-2.5 px-3">Notes</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {dips.map((d) => {
+                  const variance = Number(d.varianceLitres);
+                  return (
+                    <tr key={d.id}>
+                      <td className="py-2.5 px-3 font-bold text-gray-900">
+                        {String(d.dipDate).slice(0, 10)} • {d.tank.name}
+                      </td>
+                      <td className="py-2.5 px-3">{Number(d.systemLitres).toLocaleString()} L</td>
+                      <td className="py-2.5 px-3 font-bold">{Number(d.physicalLitres).toLocaleString()} L</td>
+                      <td className={`py-2.5 px-3 font-black ${variance >= 0 ? 'text-emerald-700' : 'text-amber-600'}`}>
+                        {variance >= 0 ? `+${variance.toLocaleString()} L` : `${variance.toLocaleString()} L`}
+                      </td>
+                      <td className="py-2.5 px-3 text-gray-500">{d.notes || '—'}</td>
                     </tr>
                   );
                 })}

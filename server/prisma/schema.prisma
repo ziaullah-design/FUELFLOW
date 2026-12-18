@@ -71,6 +71,9 @@ model Station {
   installation       StationInstallation?
   config             StationConfig?
   clientRequests     ClientRequest[]
+  tankDipReadings    TankDipReading[]
+  shopProducts       ShopProduct[]
+  shopSales          ShopSale[]
 }
 
 model Role {
@@ -119,6 +122,8 @@ model User {
   supplierPayments SupplierPayment[]
   employeePayments EmployeePayment[]
   clientRequests   ClientRequest[]
+  tankDipReadings  TankDipReading[]
+  shopSales        ShopSale[]
 
   @@index([stationId])
 }
@@ -171,8 +176,9 @@ model Tank {
   station     Station     @relation(fields: [stationId], references: [id])
   fuelProduct FuelProduct @relation(fields: [fuelProductId], references: [id])
   nozzles     Nozzle[]
-  deliveries  Delivery[]
+  deliveries       Delivery[]
   stockAdjustments StockAdjustment[]
+  dipReadings      TankDipReading[]
 
   @@index([stationId])
 }
@@ -221,6 +227,7 @@ model Shift {
   sales              Sale[]
   expenses           Expense[]
   creditTransactions CreditTransaction[]
+  shopSales          ShopSale[]
 
   @@index([stationId, status])
 }
@@ -641,6 +648,65 @@ model ClientRequest {
 
   @@index([stationId, status])
   @@index([createdAt])
+}
+
+model TankDipReading {
+  id             String   @id @default(cuid())
+  stationId      String
+  tankId         String
+  recordedById   String
+  dipDate        DateTime @db.Date
+  physicalLitres Decimal  @db.Decimal(14, 3)
+  systemLitres   Decimal  @db.Decimal(14, 3)
+  varianceLitres Decimal  @db.Decimal(14, 3)
+  notes          String?
+  createdAt      DateTime @default(now())
+
+  station    Station @relation(fields: [stationId], references: [id], onDelete: Cascade)
+  tank       Tank    @relation(fields: [tankId], references: [id], onDelete: Cascade)
+  recordedBy User    @relation(fields: [recordedById], references: [id])
+
+  @@index([stationId, dipDate])
+}
+
+model ShopProduct {
+  id         String   @id @default(cuid())
+  stationId  String
+  name       String
+  category   String   @default("LUBRICANT")
+  unitPrice  Decimal  @db.Decimal(12, 2)
+  stockQty   Int      @default(0)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  station Station    @relation(fields: [stationId], references: [id], onDelete: Cascade)
+  sales   ShopSale[]
+
+  @@unique([stationId, name])
+  @@index([stationId])
+}
+
+model ShopSale {
+  id          String      @id @default(cuid())
+  stationId   String
+  shiftId     String?
+  productId   String
+  soldById    String
+  saleDate    DateTime    @db.Date
+  quantity    Int
+  unitPrice   Decimal     @db.Decimal(12, 2)
+  totalAmount Decimal     @db.Decimal(14, 2)
+  paymentMode PaymentMode @default(CASH)
+  customerId  String?
+  createdAt   DateTime    @default(now())
+
+  station Station     @relation(fields: [stationId], references: [id], onDelete: Cascade)
+  shift   Shift?      @relation(fields: [shiftId], references: [id])
+  product ShopProduct @relation(fields: [productId], references: [id])
+  soldBy  User        @relation(fields: [soldById], references: [id])
+
+  @@index([stationId, saleDate])
 }
 
 model MaintenanceLog {

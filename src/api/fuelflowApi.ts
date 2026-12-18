@@ -15,10 +15,13 @@ import type {
   RoleName,
   SaleRecordApi,
   ShiftApi,
+  ShopProductApi,
+  ShopSaleApi,
   StationInfo,
   SupplierApi,
   SupplierPaymentApi,
   TankApi,
+  TankDipApi,
   UserAccountApi,
 } from './types';
 
@@ -157,6 +160,17 @@ export const inventoryApi = {
     invoiceNumber: string;
   }) =>
     apiRequest<DeliveryApi>('/inventory/deliveries', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  listDips: () => apiRequest<TankDipApi[]>('/inventory/dips'),
+  recordDip: (payload: {
+    tankId: string;
+    dipDate: string;
+    physicalLitres: number;
+    notes?: string;
+  }) =>
+    apiRequest<TankDipApi>('/inventory/dips', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
@@ -322,5 +336,41 @@ export const usersApi = {
     apiRequest<UserAccountApi>(`/users/${id}/status`, {
       method: 'PATCH',
       body: JSON.stringify({ isActive }),
+    }),
+  resetPassword: (id: string, newPassword: string) =>
+    apiRequest<{ message: string }>(`/users/${id}/password`, {
+      method: 'PATCH',
+      body: JSON.stringify({ newPassword }),
+    }),
+};
+
+export const posApi = {
+  listProducts: () => apiRequest<ShopProductApi[]>('/pos/products'),
+  createProduct: (payload: {
+    name: string;
+    category: string;
+    unitPrice: number;
+    stockQty: number;
+  }) =>
+    apiRequest<ShopProductApi>('/pos/products', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  restockProduct: (id: string, payload: { addQty: number; unitPrice?: number }) =>
+    apiRequest<ShopProductApi>(`/pos/products/${id}/restock`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  listSales: () => apiRequest<ShopSaleApi[]>('/pos/sales'),
+  recordSale: (payload: {
+    productId: string;
+    quantity: number;
+    paymentMode: 'CASH' | 'CREDIT';
+    saleDate: string;
+    customerId?: string;
+  }) =>
+    apiRequest<ShopSaleApi>('/pos/sales', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     }),
 };

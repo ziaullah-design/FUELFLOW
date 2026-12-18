@@ -17,6 +17,7 @@ import { AuditLogsView } from './components/AuditLogsView';
 import { UsersView } from './components/UsersView';
 import { SettingsView } from './components/SettingsView';
 import { ProfileView } from './components/ProfileView';
+import { PosView } from './components/PosView';
 
 export function App() {
   const [currentTab, setCurrentTab] = useState('dashboard');
@@ -133,6 +134,7 @@ export function App() {
           {currentTab === 'shifts' && can('shift:view') && (
             <ShiftsView
               shifts={store.shifts}
+              stationName={store.station?.name}
               canOpen={can('shift:open')}
               canClose={can('shift:close')}
               onRefresh={store.refreshAll}
@@ -150,6 +152,16 @@ export function App() {
             />
           )}
 
+          {currentTab === 'pos' && can('sales:view') && (
+            <PosView
+              station={store.station}
+              customers={store.customers}
+              canSell={can('sales:create')}
+              canManageStock={can('inventory:adjust_stock')}
+              onRefresh={store.refreshAll}
+            />
+          )}
+
           {currentTab === 'expenses' && can('expense:view') && (
             <ExpensesView
               expenses={store.expenses}
@@ -162,6 +174,7 @@ export function App() {
             <CreditView
               customers={store.customers}
               creditTxs={store.creditTxs}
+              stationName={store.station?.name}
               canManageCustomers={can('credit:manage_customers')}
               canRecordPayment={can('credit:record_payment')}
               onRefresh={store.refreshAll}
