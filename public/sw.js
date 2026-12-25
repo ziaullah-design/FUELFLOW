@@ -1,5 +1,5 @@
-// Minimal pass-through service worker for PWA Add-to-Home-Screen support.
-// Never caches API requests so live PostgreSQL and demo data always stay fresh.
+// Minimal network-first service worker for PWA Install / Add-to-Home-Screen support.
+// Never caches API responses so live PostgreSQL and demo data always stay fresh.
 self.addEventListener('install', () => {
   self.skipWaiting();
 });
@@ -8,6 +8,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(self.clients.claim());
 });
 
-self.addEventListener('fetch', () => {
-  // Pass-through to network
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(fetch(event.request));
 });
