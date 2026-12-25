@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import { PrismaClient } from '@prisma/client';
+import { PlanTier, PrismaClient, SubscriptionStatus } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
@@ -177,6 +177,111 @@ async function main() {
         isActive: true,
       },
     });
+  }
+
+  // 5. Subscription Plans (Basic, Standard, Premium) — idempotent
+  const plans: Array<{
+    code: PlanTier;
+    name: string;
+    description: string;
+    monthlyPricePkr: string;
+    maxUsers: number;
+    includedFeatures: string[];
+  }> = [
+    {
+      code: PlanTier.BASIC,
+      name: 'Basic Pump Plan',
+      description: 'Core fuel sales, nozzles, underground tanks & dip, shifts, and expenses.',
+      monthlyPricePkr: '5000.00',
+      maxUsers: 3,
+      includedFeatures: ['nozzles', 'inventory', 'shifts', 'sales', 'expenses'],
+    },
+    {
+      code: PlanTier.STANDARD,
+      name: 'Standard Station Plan',
+      description: 'Basic features plus Customer Credit, Suppliers & Deliveries, and 8-in-1 Reports.',
+      monthlyPricePkr: '10000.00',
+      maxUsers: 8,
+      includedFeatures: [
+        'nozzles',
+        'inventory',
+        'shifts',
+        'sales',
+        'expenses',
+        'credit',
+        'suppliers',
+        'reports',
+      ],
+    },
+    {
+      code: PlanTier.PREMIUM,
+      name: 'Premium Enterprise Plan',
+      description: 'Complete FUELFLOW ERP including POS & Lubricants, Employees & Payroll, and Audit Trail.',
+      monthlyPricePkr: '15000.00',
+      maxUsers: 100,
+      includedFeatures: [
+        'nozzles',
+        'inventory',
+        'shifts',
+        'sales',
+        'expenses',
+        'credit',
+        'suppliers',
+        'reports',
+        'pos',
+        'employees',
+        'audit',
+        'users',
+      ],
+    },
+  ];
+
+  for (const p of plans) {
+    await prisma.subscriptionPlan.upsert({
+      where: { code: p.code },
+      update: {
+        name: p.name,
+        description: p.description,
+        monthlyPricePkr: p.monthlyPricePkr,
+        maxUsers: p.maxUsers,
+        includedFeatures: p.includedFeatures,
+      },
+      create: {
+        code: p.code,
+        name: p.name,
+        description: p.description,
+        monthlyPricePkr: p.monthlyPricePkr,
+        maxUsers: p.maxUsers,
+        includedFeatures: p.includedFeatures,
+        isActive: true,
+      },
+    });
+  }
+
+  // Ensure existing installations have a subscription so existing logins are never disrupted
+  const premiumPlan = await prisma.subscriptionPlan.findUnique({ where: { code: PlanTier.PREMIUM } });
+  if (premiumPlan) {
+    const existingInstallations = await prisma.stationInstallation.findMany({
+      include: { subscription: true },
+    });
+    const nextMonth = new Date();
+    nextMonth.setDate(nextMonth.getDate() + 30);
+
+    for (const inst of existingInstallations) {
+      if (!inst.subscription) {
+        await prisma.tenantSubscription.create({
+          data: {
+            installationId: inst.id,
+            planId: premiumPlan.id,
+            status: SubscriptionStatus.ACTIVE,
+            startDate: new Date(),
+            currentPeriodEnd: nextMonth,
+            graceDays: 5,
+            autoSuspend: true,
+          },
+        });
+      }
+    }
   }
 
   // Note: No default users with hardcoded passwords are created here.

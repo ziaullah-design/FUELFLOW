@@ -2,6 +2,7 @@ import { PaymentMode } from '@prisma/client';
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth, requirePermission } from '../middleware/auth.js';
+import { requireFeatureEnabled } from '../middleware/featureGate.js';
 import { validateRequest } from '../middleware/validate.js';
 import { editPosSale, voidPosSale } from '../services/corrections.service.js';
 import {
@@ -15,6 +16,7 @@ import {
 export const posRouter = Router();
 
 posRouter.use(requireAuth);
+posRouter.use(requireFeatureEnabled('pos'));
 
 posRouter.get('/products', requirePermission('sales:view'), async (req, res, next) => {
   try {

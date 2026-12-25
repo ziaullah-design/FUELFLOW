@@ -523,6 +523,39 @@ enum ClientRequestStatus {
   REJECTED
 }
 
+enum PlanTier {
+  BASIC
+  STANDARD
+  PREMIUM
+}
+
+enum InvoiceStatus {
+  UNPAID
+  PENDING_VERIFICATION
+  PAID
+  VOID
+}
+
+enum SubPaymentMethod {
+  BANK_TRANSFER
+  JAZZCASH
+  EASYPAISA
+  CASH
+}
+
+enum SubPaymentStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum NotificationType {
+  EXPIRY_WARNING
+  PAYMENT_VERIFIED
+  SUSPENDED
+  SYSTEM
+}
+
 model DeveloperAccount {
   id           String   @id @default(cuid())
   username     String   @unique
@@ -589,6 +622,8 @@ model StationInstallation {
   featureFlags    InstallationFeatureFlag[]
   backupRecords   BackupRecord[]
   maintenanceLogs MaintenanceLog[]
+  subscription    TenantSubscription?
+  invoices        SubscriptionInvoice[]
 
   @@index([clientId])
 }
@@ -781,4 +816,95 @@ model AuditLog {
   actor   User    @relation(fields: [actorId], references: [id])
 
   @@index([stationId, createdAt])
+}
+
+// ============================================================================
+// MULTI-TENANT SAAS SUBSCRIPTION, BILLING & NOTIFICATIONS (Additive)
+// ============================================================================
+
+model SubscriptionPlan {
+  id               String   @id @default(cuid())
+  code             PlanTier @unique
+  name             String
+  description      String
+  monthlyPricePkr  Decimal  @db.Decimal(14, 2)
+  maxUsers         Int      @default(5)
+  includedFeatures Json
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  subscriptions TenantSubscription[]
+  invoices      SubscriptionInvoice[]
+}
+
+model TenantSubscription {
+  id               String             @id @default(cuid())
+  installationId   String             @unique
+  planId           String
+  status           SubscriptionStatus @default(ACTIVE)
+  startDate        DateTime           @default(now())
+  currentPeriodEnd DateTime
+  graceDays        Int                @default(5)
+  autoSuspend      Boolean            @default(true)
+  lastNotifiedAt   DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  installation StationInstallation @relation(fields: [installationId], references: [id], onDelete: Cascade)
+  plan         SubscriptionPlan    @relation(fields: [planId], references: [id])
+
+  @@index([status, currentPeriodEnd])
+}
+
+model SubscriptionInvoice {
+  id             String        @id @default(cuid())
+  invoiceNo      String        @unique
+  installationId String
+  planId         String
+  billingMonth   String
+  amountPkr      Decimal       @db.Decimal(14, 2)
+  dueDate        DateTime
+  status         InvoiceStatus @default(UNPAID)
+  notes          String?
+  paidAt         DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  installation StationInstallation   @relation(fields: [installationId], references: [id], onDelete: Cascade)
+  plan         SubscriptionPlan      @relation(fields: [planId], references: [id])
+  payments     SubscriptionPayment[]
+
+  @@index([installationId, status])
+  @@index([billingMonth])
+}
+
+model SubscriptionPayment {
+  id              String           @id @default(cuid())
+  invoiceId       String
+  amountPkr       Decimal          @db.Decimal(14, 2)
+  paymentMethod   SubPaymentMethod @default(BANK_TRANSFER)
+  referenceNo     String
+  proofNotes      String?
+  status          SubPaymentStatus @default(PENDING)
+  verifiedByDevId String?
+  verifiedAt      DateTime?
+  rejectionReason String?
+  createdAt       DateTime         @default(now())
+
+  invoice SubscriptionInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+}
+
+model TenantNotification {
+  id        String           @id @default(cuid())
+  stationId String?
+  title     String
+  message   String
+  type      NotificationType @default(SYSTEM)
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  @@index([stationId, isRead, createdAt])
 }

@@ -1,4 +1,4 @@
-import { BackupStatus, ClientRequestStatus, SubscriptionStatus } from '@prisma/client';
+import { BackupStatus, ClientRequestStatus, PlanTier, SubscriptionStatus } from '@prisma/client';
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireDeveloperAuth } from '../middleware/devAuth.js';
@@ -33,6 +33,16 @@ import {
   updateInstallation,
 } from '../services/devPanel.service.js';
 import { updateInstallationConfig } from '../services/stationConfig.service.js';
+import {
+  assignPlanToInstallation,
+  generateSubscriptionInvoice,
+  getSaasRevenueReport,
+  listAllInvoicesForDev,
+  listAllSubscriptionsForDev,
+  listSubscriptionPlans,
+  runSubscriptionExpirySweep,
+  verifySubscriptionPayment,
+} from '../services/subscription.service.js';
 import {
   checkForAvailableUpdates,
   getUpdateManagerStatus,
@@ -468,3 +478,117 @@ devPanelRouter.post(
     }
   }
 );
+
+// ============================================================================
+// MULTI-TENANT SAAS: Plans, Subscriptions, Invoices & Revenue Reports
+// ============================================================================
+
+devPanelRouter.get('/plans', async (_req, res, next) => {
+  try {
+    const data = await listSubscriptionPlans();
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+devPanelRouter.get('/subscriptions', async (_req, res, next) => {
+  try {
+    const data = await listAllSubscriptionsForDev();
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const assignPlanSchema = z.object({
+  planCode: z.nativeEnum(PlanTier),
+  status: z.nativeEnum(SubscriptionStatus).optional(),
+  periodDays: z.number().int().positive().max(3650).optional(),
+  graceDays: z.number().int().min(0).max(60).optional(),
+  autoSuspend: z.boolean().optional(),
+});
+
+devPanelRouter.put(
+  '/installations/:id/plan',
+  validateRequest({ body: assignPlanSchema }),
+  async (req, res, next) => {
+    try {
+      const data = await assignPlanToInstallation(req.devUser!, String(req.params.id), req.body);
+      res.status(200).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+devPanelRouter.get('/invoices', async (_req, res, next) => {
+  try {
+    const data = await listAllInvoicesForDev();
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const createInvoiceSchema = z.object({
+  installationId: z.string().min(1),
+  billingMonth: z.string().regex(/^\d{4}-\d{2}$/),
+  dueDays: z.number().int().positive().max(90).optional(),
+  notes: z.string().trim().max(300).optional(),
+});
+
+devPanelRouter.post(
+  '/invoices',
+  validateRequest({ body: createInvoiceSchema }),
+  async (req, res, next) => {
+    try {
+      const data = await generateSubscriptionInvoice(req.devUser!, req.body);
+      res.status(201).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+const verifyPaymentSchema = z.object({
+  decision: z.enum(['VERIFIED', 'REJECTED']),
+  rejectionReason: z.string().trim().max(300).optional(),
+});
+
+devPanelRouter.post(
+  '/payments/:id/verify',
+  validateRequest({ body: verifyPaymentSchema }),
+  async (req, res, next) => {
+    try {
+      const { decision, rejectionReason } = req.body as z.infer<typeof verifyPaymentSchema>;
+      const data = await verifySubscriptionPayment(
+        req.devUser!,
+        String(req.params.id),
+        decision,
+        rejectionReason
+      );
+      res.status(200).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+devPanelRouter.post('/subscriptions/sweep', async (req, res, next) => {
+  try {
+    const data = await runSubscriptionExpirySweep(req.devUser!);
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+devPanelRouter.get('/revenue-report', async (_req, res, next) => {
+  try {
+    const data = await getSaasRevenueReport();
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});

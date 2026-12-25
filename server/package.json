@@ -9,7 +9,7 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
-    "test": "npm run build && node --test --test-concurrency=1 tests/auth.test.ts tests/operations.test.ts tests/phase3a.test.ts tests/devPanel.test.ts",
+    "test": "npm run build && node --test --test-concurrency=1 tests/auth.test.ts tests/operations.test.ts tests/phase3a.test.ts tests/devPanel.test.ts tests/subscription.test.ts",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
     "prisma:migrate": "prisma migrate dev",

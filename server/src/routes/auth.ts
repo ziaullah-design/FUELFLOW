@@ -8,6 +8,10 @@ import { AppError } from '../middleware/errorHandler.js';
 import { loginRateLimiter } from '../middleware/rateLimit.js';
 import { validateRequest } from '../middleware/validate.js';
 import {
+  assertStationSubscriptionActive,
+  getStationSubscriptionSnapshot,
+} from '../services/subscription.service.js';
+import {
   hashToken,
   signAccessToken,
   signRefreshToken,
@@ -105,6 +109,9 @@ authRouter.post(
         throw new AppError('Invalid username or password.', 401, 'INVALID_CREDENTIALS');
       }
 
+      await assertStationSubscriptionActive(user.stationId);
+      const subscription = await getStationSubscriptionSnapshot(user.stationId);
+
       const familyId = crypto.randomUUID();
       const jti = crypto.randomUUID();
 
@@ -157,6 +164,7 @@ authRouter.post(
             stationId: user.stationId,
             stationCode: user.station.code,
             permissions: resolveUserPermissions(user.role.permissions, user.customPermissions),
+            subscription,
           },
         },
       });
@@ -296,20 +304,26 @@ authRouter.post(
   }
 );
 
-authRouter.get('/me', requireAuth, (req, res) => {
-  const user = req.authUser!;
-  res.status(200).json({
-    success: true,
-    data: {
-      id: user.id,
-      username: user.username,
-      fullName: user.fullName,
-      role: user.role,
-      stationId: user.stationId,
-      stationCode: user.stationCode,
-      permissions: Array.from(user.permissions),
-    },
-  });
+authRouter.get('/me', requireAuth, async (req, res, next) => {
+  try {
+    const user = req.authUser!;
+    const subscription = await getStationSubscriptionSnapshot(user.stationId);
+    res.status(200).json({
+      success: true,
+      data: {
+        id: user.id,
+        username: user.username,
+        fullName: user.fullName,
+        role: user.role,
+        stationId: user.stationId,
+        stationCode: user.stationCode,
+        permissions: Array.from(user.permissions),
+        subscription,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
 });
 
 const updateProfileSchema = z.object({

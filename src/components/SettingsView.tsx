@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Bell,
   Building2,
+  CreditCard,
   Database,
   MessageSquarePlus,
   Save,
@@ -9,7 +11,13 @@ import {
   Sliders,
 } from 'lucide-react';
 import { stationApi } from '../api/fuelflowApi';
-import type { AuthUser, ClientRequestApi, StationInfo } from '../api/types';
+import type {
+  AuthUser,
+  ClientRequestApi,
+  StationInfo,
+  SubscriptionInvoiceApi,
+  TenantNotificationApi,
+} from '../api/types';
 
 interface SettingsViewProps {
   station: StationInfo | null;
@@ -54,6 +62,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
+  // SaaS Subscription, Invoices & Notifications state
+  const [invoices, setInvoices] = useState<SubscriptionInvoiceApi[]>([]);
+  const [notifications, setNotifications] = useState<TenantNotificationApi[]>([]);
+  const [payInvoiceId, setPayInvoiceId] = useState('');
+  const [payMethod, setPayMethod] = useState<'BANK_TRANSFER' | 'JAZZCASH' | 'EASYPAISA' | 'CASH'>('BANK_TRANSFER');
+  const [payRef, setPayRef] = useState('');
+  const [payNotes, setPayNotes] = useState('');
+  const [payMsg, setPayMsg] = useState<string | null>(null);
+  const [payErr, setPayErr] = useState<string | null>(null);
+
   useEffect(() => {
     if (station) {
       setBizName(station.name);
@@ -64,9 +82,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   useEffect(() => {
     void (async () => {
       try {
-        const [cfg, reqs] = await Promise.all([
+        const [cfg, reqs, invs, notes] = await Promise.all([
           stationApi.getConfig(),
           stationApi.listRequests(),
+          stationApi.listInvoices().catch(() => [] as SubscriptionInvoiceApi[]),
+          stationApi.listNotifications().catch(() => [] as TenantNotificationApi[]),
         ]);
         if (cfg.config?.businessSettings) {
           if (cfg.config.businessSettings.lowStockAlertDefault !== undefined) {
@@ -90,6 +110,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           setCurrencyLabel(cfg.config.reportOptions.defaultCurrencyLabel || 'PKR');
         }
         setRequests(reqs);
+        setInvoices(invs);
+        setNotifications(notes);
+        const firstUnpaid = invs.find((i) => i.status === 'UNPAID');
+        if (firstUnpaid) setPayInvoiceId(firstUnpaid.id);
       } catch {
         // ignore if unavailable
       }
@@ -389,6 +413,204 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </form>
       )}
+
+      {/* SaaS Subscription, Monthly Invoices & Notifications */}
+      <div className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center space-x-2.5">
+            <div className="p-2 rounded-xl bg-emerald-50 text-emerald-700">
+              <CreditCard className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-base font-extrabold text-[#052E23]">Subscription Plan & Billing</h3>
+              <p className="text-xs text-slate-500">
+                View your active FUELFLOW package, monthly invoices, and submit renewal payments.
+              </p>
+            </div>
+          </div>
+          {currentUser.subscription && (
+            <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 self-start sm:self-center">
+              {currentUser.subscription.planName} • {currentUser.subscription.status}
+            </span>
+          )}
+        </div>
+
+        {currentUser.subscription && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <p className="text-slate-400 font-bold uppercase">Monthly Package</p>
+              <p className="text-base font-black text-[#052E23] mt-1">
+                PKR {currentUser.subscription.monthlyPricePkr.toLocaleString()} / mo
+              </p>
+            </div>
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <p className="text-slate-400 font-bold uppercase">Valid Until</p>
+              <p className="text-base font-black text-[#052E23] mt-1">
+                {currentUser.subscription.currentPeriodEnd
+                  ? currentUser.subscription.currentPeriodEnd.slice(0, 10)
+                  : 'Active'}
+              </p>
+            </div>
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <p className="text-slate-400 font-bold uppercase">User Limit</p>
+              <p className="text-base font-black text-[#052E23] mt-1">
+                Up to {currentUser.subscription.maxUsers} Staff Accounts
+              </p>
+            </div>
+          </div>
+        )}
+
+        {payMsg && <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-3 text-xs font-semibold">{payMsg}</div>}
+        {payErr && <div className="bg-rose-50 border border-rose-200 text-rose-700 rounded-xl p-3 text-xs font-semibold">{payErr}</div>}
+
+        {invoices.length > 0 && (
+          <div className="space-y-3">
+            <h4 className="text-xs font-bold uppercase text-slate-400">Monthly Invoices</h4>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+                  <tr>
+                    <th className="py-2 px-3">Invoice</th>
+                    <th className="py-2 px-3">Month & Plan</th>
+                    <th className="py-2 px-3">Amount</th>
+                    <th className="py-2 px-3">Due Date</th>
+                    <th className="py-2 px-3">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {invoices.map((inv) => (
+                    <tr key={inv.id}>
+                      <td className="py-2.5 px-3 font-bold text-[#052E23]">{inv.invoiceNo}</td>
+                      <td className="py-2.5 px-3">{inv.billingMonth} • {inv.plan.name}</td>
+                      <td className="py-2.5 px-3 font-bold">PKR {Number(inv.amountPkr).toLocaleString()}</td>
+                      <td className="py-2.5 px-3">{inv.dueDate.slice(0, 10)}</td>
+                      <td className="py-2.5 px-3">
+                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                          inv.status === 'PAID'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : inv.status === 'PENDING_VERIFICATION'
+                              ? 'bg-sky-100 text-sky-800'
+                              : 'bg-amber-100 text-amber-800'
+                        }`}>
+                          {inv.status.replace('_', ' ')}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {canManageBusiness && invoices.some((i) => i.status === 'UNPAID') && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setPayMsg(null);
+              setPayErr(null);
+              if (!payInvoiceId || payRef.trim().length < 2) {
+                setPayErr('Select an unpaid invoice and enter your payment reference number.');
+                return;
+              }
+              void (async () => {
+                try {
+                  await stationApi.submitInvoicePayment({
+                    invoiceId: payInvoiceId,
+                    paymentMethod: payMethod,
+                    referenceNo: payRef.trim(),
+                    proofNotes: payNotes.trim() || undefined,
+                  });
+                  setPayRef('');
+                  setPayNotes('');
+                  setPayMsg('Payment reference submitted! The FUELFLOW Super Admin will verify it shortly.');
+                  const nextInvs = await stationApi.listInvoices();
+                  setInvoices(nextInvs);
+                } catch (error) {
+                  setPayErr(error instanceof Error ? error.message : 'Failed to submit payment.');
+                }
+              })();
+            }}
+            className="grid grid-cols-1 md:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200"
+          >
+            <select
+              value={payInvoiceId}
+              onChange={(e) => setPayInvoiceId(e.target.value)}
+              className="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold"
+            >
+              {invoices
+                .filter((i) => i.status === 'UNPAID')
+                .map((i) => (
+                  <option key={i.id} value={i.id}>
+                    {i.invoiceNo} (PKR {Number(i.amountPkr).toLocaleString()})
+                  </option>
+                ))}
+            </select>
+            <select
+              value={payMethod}
+              onChange={(e) =>
+                setPayMethod(e.target.value as 'BANK_TRANSFER' | 'JAZZCASH' | 'EASYPAISA' | 'CASH')
+              }
+              className="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold"
+            >
+              <option value="BANK_TRANSFER">Bank Transfer</option>
+              <option value="JAZZCASH">JazzCash</option>
+              <option value="EASYPAISA">Easypaisa</option>
+              <option value="CASH">Cash</option>
+            </select>
+            <input
+              type="text"
+              placeholder="Transaction / Slip Ref #"
+              value={payRef}
+              onChange={(e) => setPayRef(e.target.value)}
+              className="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs"
+            />
+            <button
+              type="submit"
+              className="bg-[#052E23] hover:bg-emerald-900 text-white rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"
+            >
+              Submit Payment Proof
+            </button>
+          </form>
+        )}
+
+        {notifications.length > 0 && (
+          <div className="space-y-2 pt-2 border-t border-slate-100">
+            <h4 className="text-xs font-bold uppercase text-slate-400 flex items-center space-x-1.5">
+              <Bell className="w-3.5 h-3.5 text-amber-500" />
+              <span>Account Notifications</span>
+            </h4>
+            {notifications.slice(0, 5).map((n) => (
+              <div
+                key={n.id}
+                className={`p-3 rounded-xl border text-xs flex justify-between items-start gap-2 ${
+                  n.isRead ? 'bg-slate-50 border-slate-200 text-slate-600' : 'bg-amber-50 border-amber-200 text-amber-950'
+                }`}
+              >
+                <div>
+                  <p className="font-bold">{n.title}</p>
+                  <p className="mt-0.5">{n.message}</p>
+                </div>
+                {!n.isRead && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void stationApi.markNotificationRead(n.id).then(() => {
+                        setNotifications((prev) =>
+                          prev.map((x) => (x.id === n.id ? { ...x, isRead: true } : x))
+                        );
+                      });
+                    }}
+                    className="text-[11px] font-bold underline cursor-pointer"
+                  >
+                    Mark Read
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Client Support & Feature Requests */}
       <div className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 space-y-6">

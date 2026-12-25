@@ -35,24 +35,30 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onLogout,
 }) => {
   const perms = new Set(currentUser.permissions);
+  const sub = currentUser.subscription;
+  const planFeatures = sub?.hasSubscription ? new Set(sub.includedFeatures) : null;
 
   const menuItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, perm: 'dashboard:view' },
-    { id: 'nozzles', label: 'Nozzles & Meters', icon: Fuel, perm: 'nozzle:view' },
-    { id: 'inventory', label: 'Fuel Inventory', icon: Droplet, perm: 'inventory:view' },
-    { id: 'shifts', label: 'Shift Management', icon: CalendarDays, perm: 'shift:view' },
-    { id: 'sales', label: 'Daily Sales', icon: Receipt, perm: 'sales:view' },
-    { id: 'pos', label: 'POS & Lubricants', icon: ShoppingBag, perm: 'sales:view' },
-    { id: 'expenses', label: 'Expense Management', icon: WalletCards, perm: 'expense:view' },
-    { id: 'credit', label: 'Customer Credit', icon: Users, perm: 'credit:view' },
-    { id: 'suppliers', label: 'Supplier & Delivery', icon: Truck, perm: 'supplier:view' },
-    { id: 'reports', label: 'Reports & CSV', icon: BarChart3, perm: 'reports:view' },
-    { id: 'employees', label: 'Employees', icon: UsersRound, perm: 'employee:view' },
-    { id: 'audit', label: 'Audit Trail', icon: ShieldAlert, perm: 'audit:view' },
-    { id: 'users', label: 'User Management', icon: UserCog, perm: 'user:view' },
-    { id: 'settings', label: 'Settings', icon: SettingsIcon, perm: 'settings:view' },
-    { id: 'profile', label: 'My Profile', icon: UserCircle, perm: '' },
-  ].filter((item) => !item.perm || perms.has(item.perm));
+    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, perm: 'dashboard:view', feature: '' },
+    { id: 'nozzles', label: 'Nozzles & Meters', icon: Fuel, perm: 'nozzle:view', feature: 'nozzles' },
+    { id: 'inventory', label: 'Fuel Inventory', icon: Droplet, perm: 'inventory:view', feature: 'inventory' },
+    { id: 'shifts', label: 'Shift Management', icon: CalendarDays, perm: 'shift:view', feature: 'shifts' },
+    { id: 'sales', label: 'Daily Sales', icon: Receipt, perm: 'sales:view', feature: 'sales' },
+    { id: 'pos', label: 'POS & Lubricants', icon: ShoppingBag, perm: 'sales:view', feature: 'pos' },
+    { id: 'expenses', label: 'Expense Management', icon: WalletCards, perm: 'expense:view', feature: 'expenses' },
+    { id: 'credit', label: 'Customer Credit', icon: Users, perm: 'credit:view', feature: 'credit' },
+    { id: 'suppliers', label: 'Supplier & Delivery', icon: Truck, perm: 'supplier:view', feature: 'suppliers' },
+    { id: 'reports', label: 'Reports & CSV', icon: BarChart3, perm: 'reports:view', feature: 'reports' },
+    { id: 'employees', label: 'Employees', icon: UsersRound, perm: 'employee:view', feature: 'employees' },
+    { id: 'audit', label: 'Audit Trail', icon: ShieldAlert, perm: 'audit:view', feature: 'audit' },
+    { id: 'users', label: 'User Management', icon: UserCog, perm: 'user:view', feature: 'users' },
+    { id: 'settings', label: 'Settings', icon: SettingsIcon, perm: 'settings:view', feature: '' },
+    { id: 'profile', label: 'My Profile', icon: UserCircle, perm: '', feature: '' },
+  ].filter(
+    (item) =>
+      (!item.perm || perms.has(item.perm)) &&
+      (!item.feature || !planFeatures || planFeatures.has(item.feature))
+  );
 
   return (
     <aside className="w-64 bg-[#052E23] text-emerald-100/80 flex flex-col h-screen sticky top-0 shadow-2xl border-r border-emerald-950">

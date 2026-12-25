@@ -44,6 +44,10 @@ export function App() {
   const perms = new Set(store.currentUser.permissions);
   const can = (perm: string) => perms.has(perm);
   const isAdmin = store.currentUser.role === 'admin';
+  const sub = store.currentUser.subscription;
+  const showExpiryWarning =
+    sub?.hasSubscription &&
+    (sub.status === 'PAST_DUE' || (sub.daysRemaining !== null && sub.daysRemaining <= 5));
 
   return (
     <div className="flex min-h-screen bg-gray-50 text-gray-900 font-sans">
@@ -62,6 +66,24 @@ export function App() {
         />
 
         <main className="flex-1 p-8 overflow-y-auto space-y-6">
+          {showExpiryWarning && sub && (
+            <div className="bg-amber-50 border border-amber-300 text-amber-950 rounded-xl px-4 py-3 text-xs font-semibold flex flex-wrap items-center justify-between gap-2 shadow-xs">
+              <span>
+                <strong>Subscription Notice ({sub.planName}):</strong>{' '}
+                {sub.status === 'PAST_DUE'
+                  ? 'Your monthly subscription is past due. Please submit renewal payment under Settings to avoid suspension.'
+                  : `Your plan expires in ${sub.daysRemaining} day(s) (${sub.currentPeriodEnd?.slice(0, 10)}).`}
+              </span>
+              <button
+                type="button"
+                onClick={() => setCurrentTab('settings')}
+                className="px-3 py-1 rounded-lg bg-amber-600 text-white text-xs font-bold cursor-pointer"
+              >
+                View Invoices & Renew
+              </button>
+            </div>
+          )}
+
           {store.isDemo && (
             <div className="bg-gradient-to-r from-amber-50 via-white to-emerald-50 border border-amber-200/80 text-[#052E23] rounded-xl px-4 py-3 text-xs font-semibold flex flex-wrap items-center justify-between gap-2 shadow-xs">
               <span>

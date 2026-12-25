@@ -19,10 +19,13 @@ import type {
   ShopProductApi,
   ShopSaleApi,
   StationInfo,
+  StationSubscriptionApi,
+  SubscriptionInvoiceApi,
   SupplierApi,
   SupplierPaymentApi,
   TankApi,
   TankDipApi,
+  TenantNotificationApi,
   UserAccountApi,
 } from './types';
 
@@ -106,6 +109,24 @@ export const stationApi = {
     apiRequest<ClientRequestApi>('/station/requests', {
       method: 'POST',
       body: JSON.stringify(payload),
+    }),
+  getSubscription: () => apiRequest<StationSubscriptionApi>('/station/subscription'),
+  listInvoices: () => apiRequest<SubscriptionInvoiceApi[]>('/station/invoices'),
+  submitInvoicePayment: (payload: {
+    invoiceId: string;
+    paymentMethod: 'BANK_TRANSFER' | 'JAZZCASH' | 'EASYPAISA' | 'CASH';
+    referenceNo: string;
+    proofNotes?: string;
+  }) =>
+    apiRequest<unknown>('/station/invoices/pay', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  listNotifications: () => apiRequest<TenantNotificationApi[]>('/station/notifications'),
+  markNotificationRead: (id: string) =>
+    apiRequest<TenantNotificationApi>(`/station/notifications/${id}/read`, {
+      method: 'PATCH',
+      body: JSON.stringify({}),
     }),
 };
 

@@ -1,4 +1,4 @@
-import { ClientRequestCategory } from '@prisma/client';
+import { ClientRequestCategory, SubPaymentMethod } from '@prisma/client';
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db/prisma.js';
@@ -10,6 +10,13 @@ import {
   listClientRequestsForStation,
 } from '../services/clientRequests.service.js';
 import { getStationConfigWithFlags } from '../services/stationConfig.service.js';
+import {
+  getStationSubscriptionSnapshot,
+  listClientInvoices,
+  listClientNotifications,
+  markClientNotificationRead,
+  submitClientSubscriptionPayment,
+} from '../services/subscription.service.js';
 
 export const stationRouter = Router();
 
@@ -205,3 +212,60 @@ stationRouter.post(
     }
   }
 );
+
+stationRouter.get('/subscription', requirePermission('dashboard:view'), async (req, res, next) => {
+  try {
+    const data = await getStationSubscriptionSnapshot(req.authUser!.stationId);
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+stationRouter.get('/invoices', requirePermission('settings:view'), async (req, res, next) => {
+  try {
+    const data = await listClientInvoices(req.authUser!.stationId);
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const submitPaymentSchema = z.object({
+  invoiceId: z.string().min(1),
+  paymentMethod: z.nativeEnum(SubPaymentMethod),
+  referenceNo: z.string().trim().min(2).max(80),
+  proofNotes: z.string().trim().max(300).optional(),
+});
+
+stationRouter.post(
+  '/invoices/pay',
+  requirePermission('settings:manage'),
+  validateRequest({ body: submitPaymentSchema }),
+  async (req, res, next) => {
+    try {
+      const data = await submitClientSubscriptionPayment(req.authUser!, req.body);
+      res.status(201).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+stationRouter.get('/notifications', requirePermission('dashboard:view'), async (req, res, next) => {
+  try {
+    const data = await listClientNotifications(req.authUser!.stationId);
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+stationRouter.patch('/notifications/:id/read', requirePermission('dashboard:view'), async (req, res, next) => {
+  try {
+    const data = await markClientNotificationRead(req.authUser!.stationId, String(req.params.id));
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});

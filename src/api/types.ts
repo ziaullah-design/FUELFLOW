@@ -1,5 +1,48 @@
 export type RoleName = 'admin' | 'manager' | 'cashier';
 
+export interface StationSubscriptionApi {
+  hasSubscription: boolean;
+  planCode: 'BASIC' | 'STANDARD' | 'PREMIUM';
+  planName: string;
+  monthlyPricePkr: number;
+  maxUsers: number;
+  includedFeatures: string[];
+  status: 'ACTIVE' | 'TRIAL' | 'PAST_DUE' | 'SUSPENDED';
+  isInstallationActive: boolean;
+  currentPeriodEnd: string | null;
+  daysRemaining: number | null;
+  unreadNotifications: number;
+}
+
+export interface SubscriptionInvoiceApi {
+  id: string;
+  invoiceNo: string;
+  billingMonth: string;
+  amountPkr: string | number;
+  dueDate: string;
+  status: 'UNPAID' | 'PENDING_VERIFICATION' | 'PAID' | 'VOID';
+  notes: string | null;
+  paidAt: string | null;
+  plan: { code: 'BASIC' | 'STANDARD' | 'PREMIUM'; name: string };
+  payments: Array<{
+    id: string;
+    paymentMethod: 'BANK_TRANSFER' | 'JAZZCASH' | 'EASYPAISA' | 'CASH';
+    referenceNo: string;
+    status: 'PENDING' | 'VERIFIED' | 'REJECTED';
+    rejectionReason: string | null;
+    createdAt: string;
+  }>;
+}
+
+export interface TenantNotificationApi {
+  id: string;
+  title: string;
+  message: string;
+  type: 'EXPIRY_WARNING' | 'PAYMENT_VERIFIED' | 'SUSPENDED' | 'SYSTEM';
+  isRead: boolean;
+  createdAt: string;
+}
+
 export interface AuthUser {
   id: string;
   username: string;
@@ -8,6 +51,7 @@ export interface AuthUser {
   stationId: string;
   stationCode: string;
   permissions: string[];
+  subscription?: StationSubscriptionApi;
 }
 
 export interface StationInfo {

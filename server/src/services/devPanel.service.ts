@@ -495,10 +495,30 @@ export async function onboardClientStation(
         installationCode: `INST-${normalizedCode}`,
         name: station.name,
         currentVersion: currentRelease?.version ?? '1.0.0',
-        subscriptionStatus: SubscriptionStatus.ACTIVE,
+        subscriptionStatus: SubscriptionStatus.TRIAL,
         isActive: true,
       },
     });
+
+    const defaultPlan =
+      (await tx.subscriptionPlan.findUnique({ where: { code: 'STANDARD' } })) ??
+      (await tx.subscriptionPlan.findFirst({ where: { isActive: true } }));
+
+    if (defaultPlan) {
+      const trialEnd = new Date();
+      trialEnd.setDate(trialEnd.getDate() + 30);
+      await tx.tenantSubscription.create({
+        data: {
+          installationId: installation.id,
+          planId: defaultPlan.id,
+          status: SubscriptionStatus.TRIAL,
+          startDate: new Date(),
+          currentPeriodEnd: trialEnd,
+          graceDays: 5,
+          autoSuspend: true,
+        },
+      });
+    }
 
     await tx.developerAuditLog.create({
       data: {

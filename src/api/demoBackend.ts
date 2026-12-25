@@ -17,10 +17,13 @@ import type {
   ShopProductApi,
   ShopSaleApi,
   StationInfo,
+  StationSubscriptionApi,
+  SubscriptionInvoiceApi,
   SupplierApi,
   SupplierPaymentApi,
   TankApi,
   TankDipApi,
+  TenantNotificationApi,
   UserAccountApi,
 } from './types';
 
@@ -66,6 +69,32 @@ function createInitialDemoState() {
     stationId: 'demo-station-01',
     stationCode: 'STATION-01',
     permissions: ALL_PERMISSIONS,
+    subscription: {
+      hasSubscription: true,
+      planCode: 'PREMIUM',
+      planName: 'Premium Enterprise Plan',
+      monthlyPricePkr: 15000,
+      maxUsers: 100,
+      includedFeatures: [
+        'nozzles',
+        'inventory',
+        'shifts',
+        'sales',
+        'expenses',
+        'credit',
+        'suppliers',
+        'reports',
+        'pos',
+        'employees',
+        'audit',
+        'users',
+      ],
+      status: 'ACTIVE',
+      isInstallationActive: true,
+      currentPeriodEnd: new Date(Date.now() + 25 * 24 * 60 * 60 * 1000).toISOString(),
+      daysRemaining: 25,
+      unreadNotifications: 1,
+    },
   };
 
   const station: StationInfo = {
@@ -460,6 +489,32 @@ function createInitialDemoState() {
     },
   ];
 
+  const demoInvoices: SubscriptionInvoiceApi[] = [
+    {
+      id: 'dinv-1',
+      invoiceNo: 'INV-202612-001',
+      billingMonth: today.slice(0, 7),
+      amountPkr: 15000,
+      dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      status: 'PAID',
+      notes: 'Premium Enterprise Plan — Monthly',
+      paidAt: new Date().toISOString(),
+      plan: { code: 'PREMIUM', name: 'Premium Enterprise Plan' },
+      payments: [],
+    },
+  ];
+
+  const demoNotifications: TenantNotificationApi[] = [
+    {
+      id: 'dnot-1',
+      title: 'Premium Enterprise Plan Active',
+      message: 'Your FUELFLOW SaaS subscription is active for 25 more days.',
+      type: 'PAYMENT_VERIFIED',
+      isRead: false,
+      createdAt: new Date().toISOString(),
+    },
+  ];
+
   return {
     user,
     station,
@@ -482,6 +537,8 @@ function createInitialDemoState() {
     tankDips,
     shopProducts,
     shopSales,
+    demoInvoices,
+    demoNotifications,
   };
 }
 
@@ -621,6 +678,26 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
     };
     state.clientRequests.unshift(created);
     return created as T;
+  }
+  if (path === '/station/subscription' && method === 'GET') {
+    return state.user.subscription as StationSubscriptionApi as T;
+  }
+  if (path === '/station/invoices' && method === 'GET') {
+    return state.demoInvoices as T;
+  }
+  if (path === '/station/invoices/pay' && method === 'POST') {
+    const inv = state.demoInvoices.find((i) => i.id === body.invoiceId);
+    if (inv) inv.status = 'PENDING_VERIFICATION';
+    return { id: `pay-${Date.now()}`, status: 'PENDING' } as T;
+  }
+  if (path === '/station/notifications' && method === 'GET') {
+    return state.demoNotifications as T;
+  }
+  if (path.startsWith('/station/notifications/') && path.endsWith('/read') && method === 'PATCH') {
+    const nid = path.split('/')[3];
+    const n = state.demoNotifications.find((x) => x.id === nid);
+    if (n) n.isRead = true;
+    return n as T;
   }
 
   if (path === '/nozzles' && method === 'GET') {

@@ -445,4 +445,89 @@ export const devApi = {
         developer: { username: string; fullName: string };
       }>
     >('/audit-logs'),
+  plans: () =>
+    devRequest<
+      Array<{
+        id: string;
+        code: 'BASIC' | 'STANDARD' | 'PREMIUM';
+        name: string;
+        description: string;
+        monthlyPricePkr: string | number;
+        maxUsers: number;
+        includedFeatures: string[];
+      }>
+    >('/plans'),
+  subscriptions: () =>
+    devRequest<
+      Array<{
+        id: string;
+        installationId: string;
+        status: 'ACTIVE' | 'TRIAL' | 'PAST_DUE' | 'SUSPENDED';
+        currentPeriodEnd: string;
+        graceDays: number;
+        autoSuspend: boolean;
+        plan: { id: string; code: 'BASIC' | 'STANDARD' | 'PREMIUM'; name: string; monthlyPricePkr: string | number };
+        installation: {
+          id: string;
+          name: string;
+          installationCode: string;
+          isActive: boolean;
+          client: { name: string; contactName: string; contactPhone: string };
+        };
+      }>
+    >('/subscriptions'),
+  assignPlan: (
+    installationId: string,
+    payload: {
+      planCode: 'BASIC' | 'STANDARD' | 'PREMIUM';
+      status?: 'ACTIVE' | 'TRIAL' | 'PAST_DUE' | 'SUSPENDED';
+      periodDays?: number;
+      graceDays?: number;
+      autoSuspend?: boolean;
+    }
+  ) =>
+    devRequest(`/installations/${installationId}/plan`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  invoices: () =>
+    devRequest<
+      Array<{
+        id: string;
+        invoiceNo: string;
+        billingMonth: string;
+        amountPkr: string | number;
+        dueDate: string;
+        status: 'UNPAID' | 'PENDING_VERIFICATION' | 'PAID' | 'VOID';
+        plan: { code: string; name: string };
+        installation: { id: string; name: string; installationCode: string; client: { name: string } };
+        payments: Array<{
+          id: string;
+          paymentMethod: string;
+          referenceNo: string;
+          status: 'PENDING' | 'VERIFIED' | 'REJECTED';
+          createdAt: string;
+        }>;
+      }>
+    >('/invoices'),
+  createInvoice: (payload: { installationId: string; billingMonth: string; dueDays?: number; notes?: string }) =>
+    devRequest('/invoices', { method: 'POST', body: JSON.stringify(payload) }),
+  verifyPayment: (paymentId: string, decision: 'VERIFIED' | 'REJECTED', rejectionReason?: string) =>
+    devRequest(`/payments/${paymentId}/verify`, {
+      method: 'POST',
+      body: JSON.stringify({ decision, rejectionReason }),
+    }),
+  runExpirySweep: () =>
+    devRequest<{ checked: number; markedPastDue: number; suspendedCount: number }>(
+      '/subscriptions/sweep',
+      { method: 'POST', body: JSON.stringify({}) }
+    ),
+  revenueReport: () =>
+    devRequest<{
+      mrrPkr: number;
+      totalCollectedPkr: number;
+      unpaidPkr: number;
+      pendingVerifications: number;
+      counts: { active: number; trial: number; pastDue: number; suspended: number };
+    }>('/revenue-report'),
 };

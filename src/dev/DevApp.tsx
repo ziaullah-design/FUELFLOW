@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   Building2,
   CheckCircle2,
+  CreditCard,
   Download,
   HardDrive,
   History,
@@ -27,7 +28,7 @@ import {
 } from './devApi';
 import { DevLoginView } from './DevLoginView';
 
-type DevTab = 'overview' | 'backups' | 'updates' | 'features' | 'requests' | 'clients';
+type DevTab = 'overview' | 'subscriptions' | 'backups' | 'updates' | 'features' | 'requests' | 'clients';
 
 const IMPLEMENTED_MODULES = [
   { key: 'employees', label: 'Employees & Payroll', desc: 'Staff profiles, salaries, and advances' },
@@ -67,6 +68,17 @@ export const DevApp: React.FC = () => {
   const [requests, setRequests] = useState<Awaited<ReturnType<typeof devApi.requests>>>([]);
   const [errors, setErrors] = useState<Awaited<ReturnType<typeof devApi.errors>>>([]);
   const [auditLogs, setAuditLogs] = useState<Awaited<ReturnType<typeof devApi.auditLogs>>>([]);
+  const [plans, setPlans] = useState<Awaited<ReturnType<typeof devApi.plans>>>([]);
+  const [subscriptions, setSubscriptions] = useState<Awaited<ReturnType<typeof devApi.subscriptions>>>([]);
+  const [invoices, setInvoices] = useState<Awaited<ReturnType<typeof devApi.invoices>>>([]);
+  const [revenue, setRevenue] = useState<Awaited<ReturnType<typeof devApi.revenueReport>> | null>(null);
+
+  // Subscription assignment & invoice forms
+  const [subInstId, setSubInstId] = useState('');
+  const [subPlanCode, setSubPlanCode] = useState<'BASIC' | 'STANDARD' | 'PREMIUM'>('STANDARD');
+  const [subStatus, setSubStatus] = useState<'ACTIVE' | 'TRIAL' | 'PAST_DUE' | 'SUSPENDED'>('ACTIVE');
+  const [invInstId, setInvInstId] = useState('');
+  const [invMonth, setInvMonth] = useState(new Date().toISOString().slice(0, 7));
 
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
@@ -117,7 +129,7 @@ export const DevApp: React.FC = () => {
   const [reqVersion, setReqVersion] = useState<Record<string, string>>({});
 
   const loadAll = useCallback(async () => {
-    const [d, c, i, s, b, u, r, e, a] = await Promise.all([
+    const [d, c, i, s, b, u, r, e, a, pl, subs, invs, rev] = await Promise.all([
       devApi.dashboard(),
       devApi.clients(),
       devApi.installations(),
@@ -127,6 +139,10 @@ export const DevApp: React.FC = () => {
       devApi.requests(),
       devApi.errors(),
       devApi.auditLogs(),
+      devApi.plans(),
+      devApi.subscriptions(),
+      devApi.invoices(),
+      devApi.revenueReport(),
     ]);
     setDashboard(d);
     setClients(c);
@@ -137,13 +153,19 @@ export const DevApp: React.FC = () => {
     setRequests(r);
     setErrors(e);
     setAuditLogs(a);
+    setPlans(pl);
+    setSubscriptions(subs);
+    setInvoices(invs);
+    setRevenue(rev);
     if (!instClientId && c[0]) setInstClientId(c[0].id);
     if (!onboardClientId && c[0]) setOnboardClientId(c[0].id);
+    if (!subInstId && i[0]) setSubInstId(i[0].id);
+    if (!invInstId && i[0]) setInvInstId(i[0].id);
     if (!selectedInstId && i[0]) {
       setSelectedInstId(i[0].id);
       setStationNameInput(i[0].station?.name || i[0].name);
     }
-  }, [instClientId, selectedInstId]);
+  }, [instClientId, invInstId, onboardClientId, selectedInstId, subInstId]);
 
   useEffect(() => {
     setDevSessionExpiredHandler(() => {
@@ -224,6 +246,12 @@ export const DevApp: React.FC = () => {
 
   const navItems: Array<{ id: DevTab; label: string; icon: React.ReactNode; badge?: number }> = [
     { id: 'overview', label: 'Dashboard', icon: <Activity className="w-4 h-4" /> },
+    {
+      id: 'subscriptions',
+      label: 'Subscriptions & Billing',
+      icon: <CreditCard className="w-4 h-4" />,
+      badge: revenue?.pendingVerifications || undefined,
+    },
     { id: 'backups', label: 'Backup & Restore', icon: <HardDrive className="w-4 h-4" /> },
     { id: 'updates', label: 'Software Updates', icon: <UploadCloud className="w-4 h-4" /> },
     { id: 'features', label: 'Feature Manager', icon: <Sliders className="w-4 h-4" /> },
@@ -1202,6 +1230,286 @@ export const DevApp: React.FC = () => {
                   ))}
                 </div>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* SAAS SUBSCRIPTIONS, BILLING & REVENUE */}
+        {tab === 'subscriptions' && (
+          <div className="space-y-6">
+            <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-black text-[#052E23]">
+                  SaaS Subscriptions, Billing & Revenue Control
+                </h2>
+                <p className="text-sm text-slate-500 mt-0.5">
+                  Manage Basic, Standard & Premium packages, verify client payments, and automate expiry suspension.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  void runAction(async () => {
+                    const res = await devApi.runExpirySweep();
+                    return `Expiry check complete: ${res.checked} checked, ${res.markedPastDue} past due, ${res.suspendedCount} suspended.`;
+                  }, 'Expiry check complete.')
+                }
+                className="bg-gradient-to-r from-[#052E23] to-[#047857] text-white px-5 py-3 rounded-xl text-sm font-bold flex items-center space-x-2 shadow-md cursor-pointer"
+              >
+                <RefreshCw className="w-4 h-4 text-amber-300" />
+                <span>Run Expiry & Auto-Suspend Check</span>
+              </button>
+            </div>
+
+            {revenue && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div className="bg-gradient-to-br from-[#052E23] to-[#047857] text-white rounded-2xl p-5 shadow-md">
+                  <p className="text-xs font-bold uppercase text-emerald-200">Monthly Recurring Revenue (MRR)</p>
+                  <p className="text-2xl font-black mt-1">PKR {revenue.mrrPkr.toLocaleString()}</p>
+                  <p className="text-xs text-emerald-100 mt-1">
+                    {revenue.counts.active} Active • {revenue.counts.trial} Trial
+                  </p>
+                </div>
+                <div className="bg-white rounded-2xl p-5 border border-emerald-900/10 shadow-xs">
+                  <p className="text-xs font-bold uppercase text-slate-400">Total Collected Revenue</p>
+                  <p className="text-2xl font-black text-emerald-700 mt-1">PKR {revenue.totalCollectedPkr.toLocaleString()}</p>
+                  <p className="text-xs text-slate-500 mt-1">Paid subscription invoices</p>
+                </div>
+                <div className="bg-white rounded-2xl p-5 border border-emerald-900/10 shadow-xs">
+                  <p className="text-xs font-bold uppercase text-slate-400">Unpaid / Pending Invoices</p>
+                  <p className="text-2xl font-black text-amber-600 mt-1">PKR {revenue.unpaidPkr.toLocaleString()}</p>
+                  <p className="text-xs text-slate-500 mt-1">
+                    {revenue.counts.pastDue} Past Due • {revenue.counts.suspended} Suspended
+                  </p>
+                </div>
+                <div className="bg-white rounded-2xl p-5 border border-emerald-900/10 shadow-xs">
+                  <p className="text-xs font-bold uppercase text-slate-400">Pending Payment Approvals</p>
+                  <p className="text-2xl font-black text-[#052E23] mt-1">{revenue.pendingVerifications}</p>
+                  <p className="text-xs text-slate-500 mt-1">Awaiting Super Admin review</p>
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs space-y-4">
+                <h3 className="text-base font-extrabold text-[#052E23]">Assign Subscription Package</h3>
+                <select
+                  value={subInstId}
+                  onChange={(e) => setSubInstId(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm"
+                >
+                  {installations.map((i) => (
+                    <option key={i.id} value={i.id}>
+                      {i.name} ({i.installationCode})
+                    </option>
+                  ))}
+                </select>
+                <div className="grid grid-cols-2 gap-3">
+                  <select
+                    value={subPlanCode}
+                    onChange={(e) => setSubPlanCode(e.target.value as 'BASIC' | 'STANDARD' | 'PREMIUM')}
+                    className="bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-bold"
+                  >
+                    {plans.map((p) => (
+                      <option key={p.id} value={p.code}>
+                        {p.name} (PKR {Number(p.monthlyPricePkr).toLocaleString()})
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={subStatus}
+                    onChange={(e) =>
+                      setSubStatus(e.target.value as 'ACTIVE' | 'TRIAL' | 'PAST_DUE' | 'SUSPENDED')
+                    }
+                    className="bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-bold"
+                  >
+                    <option value="ACTIVE">ACTIVE</option>
+                    <option value="TRIAL">TRIAL</option>
+                    <option value="PAST_DUE">PAST DUE</option>
+                    <option value="SUSPENDED">SUSPENDED (Lockout)</option>
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy || !subInstId}
+                  onClick={() =>
+                    void runAction(async () => {
+                      await devApi.assignPlan(subInstId, {
+                        planCode: subPlanCode,
+                        status: subStatus,
+                        periodDays: 30,
+                      });
+                      return `Assigned ${subPlanCode} (${subStatus}) for 30 days.`;
+                    }, 'Plan updated.')
+                  }
+                  className="w-full bg-[#052E23] hover:bg-emerald-900 text-white py-2.5 rounded-xl text-sm font-bold cursor-pointer"
+                >
+                  Save Package & Status
+                </button>
+              </div>
+
+              <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs space-y-4">
+                <h3 className="text-base font-extrabold text-[#052E23]">Generate Monthly Invoice</h3>
+                <select
+                  value={invInstId}
+                  onChange={(e) => setInvInstId(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm"
+                >
+                  {installations.map((i) => (
+                    <option key={i.id} value={i.id}>
+                      {i.name} ({i.installationCode})
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="month"
+                  value={invMonth}
+                  onChange={(e) => setInvMonth(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-bold"
+                />
+                <button
+                  type="button"
+                  disabled={busy || !invInstId || !invMonth}
+                  onClick={() =>
+                    void runAction(async () => {
+                      await devApi.createInvoice({
+                        installationId: invInstId,
+                        billingMonth: invMonth,
+                        dueDays: 7,
+                      });
+                      return `Monthly invoice generated for ${invMonth}.`;
+                    }, 'Invoice generated.')
+                  }
+                  className="w-full bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 rounded-xl text-sm font-bold cursor-pointer"
+                >
+                  Create Monthly Invoice
+                </button>
+              </div>
+            </div>
+
+            {/* Active Tenant Subscriptions Table */}
+            <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs space-y-3">
+              <h3 className="text-base font-extrabold text-[#052E23]">Tenant Subscriptions</h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+                    <tr>
+                      <th className="py-2.5 px-3">Station & Client</th>
+                      <th className="py-2.5 px-3">Plan</th>
+                      <th className="py-2.5 px-3">Status</th>
+                      <th className="py-2.5 px-3">Expires</th>
+                      <th className="py-2.5 px-3 text-right">Quick Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {subscriptions.map((s) => (
+                      <tr key={s.id}>
+                        <td className="py-3 px-3">
+                          <p className="font-bold text-[#052E23]">{s.installation.name}</p>
+                          <p className="text-slate-500">{s.installation.client.name} • {s.installation.client.contactPhone}</p>
+                        </td>
+                        <td className="py-3 px-3 font-bold">
+                          {s.plan.name} (PKR {Number(s.plan.monthlyPricePkr).toLocaleString()})
+                        </td>
+                        <td className="py-3 px-3">
+                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                            s.status === 'ACTIVE'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : s.status === 'SUSPENDED'
+                                ? 'bg-rose-100 text-rose-800'
+                                : 'bg-amber-100 text-amber-800'
+                          }`}>
+                            {s.status}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3">{s.currentPeriodEnd.slice(0, 10)}</td>
+                        <td className="py-3 px-3 text-right">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() =>
+                              void runAction(async () => {
+                                const next = s.status === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED';
+                                await devApi.assignPlan(s.installationId, {
+                                  planCode: s.plan.code,
+                                  status: next,
+                                  periodDays: 30,
+                                });
+                                return `Station ${next === 'ACTIVE' ? 'activated' : 'suspended'}.`;
+                              }, 'Status updated.')
+                            }
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                              s.status === 'SUSPENDED'
+                                ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                                : 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100'
+                            }`}
+                          >
+                            {s.status === 'SUSPENDED' ? 'Reactivate' : 'Suspend'}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Invoices & Payment Verification */}
+            <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs space-y-3">
+              <h3 className="text-base font-extrabold text-[#052E23]">Invoices & Payment Verification</h3>
+              {invoices.length === 0 ? (
+                <p className="text-xs text-slate-500">No subscription invoices generated yet.</p>
+              ) : (
+                <div className="space-y-3">
+                  {invoices.map((inv) => {
+                    const pendingPay = inv.payments.find((p) => p.status === 'PENDING');
+                    return (
+                      <div key={inv.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                        <div>
+                          <p className="font-bold text-sm text-[#052E23]">
+                            {inv.invoiceNo} • {inv.installation.name} ({inv.billingMonth})
+                          </p>
+                          <p className="text-xs text-slate-600">
+                            PKR {Number(inv.amountPkr).toLocaleString()} • Status: <strong>{inv.status.replace('_', ' ')}</strong>
+                            {pendingPay ? ` • Ref: ${pendingPay.referenceNo} (${pendingPay.paymentMethod})` : ''}
+                          </p>
+                        </div>
+                        {pendingPay && (
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() =>
+                                void runAction(async () => {
+                                  await devApi.verifyPayment(pendingPay.id, 'VERIFIED');
+                                  return `Payment verified! ${inv.installation.name} renewed for 30 days.`;
+                                }, 'Payment verified.')
+                              }
+                              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                            >
+                              Verify & Renew 30 Days
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() =>
+                                void runAction(async () => {
+                                  await devApi.verifyPayment(pendingPay.id, 'REJECTED', 'Reference not found');
+                                  return 'Payment rejected.';
+                                }, 'Payment rejected.')
+                              }
+                              className="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
         )}
