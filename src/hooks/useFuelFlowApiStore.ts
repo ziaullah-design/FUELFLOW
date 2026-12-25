@@ -163,10 +163,10 @@ export function useFuelFlowApiStore() {
     await loadStationData(res.user);
   };
 
-  const enterDemoMode = async () => {
+  const enterDemoMode = async (empty = false) => {
     setSessionNotice(null);
     enableDemoMode();
-    const res = await authApi.login('demo.admin', 'demo');
+    const res = await authApi.login(empty ? 'demo.empty' : 'demo.admin', 'demo');
     setAccessToken(res.accessToken);
     setCurrentUser(res.user);
     await loadStationData(res.user);

@@ -5,7 +5,7 @@ import { BrandLogo } from './BrandLogo';
 
 interface LoginViewProps {
   onLogin: (username: string, password: string) => Promise<void>;
-  onEnterDemo?: () => Promise<void>;
+  onEnterDemo?: (empty?: boolean) => Promise<void>;
   sessionNotice?: string | null;
 }
 
@@ -60,23 +60,41 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onEnterDemo, sess
                   <strong>Interactive Client Demo Ready:</strong> GitHub Pages hosts the frontend only (no PostgreSQL server). Launch the interactive demo below to explore all FUELFLOW screens with sample PKR station data.
                 </span>
               </div>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => {
-                  setError(null);
-                  setSubmitting(true);
-                  void onEnterDemo()
-                    .catch((err) =>
-                      setError(err instanceof Error ? err.message : 'Unable to start demo mode.')
-                    )
-                    .finally(() => setSubmitting(false));
-                }}
-                className="w-full ff-btn-primary text-xs"
-              >
-                <span>Open Interactive Client Demo</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => {
+                    setError(null);
+                    setSubmitting(true);
+                    void onEnterDemo(false)
+                      .catch((err) =>
+                        setError(err instanceof Error ? err.message : 'Unable to start demo mode.')
+                      )
+                      .finally(() => setSubmitting(false));
+                  }}
+                  className="w-full ff-btn-primary text-xs"
+                >
+                  <span>Open Sample Demo (Pre-filled)</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => {
+                    setError(null);
+                    setSubmitting(true);
+                    void onEnterDemo(true)
+                      .catch((err) =>
+                        setError(err instanceof Error ? err.message : 'Unable to start empty demo.')
+                      )
+                      .finally(() => setSubmitting(false));
+                  }}
+                  className="w-full ff-btn-secondary text-xs"
+                >
+                  <span>Open Empty Demo (Start Fresh)</span>
+                </button>
+              </div>
             </div>
           )}
 

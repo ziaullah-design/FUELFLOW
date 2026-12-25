@@ -95,17 +95,33 @@ export function App() {
           )}
 
           {store.isDemo && (
-            <div className="bg-blue-50 border border-blue-200 text-[#142B45] rounded-lg px-4 py-3 text-xs font-medium flex flex-wrap items-center justify-between gap-2">
+            <div className="bg-blue-50 border border-blue-200 text-[#0B1F3A] rounded-xl px-4 py-3 text-xs font-medium flex flex-wrap items-center justify-between gap-2">
               <span>
-                <strong className="font-semibold text-[#2878D0]">Interactive Client Demo Mode:</strong> Exploring FUELFLOW with sample PKR station data in browser memory (changes are not saved to PostgreSQL).
+                <strong className="font-semibold text-[#1677F2]">Interactive Client Demo Mode:</strong> Exploring FUELFLOW in browser memory (changes are not saved to PostgreSQL).
               </span>
-              <button
-                type="button"
-                onClick={() => void store.logout()}
-                className="text-xs font-semibold text-[#2878D0] hover:text-[#142B45] underline cursor-pointer"
-              >
-                Exit Demo
-              </button>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => void store.enterDemoMode(true)}
+                  className="px-2.5 py-1 rounded-lg bg-white border border-blue-200 text-xs font-semibold text-[#0B1F3A] hover:border-[#1677F2] cursor-pointer transition"
+                >
+                  Reset to Empty
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void store.enterDemoMode(false)}
+                  className="px-2.5 py-1 rounded-lg bg-[#1677F2] text-xs font-semibold text-white hover:bg-[#0F62D1] cursor-pointer transition"
+                >
+                  Load Sample Data
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void store.logout()}
+                  className="text-xs font-semibold text-[#1677F2] hover:text-[#0B1F3A] underline cursor-pointer"
+                >
+                  Exit Demo
+                </button>
+              </div>
             </div>
           )}
 

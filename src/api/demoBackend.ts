@@ -542,10 +542,34 @@ function createInitialDemoState() {
   };
 }
 
+function createEmptyDemoState() {
+  const base = createInitialDemoState();
+  return {
+    ...base,
+    tanks: [] as TankApi[],
+    nozzles: [] as NozzleApi[],
+    shifts: [] as ShiftApi[],
+    sales: [] as SaleRecordApi[],
+    expenses: [] as ExpenseApi[],
+    customers: [] as CustomerApi[],
+    creditTxs: [] as CreditTxApi[],
+    suppliers: [] as SupplierApi[],
+    deliveries: [] as DeliveryApi[],
+    supplierPayments: [] as SupplierPaymentApi[],
+    employees: [] as EmployeeApi[],
+    employeePayments: [] as EmployeePaymentApi[],
+    auditLogs: [] as AuditLogApi[],
+    clientRequests: [] as ClientRequestApi[],
+    tankDips: [] as TankDipApi[],
+    shopProducts: [] as ShopProductApi[],
+    shopSales: [] as ShopSaleApi[],
+  };
+}
+
 let state = createInitialDemoState();
 
-export function resetDemoState(): AuthUser {
-  state = createInitialDemoState();
+export function resetDemoState(empty = false): AuthUser {
+  state = empty ? createEmptyDemoState() : createInitialDemoState();
   return state.user;
 }
 
@@ -612,7 +636,7 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
   const body = options.body ? (JSON.parse(String(options.body)) as Record<string, unknown>) : {};
 
   if (path === '/auth/login' && method === 'POST') {
-    const user = resetDemoState();
+    const user = resetDemoState(body.username === 'demo.empty');
     return { accessToken: 'demo-access-token', user } as T;
   }
   if (path === '/auth/me') {
