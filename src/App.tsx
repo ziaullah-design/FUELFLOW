@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useFuelFlowApiStore } from './hooks/useFuelFlowApiStore';
+import { SplashScreen } from './components/SplashScreen';
 import { LoginView } from './components/LoginView';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
@@ -23,7 +24,13 @@ export function App() {
   const [currentTab, setCurrentTab] = useState('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [showSplash, setShowSplash] = useState(true);
+  const handleSplashFinish = useCallback(() => setShowSplash(false), []);
   const store = useFuelFlowApiStore();
+
+  if (showSplash) {
+    return <SplashScreen onFinish={handleSplashFinish} />;
+  }
 
   if (store.authChecking) {
     return (
