@@ -34,8 +34,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
       <div className="pointer-events-none absolute w-80 h-80 rounded-full bg-[#1677F2]/20 blur-3xl animate-pulse" />
 
       <div className="relative flex flex-col items-center text-center px-6 animate-splashIn">
-        <div className="bg-white px-7 py-5 rounded-2xl shadow-2xl border border-white/20 mb-6">
-          <BrandLogo className="w-40 h-24 sm:w-48 sm:h-28" />
+        <div className="bg-[#0B1F3A]/80 px-7 py-5 rounded-2xl shadow-2xl border border-white/15 mb-6">
+          <BrandLogo className="w-44 h-28 sm:w-52 sm:h-32" />
         </div>
 
         <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-200/90 mb-4">

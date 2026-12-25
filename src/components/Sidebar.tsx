@@ -81,7 +81,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           }`}
         >
           <div className={`flex items-center ${isCompact ? 'justify-center' : 'space-x-3'}`}>
-            <div className="bg-white p-1.5 rounded-xl border border-white/20 shadow-xs flex items-center justify-center flex-shrink-0">
+            <div className="bg-[#0B1F3A] p-1.5 rounded-xl border border-[#1E3F6B] shadow-xs flex items-center justify-center flex-shrink-0">
               <BrandLogo className={isCompact ? 'w-8 h-8' : 'w-9 h-9'} />
             </div>
             {!isCompact && (
