@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { BrandLogo } from '../components/BrandLogo';
 import {
   Activity,
   AlertTriangle,
@@ -270,8 +271,8 @@ export const DevApp: React.FC = () => {
       <aside className="w-full lg:w-72 bg-gradient-to-b from-[#031D16] via-[#052E23] to-[#04241B] text-white flex flex-col justify-between p-5 border-r border-emerald-900/40 shadow-xl">
         <div>
           <div className="flex items-center space-x-3 pb-5 border-b border-white/10">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-amber-400 flex items-center justify-center text-[#052E23] font-black shadow-md">
-              FF
+            <div className="bg-white p-1.5 rounded-xl shadow-md flex items-center justify-center">
+              <BrandLogo className="w-10 h-10" />
             </div>
             <div>
               <h1 className="font-black text-base tracking-wide text-white">FUELFLOW OWNER</h1>

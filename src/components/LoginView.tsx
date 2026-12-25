@@ -46,8 +46,8 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onEnterDemo, sess
 
         <div className="p-8 space-y-6">
           <div className="flex items-center space-x-3.5">
-            <div className="bg-emerald-50 p-2 rounded-2xl border border-emerald-100 shadow-sm">
-              <BrandLogo className="w-10 h-10" />
+            <div className="bg-white p-1.5 rounded-2xl border border-emerald-100 shadow-sm">
+              <BrandLogo className="w-14 h-12" />
             </div>
             <div>
               <h1 className="text-2xl font-black tracking-wider text-[#052E23]">FUELFLOW</h1>

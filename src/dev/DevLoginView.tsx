@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Terminal, Lock, AlertCircle } from 'lucide-react';
+import { Lock, AlertCircle } from 'lucide-react';
+import { BrandLogo } from '../components/BrandLogo';
 
 interface DevLoginViewProps {
   onLogin: (username: string, password: string) => Promise<void>;
@@ -33,8 +34,8 @@ export const DevLoginView: React.FC<DevLoginViewProps> = ({ onLogin, sessionNoti
     <div className="min-h-screen bg-[#0B132B] flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-8 space-y-6">
         <div className="flex items-center space-x-3">
-          <div className="bg-blue-600 text-white p-3 rounded-xl">
-            <Terminal className="w-6 h-6" />
+          <div className="bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm">
+            <BrandLogo className="w-14 h-12" />
           </div>
           <div>
             <h1 className="text-xl font-black tracking-wide text-gray-900">FUELFLOW DEV PANEL</h1>

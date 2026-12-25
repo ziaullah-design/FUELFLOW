@@ -66,8 +66,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className="h-1 bg-gradient-to-r from-emerald-500 via-amber-400 to-emerald-500" />
 
       <div className="p-5 border-b border-emerald-900/70 flex items-center space-x-3">
-        <div className="bg-white/10 backdrop-blur-sm p-2 rounded-xl border border-amber-400/25 shadow-inner flex items-center justify-center">
-          <BrandLogo className="w-8 h-8" />
+        <div className="bg-white p-1.5 rounded-xl border border-amber-400/25 shadow-sm flex items-center justify-center">
+          <BrandLogo className="w-10 h-10" />
         </div>
         <div>
           <h1 className="text-xl font-black tracking-wider text-white">FUELFLOW</h1>
