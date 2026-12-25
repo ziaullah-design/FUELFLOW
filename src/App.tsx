@@ -21,11 +21,13 @@ import { PosView } from './components/PosView';
 
 export function App() {
   const [currentTab, setCurrentTab] = useState('dashboard');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const store = useFuelFlowApiStore();
 
   if (store.authChecking) {
     return (
-      <div className="min-h-screen bg-[#0B132B] flex items-center justify-center text-white text-sm font-semibold">
+      <div className="min-h-screen bg-[#071D3B] flex items-center justify-center text-white text-sm font-semibold">
         Restoring authenticated FUELFLOW session...
       </div>
     );
@@ -50,12 +52,18 @@ export function App() {
     (sub.status === 'PAST_DUE' || (sub.daysRemaining !== null && sub.daysRemaining <= 5));
 
   return (
-    <div className="flex min-h-screen bg-gray-50 text-gray-900 font-sans">
+    <div className="flex min-h-screen bg-[#F4F7FC] text-[#334155] font-sans">
       <Sidebar
         currentTab={currentTab}
-        setCurrentTab={setCurrentTab}
+        setCurrentTab={(tab) => {
+          setCurrentTab(tab);
+          setMobileMenuOpen(false);
+        }}
         currentUser={store.currentUser}
         onLogout={store.logout}
+        collapsed={sidebarCollapsed}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
       />
 
       <div className="flex-1 flex flex-col min-w-0">
@@ -63,11 +71,13 @@ export function App() {
           currentUser={store.currentUser}
           station={store.station}
           tanks={store.tanks}
+          onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          onToggleDesktopSidebar={() => setSidebarCollapsed((v) => !v)}
         />
 
-        <main className="flex-1 p-8 overflow-y-auto space-y-6">
+        <main className="flex-1 p-4 sm:p-6 lg:p-7 overflow-y-auto space-y-6">
           {showExpiryWarning && sub && (
-            <div className="bg-amber-50 border border-amber-300 text-amber-950 rounded-xl px-4 py-3 text-xs font-semibold flex flex-wrap items-center justify-between gap-2 shadow-xs">
+            <div className="bg-amber-50 border border-amber-300 text-amber-950 rounded-lg px-4 py-3 text-xs font-semibold flex flex-wrap items-center justify-between gap-2">
               <span>
                 <strong>Subscription Notice ({sub.planName}):</strong>{' '}
                 {sub.status === 'PAST_DUE'
@@ -77,7 +87,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setCurrentTab('settings')}
-                className="px-3 py-1 rounded-lg bg-amber-600 text-white text-xs font-bold cursor-pointer"
+                className="px-3 py-1.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer transition"
               >
                 View Invoices & Renew
               </button>
@@ -85,14 +95,14 @@ export function App() {
           )}
 
           {store.isDemo && (
-            <div className="bg-gradient-to-r from-amber-50 via-white to-emerald-50 border border-amber-200/80 text-[#052E23] rounded-xl px-4 py-3 text-xs font-semibold flex flex-wrap items-center justify-between gap-2 shadow-xs">
+            <div className="bg-blue-50 border border-blue-200 text-[#142B45] rounded-lg px-4 py-3 text-xs font-medium flex flex-wrap items-center justify-between gap-2">
               <span>
-                <strong className="text-amber-700">Interactive Client Demo Mode:</strong> Exploring FUELFLOW with sample PKR station data in browser memory (changes are not saved to PostgreSQL).
+                <strong className="font-semibold text-[#2878D0]">Interactive Client Demo Mode:</strong> Exploring FUELFLOW with sample PKR station data in browser memory (changes are not saved to PostgreSQL).
               </span>
               <button
                 type="button"
                 onClick={() => void store.logout()}
-                className="text-xs font-bold text-emerald-800 hover:text-emerald-950 underline cursor-pointer"
+                className="text-xs font-semibold text-[#2878D0] hover:text-[#142B45] underline cursor-pointer"
               >
                 Exit Demo
               </button>
@@ -119,6 +129,7 @@ export function App() {
 
           {currentTab === 'dashboard' && can('dashboard:view') && (
             <Dashboard
+              currentUserName={store.currentUser.fullName}
               tanks={store.tanks}
               nozzles={store.nozzles}
               sales={store.sales}

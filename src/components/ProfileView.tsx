@@ -78,15 +78,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ currentUser, onRefresh
 
   return (
     <div className="space-y-8 animate-fadeIn">
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-emerald-900/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="bg-white p-6 rounded-lg shadow-sm border border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-xl font-extrabold text-[#052E23]">My Profile & Login Credentials</h2>
+          <h2 className="text-xl font-extrabold text-[#142B45]">My Profile & Login Credentials</h2>
           <p className="text-xs text-slate-500 mt-0.5">
             Update your personal display name, login username, and account password.
           </p>
         </div>
-        <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-[#052E23] border border-emerald-200 capitalize self-start sm:self-center">
-          <Shield className="w-3.5 h-3.5 mr-1.5 text-emerald-700" />
+        <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold bg-blue-50 text-[#2878D0] border border-[#E2E8F0] capitalize self-start sm:self-center">
+          <Shield className="w-3.5 h-3.5 mr-1.5 text-[#2878D0]" />
           {currentUser.role} • {currentUser.stationCode}
         </span>
       </div>
@@ -94,20 +94,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ currentUser, onRefresh
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <form
           onSubmit={handleSaveProfile}
-          className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 space-y-4"
+          className="bg-white rounded-lg p-6 shadow-sm border border-[#E2E8F0] space-y-4"
         >
           <div className="flex items-center space-x-2.5">
-            <div className="p-2 rounded-xl bg-emerald-50 text-emerald-700">
+            <div className="p-2 rounded-xl bg-blue-50 text-[#2878D0]">
               <UserCircle className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-[#052E23]">Account Profile</h3>
+              <h3 className="text-base font-extrabold text-[#142B45]">Account Profile</h3>
               <p className="text-xs text-slate-500">Change your display name or sign-in username.</p>
             </div>
           </div>
 
           {profileMsg && (
-            <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-3 text-xs font-semibold">
+            <div className="bg-green-50 border border-green-200 text-green-800 rounded-xl p-3 text-xs font-semibold">
               {profileMsg}
             </div>
           )}
@@ -123,7 +123,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ currentUser, onRefresh
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#052E23]"
+              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#142B45]"
             />
           </div>
 
@@ -133,36 +133,36 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ currentUser, onRefresh
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#052E23]"
+              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#142B45]"
             />
           </div>
 
           <button
             type="submit"
             disabled={profileSaving}
-            className="bg-gradient-to-r from-[#052E23] to-[#047857] hover:from-[#04241B] hover:to-[#059669] disabled:opacity-60 text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center space-x-2 cursor-pointer"
+            className="bg-[#2878D0] hover:bg-[#1E63B0] disabled:opacity-60 text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center space-x-2 cursor-pointer"
           >
-            <Save className="w-3.5 h-3.5 text-amber-300" />
+            <Save className="w-3.5 h-3.5 text-white" />
             <span>{profileSaving ? 'Saving...' : 'Save Account Profile'}</span>
           </button>
         </form>
 
         <form
           onSubmit={handleChangePassword}
-          className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 space-y-4"
+          className="bg-white rounded-lg p-6 shadow-sm border border-[#E2E8F0] space-y-4"
         >
           <div className="flex items-center space-x-2.5">
             <div className="p-2 rounded-xl bg-amber-50 text-amber-600">
               <KeyRound className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-[#052E23]">Change Password</h3>
+              <h3 className="text-base font-extrabold text-[#142B45]">Change Password</h3>
               <p className="text-xs text-slate-500">Keep your station account secure with a strong password.</p>
             </div>
           </div>
 
           {passMsg && (
-            <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-3 text-xs font-semibold">
+            <div className="bg-green-50 border border-green-200 text-green-800 rounded-xl p-3 text-xs font-semibold">
               {passMsg}
             </div>
           )}
@@ -179,7 +179,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ currentUser, onRefresh
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               placeholder="Enter current password"
-              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-[#052E23]"
+              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-[#142B45]"
             />
           </div>
 
@@ -191,7 +191,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ currentUser, onRefresh
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Min 8 characters"
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-[#052E23]"
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-[#142B45]"
               />
             </div>
             <div>
@@ -201,7 +201,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ currentUser, onRefresh
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Repeat new password"
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-[#052E23]"
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-[#142B45]"
               />
             </div>
           </div>
@@ -209,9 +209,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ currentUser, onRefresh
           <button
             type="submit"
             disabled={passSaving}
-            className="bg-[#052E23] hover:bg-emerald-900 disabled:opacity-60 text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center space-x-2 cursor-pointer"
+            className="bg-[#142B45] hover:bg-[#1C3550] disabled:opacity-60 text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center space-x-2 cursor-pointer"
           >
-            <KeyRound className="w-3.5 h-3.5 text-amber-300" />
+            <KeyRound className="w-3.5 h-3.5 text-white" />
             <span>{passSaving ? 'Updating...' : 'Update Password'}</span>
           </button>
         </form>

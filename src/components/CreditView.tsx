@@ -106,7 +106,7 @@ export const CreditView: React.FC<CreditViewProps> = ({
 
   return (
     <div className="space-y-8 animate-fadeIn">
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+      <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
         <h2 className="text-xl font-bold text-gray-900">Customer Credit Ledger & Fleet Accounts</h2>
         <p className="text-xs text-gray-500 mt-0.5">Manage credit accounts, credit limits, fleet vehicles, and incoming payments.</p>
       </div>
@@ -117,14 +117,14 @@ export const CreditView: React.FC<CreditViewProps> = ({
         </div>
       )}
       {notice && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl p-4 text-xs font-semibold">
+        <div className="bg-green-50 border border-green-200 text-green-800 rounded-xl p-4 text-xs font-semibold">
           {notice}
         </div>
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {canRecordPayment && (
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
             <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
               <CreditCard className="w-5 h-5 mr-2 text-blue-600" /> Record Credit Payment Received
             </h3>
@@ -181,7 +181,7 @@ export const CreditView: React.FC<CreditViewProps> = ({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white py-3 rounded-xl text-sm font-semibold transition shadow-lg shadow-blue-600/30 flex items-center justify-center space-x-2"
+                  className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white py-3 rounded-xl text-sm font-semibold transition shadow-sm shadow-blue-600/30 flex items-center justify-center space-x-2"
                 >
                   <Plus className="w-4 h-4" />
                   <span>{submitting ? 'Posting...' : 'Post Payment & Reduce Balance'}</span>
@@ -192,7 +192,7 @@ export const CreditView: React.FC<CreditViewProps> = ({
         )}
 
         {canManageCustomers && (
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
             <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
               <Users className="w-5 h-5 mr-2 text-blue-600" /> Add New Credit Customer
             </h3>
@@ -252,7 +252,7 @@ export const CreditView: React.FC<CreditViewProps> = ({
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white py-3 rounded-xl text-sm font-semibold transition shadow-lg shadow-emerald-600/30 flex items-center justify-center space-x-2"
+                className="w-full bg-[#2878D0] hover:bg-[#1E63B0] disabled:opacity-60 text-white py-3 rounded-xl text-sm font-semibold transition shadow-sm shadow-emerald-600/30 flex items-center justify-center space-x-2"
               >
                 <Plus className="w-4 h-4" />
                 <span>Create Credit Account</span>
@@ -262,7 +262,7 @@ export const CreditView: React.FC<CreditViewProps> = ({
         )}
       </div>
 
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+      <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
         <h3 className="text-lg font-bold text-gray-900 mb-4">Active Credit Accounts Balance Ledger</h3>
         {customers.length === 0 ? (
           <p className="text-sm text-gray-500 py-6 text-center">No customer credit accounts found.</p>
@@ -292,12 +292,12 @@ export const CreditView: React.FC<CreditViewProps> = ({
                         <p className="text-[11px] text-gray-400 font-mono">{c.vehicleNumber}</p>
                       </td>
                       <td className="py-3 px-4">PKR {limit.toLocaleString()}</td>
-                      <td className="py-3 px-4 font-black text-rose-600">PKR {bal.toLocaleString()}</td>
+                      <td className="py-3 px-4 font-bold text-rose-600">PKR {bal.toLocaleString()}</td>
                       <td className="py-3 px-4">
                         {isOverLimit ? (
                           <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-800 animate-pulse">Over Limit</span>
                         ) : (
-                          <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Normal</span>
+                          <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200">Normal</span>
                         )}
                       </td>
                       <td className="py-3 px-4 text-right">
@@ -317,7 +317,7 @@ export const CreditView: React.FC<CreditViewProps> = ({
                                 ],
                               })
                             }
-                            className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 text-[#052E23] text-xs font-bold cursor-pointer"
+                            className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-[#142B45] text-xs font-bold cursor-pointer"
                           >
                             <Printer className="w-3.5 h-3.5" />
                             <span>Print</span>
@@ -332,7 +332,7 @@ export const CreditView: React.FC<CreditViewProps> = ({
                                   `Thank you!`
                               )
                             }
-                            className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                            className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-[#2878D0] hover:bg-[#1E63B0] text-white text-xs font-bold cursor-pointer"
                           >
                             <Share2 className="w-3.5 h-3.5" />
                             <span>WhatsApp</span>
@@ -348,7 +348,7 @@ export const CreditView: React.FC<CreditViewProps> = ({
         )}
       </div>
 
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+      <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
         <h3 className="text-lg font-bold text-gray-900 mb-4">Credit Transactions Ledger</h3>
         {creditTxs.length === 0 ? (
           <p className="text-sm text-gray-500 py-6 text-center">No credit transactions recorded yet.</p>
@@ -383,11 +383,11 @@ export const CreditView: React.FC<CreditViewProps> = ({
                       </td>
                       <td className="py-3 px-4 font-semibold text-gray-900">{tx.customer.name}</td>
                       <td className="py-3 px-4">
-                        <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${isPayment ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                        <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${isPayment ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-amber-100 text-amber-800'}`}>
                           {tx.type}
                         </span>
                       </td>
-                      <td className={`py-3 px-4 font-bold ${isPayment ? 'text-emerald-600' : 'text-rose-600'}`}>
+                      <td className={`py-3 px-4 font-bold ${isPayment ? 'text-green-600' : 'text-rose-600'}`}>
                         {isPayment ? '-' : '+'}PKR {Number(tx.amount).toLocaleString()}
                       </td>
                       <td className="py-3 px-4 font-bold text-gray-900">PKR {Number(tx.balanceAfter).toLocaleString()}</td>
@@ -404,7 +404,7 @@ export const CreditView: React.FC<CreditViewProps> = ({
                                 setEditTxNotes(tx.notes || '');
                                 setEditTxReason('');
                               }}
-                              className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 text-[#052E23] text-xs font-bold cursor-pointer"
+                              className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-[#142B45] text-xs font-bold cursor-pointer"
                             >
                               <Edit3 className="w-3 h-3" />
                               <span>Edit</span>
@@ -445,9 +445,9 @@ export const CreditView: React.FC<CreditViewProps> = ({
       </div>
 
       {editTx && (
-        <div className="fixed inset-0 bg-[#052E23]/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-emerald-900/10 space-y-4">
-            <h3 className="text-lg font-extrabold text-[#052E23]">Edit Credit Payment Receipt</h3>
+        <div className="fixed inset-0 bg-[#142B45]/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg max-w-md w-full p-6 shadow-md border border-[#E2E8F0] space-y-4">
+            <h3 className="text-lg font-extrabold text-[#142B45]">Edit Credit Payment Receipt</h3>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Amount (PKR)</label>
@@ -516,7 +516,7 @@ export const CreditView: React.FC<CreditViewProps> = ({
                     }
                   })();
                 }}
-                className="px-5 py-2 rounded-xl text-xs font-bold bg-[#052E23] hover:bg-emerald-900 disabled:opacity-50 text-white cursor-pointer"
+                className="px-5 py-2 rounded-xl text-xs font-bold bg-[#142B45] hover:bg-[#1C3550] disabled:opacity-50 text-white cursor-pointer"
               >
                 Save Correction
               </button>

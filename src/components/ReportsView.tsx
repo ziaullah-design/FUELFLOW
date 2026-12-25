@@ -402,10 +402,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
   return (
     <div className="space-y-6 animate-fadeIn">
       {/* Header + Date Filter + Print/Export */}
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-emerald-900/10 space-y-4">
+      <div className="bg-white p-6 rounded-lg shadow-sm border border-[#E2E8F0] space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
-            <h2 className="text-xl font-extrabold text-[#052E23]">
+            <h2 className="text-xl font-extrabold text-[#142B45]">
               Complete Station Reports Center
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -417,9 +417,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             <button
               type="button"
               onClick={handlePrintCurrentReport}
-              className="bg-white hover:bg-emerald-50 text-[#052E23] border border-emerald-900/20 px-4 py-2 rounded-xl text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
+              className="bg-white hover:bg-blue-50 text-[#142B45] border border-emerald-900/20 px-4 py-2 rounded-xl text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
             >
-              <Printer className="w-3.5 h-3.5 text-emerald-700" />
+              <Printer className="w-3.5 h-3.5 text-[#2878D0]" />
               <span>Print Report</span>
             </button>
             {canExport && (
@@ -427,9 +427,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                 <button
                   disabled={downloading}
                   onClick={() => void handleServerExport('sales')}
-                  className="bg-gradient-to-r from-[#052E23] to-[#047857] text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
+                  className="bg-[#2878D0] hover:bg-[#1E63B0] text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5 text-amber-300" />
+                  <Download className="w-3.5 h-3.5 text-white" />
                   <span>Fuel Sales CSV</span>
                 </button>
                 <button
@@ -452,14 +452,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             type="date"
             value={fromDate}
             onChange={(e) => setFromDate(e.target.value)}
-            className="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-[#052E23]"
+            className="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-[#142B45]"
           />
           <span className="text-xs text-slate-400">to</span>
           <input
             type="date"
             value={toDate}
             onChange={(e) => setToDate(e.target.value)}
-            className="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-[#052E23]"
+            className="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-[#142B45]"
           />
           {(fromDate || toDate) && (
             <button
@@ -468,7 +468,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                 setFromDate('');
                 setToDate('');
               }}
-              className="text-xs font-bold text-emerald-700 underline cursor-pointer"
+              className="text-xs font-bold text-[#2878D0] underline cursor-pointer"
             >
               Clear Dates
             </button>
@@ -484,8 +484,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               onClick={() => setActiveReport(t.id)}
               className={`inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                 activeReport === t.id
-                  ? 'bg-[#052E23] text-white shadow-sm'
-                  : 'bg-slate-100 hover:bg-emerald-50 text-slate-700'
+                  ? 'bg-[#142B45] text-white shadow-sm'
+                  : 'bg-slate-100 hover:bg-blue-50 text-slate-700'
               }`}
             >
               {t.icon}
@@ -505,34 +505,34 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       {activeReport === 'overview' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            <div className="bg-gradient-to-br from-[#052E23] to-[#047857] text-white p-6 rounded-2xl shadow-md">
-              <p className="text-xs font-bold uppercase text-emerald-200">Total Fuel + POS Sales</p>
-              <h3 className="text-2xl font-black mt-1">PKR {combinedRevenue.toLocaleString()}</h3>
-              <p className="text-xs text-emerald-100 mt-1">
+            <div className="bg-[#142B45] text-white p-6 rounded-lg shadow-md">
+              <p className="text-xs font-bold uppercase text-slate-300">Total Fuel + POS Sales</p>
+              <h3 className="text-2xl font-bold mt-1">PKR {combinedRevenue.toLocaleString()}</h3>
+              <p className="text-xs text-slate-200 mt-1">
                 {fuelLitresTotal.toLocaleString()} L Fuel + PKR {posSalesTotal.toLocaleString()} POS
               </p>
             </div>
-            <div className="bg-white p-6 rounded-2xl shadow-sm border border-emerald-900/10">
+            <div className="bg-white p-6 rounded-lg shadow-sm border border-[#E2E8F0]">
               <p className="text-xs font-bold uppercase text-slate-400">Cash vs Credit Sales</p>
-              <h3 className="text-xl font-black text-emerald-700 mt-1">
+              <h3 className="text-xl font-bold text-[#2878D0] mt-1">
                 PKR {fuelCashTotal.toLocaleString()} Cash
               </h3>
               <p className="text-xs text-amber-600 font-bold mt-1">
                 Credit: PKR {fuelCreditTotal.toLocaleString()} • Collections: PKR {creditCollectionsTotal.toLocaleString()}
               </p>
             </div>
-            <div className="bg-white p-6 rounded-2xl shadow-sm border border-emerald-900/10">
+            <div className="bg-white p-6 rounded-lg shadow-sm border border-[#E2E8F0]">
               <p className="text-xs font-bold uppercase text-slate-400">Expenses & Payroll</p>
-              <h3 className="text-xl font-black text-amber-600 mt-1">
+              <h3 className="text-xl font-bold text-amber-600 mt-1">
                 PKR {(expensesTotal + payrollTotal).toLocaleString()}
               </h3>
               <p className="text-xs text-slate-500 mt-1">
                 Station Exp: PKR {expensesTotal.toLocaleString()} • Staff: PKR {payrollTotal.toLocaleString()}
               </p>
             </div>
-            <div className="bg-white p-6 rounded-2xl shadow-sm border border-emerald-900/10">
+            <div className="bg-white p-6 rounded-lg shadow-sm border border-[#E2E8F0]">
               <p className="text-xs font-bold uppercase text-slate-400">Net Operating Cash Flow</p>
-              <h3 className={`text-2xl font-black mt-1 ${netProfitEstimate >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+              <h3 className={`text-2xl font-bold mt-1 ${netProfitEstimate >= 0 ? 'text-[#2878D0]' : 'text-rose-600'}`}>
                 PKR {netProfitEstimate.toLocaleString()}
               </h3>
               <p className="text-xs text-slate-500 mt-1">
@@ -542,8 +542,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10">
-              <h3 className="text-base font-extrabold text-[#052E23] mb-4">Expense Breakdown</h3>
+            <div className="bg-white rounded-lg p-6 shadow-sm border border-[#E2E8F0]">
+              <h3 className="text-base font-extrabold text-[#142B45] mb-4">Expense Breakdown</h3>
               {Object.keys(expenseByCategory).length === 0 ? (
                 <p className="text-sm text-slate-500">No expenses in this date range.</p>
               ) : (
@@ -552,11 +552,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                     <div key={cat} className="space-y-1">
                       <div className="flex justify-between text-xs font-bold">
                         <span className="text-slate-700">{cat}</span>
-                        <span className="text-[#052E23]">PKR {amt.toLocaleString()}</span>
+                        <span className="text-[#142B45]">PKR {amt.toLocaleString()}</span>
                       </div>
                       <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-gradient-to-r from-[#052E23] to-amber-500 rounded-full"
+                          className="h-full bg-[#2878D0] rounded-full"
                           style={{ width: `${Math.round((amt / maxCategoryAmount) * 100)}%` }}
                         />
                       </div>
@@ -566,8 +566,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               )}
             </div>
 
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 space-y-3">
-              <h3 className="text-base font-extrabold text-[#052E23]">Balance Sheet Snapshot</h3>
+            <div className="bg-white rounded-lg p-6 shadow-sm border border-[#E2E8F0] space-y-3">
+              <h3 className="text-base font-extrabold text-[#142B45]">Balance Sheet Snapshot</h3>
               <div className="flex justify-between text-sm py-2 border-b border-slate-100">
                 <span className="text-slate-600">Customer Credit Receivables</span>
                 <strong className="text-amber-700">
@@ -582,11 +582,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               </div>
               <div className="flex justify-between text-sm py-2 border-b border-slate-100">
                 <span className="text-slate-600">Tanker Fuel Purchases (Period)</span>
-                <strong className="text-[#052E23]">PKR {deliveriesCostTotal.toLocaleString()}</strong>
+                <strong className="text-[#142B45]">PKR {deliveriesCostTotal.toLocaleString()}</strong>
               </div>
               <div className="flex justify-between text-sm py-2">
                 <span className="text-slate-600">Active Employees</span>
-                <strong className="text-[#052E23]">{employees.filter((e) => e.isActive).length}</strong>
+                <strong className="text-[#142B45]">{employees.filter((e) => e.isActive).length}</strong>
               </div>
             </div>
           </div>
@@ -595,9 +595,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
       {/* 2. FUEL SALES REPORT */}
       {activeReport === 'sales' && (
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 space-y-5">
+        <div className="bg-white rounded-lg p-6 shadow-sm border border-[#E2E8F0] space-y-5">
           <div className="flex justify-between items-center">
-            <h3 className="text-base font-extrabold text-[#052E23]">Fuel Sales by Nozzle & Transactions</h3>
+            <h3 className="text-base font-extrabold text-[#142B45]">Fuel Sales by Nozzle & Transactions</h3>
             {canExport && (
               <button
                 type="button"
@@ -616,7 +616,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                     ])
                   )
                 }
-                className="px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-blue-50 text-[#2878D0] text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Download Filtered CSV</span>
@@ -627,8 +627,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             {nozzleStats.map(({ nozzle, litres, amount, count }) => (
               <div key={nozzle.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-                <p className="text-xs font-bold text-[#052E23]">{nozzle.name}</p>
-                <p className="text-lg font-black text-emerald-700 mt-1">PKR {amount.toLocaleString()}</p>
+                <p className="text-xs font-bold text-[#142B45]">{nozzle.name}</p>
+                <p className="text-lg font-bold text-[#2878D0] mt-1">PKR {amount.toLocaleString()}</p>
                 <p className="text-xs text-slate-500">{litres.toLocaleString()} L • {count} sale(s)</p>
               </div>
             ))}
@@ -650,11 +650,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                 {filteredSales.map((s) => (
                   <tr key={s.id}>
                     <td className="py-2.5 px-3">{String(s.readingDate).slice(0, 10)}</td>
-                    <td className="py-2.5 px-3 font-bold text-[#052E23]">{s.nozzle.name}</td>
+                    <td className="py-2.5 px-3 font-bold text-[#142B45]">{s.nozzle.name}</td>
                     <td className="py-2.5 px-3 font-mono">{s.openingReading} → {s.closingReading}</td>
                     <td className="py-2.5 px-3 font-bold">{Number(s.soldLitres).toLocaleString()} L</td>
                     <td className="py-2.5 px-3">{s.sale?.paymentMode ?? 'CASH'}</td>
-                    <td className="py-2.5 px-3 text-right font-black">PKR {Number(s.sale?.totalAmount ?? 0).toLocaleString()}</td>
+                    <td className="py-2.5 px-3 text-right font-bold">PKR {Number(s.sale?.totalAmount ?? 0).toLocaleString()}</td>
                   </tr>
                 ))}
               </tbody>
@@ -665,9 +665,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
       {/* 3. SHIFT RECONCILIATION REPORT */}
       {activeReport === 'shifts' && (
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 space-y-4">
+        <div className="bg-white rounded-lg p-6 shadow-sm border border-[#E2E8F0] space-y-4">
           <div className="flex justify-between items-center">
-            <h3 className="text-base font-extrabold text-[#052E23]">Shift Reconciliation Report</h3>
+            <h3 className="text-base font-extrabold text-[#142B45]">Shift Reconciliation Report</h3>
             {canExport && (
               <button
                 type="button"
@@ -690,7 +690,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                     ])
                   )
                 }
-                className="px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-blue-50 text-[#2878D0] text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Export Shifts CSV</span>
@@ -713,17 +713,17 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               <tbody className="divide-y divide-slate-100">
                 {filteredShifts.map((s) => (
                   <tr key={s.id}>
-                    <td className="py-2.5 px-3 font-bold text-[#052E23]">
+                    <td className="py-2.5 px-3 font-bold text-[#142B45]">
                       {String(s.shiftDate).slice(0, 10)} • {s.shiftName} ({s.status})
                     </td>
                     <td className="py-2.5 px-3">{s.cashier.fullName}</td>
                     <td className="py-2.5 px-3">PKR {Number(s.cashSales).toLocaleString()}</td>
                     <td className="py-2.5 px-3">PKR {Number(s.creditSales).toLocaleString()}</td>
-                    <td className="py-2.5 px-3 font-bold text-emerald-700">PKR {Number(s.expectedCash).toLocaleString()}</td>
+                    <td className="py-2.5 px-3 font-bold text-[#2878D0]">PKR {Number(s.expectedCash).toLocaleString()}</td>
                     <td className="py-2.5 px-3">
                       {s.status === 'CLOSED' ? `PKR ${Number(s.closingCash).toLocaleString()}` : 'Open'}
                     </td>
-                    <td className={`py-2.5 px-3 text-right font-black ${Number(s.shortageOrExcess) >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                    <td className={`py-2.5 px-3 text-right font-bold ${Number(s.shortageOrExcess) >= 0 ? 'text-[#2878D0]' : 'text-rose-600'}`}>
                       {s.status === 'CLOSED' ? `PKR ${Number(s.shortageOrExcess).toLocaleString()}` : '—'}
                     </td>
                   </tr>
@@ -737,16 +737,16 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       {/* 4. TANKS, DELIVERIES & DIP REPORT */}
       {activeReport === 'inventory' && (
         <div className="space-y-6">
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 space-y-4">
-            <h3 className="text-base font-extrabold text-[#052E23]">Underground Tank Stock & Deliveries</h3>
+          <div className="bg-white rounded-lg p-6 shadow-sm border border-[#E2E8F0] space-y-4">
+            <h3 className="text-base font-extrabold text-[#142B45]">Underground Tank Stock & Deliveries</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {tanks.map((t) => (
                 <div key={t.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
                   <div>
-                    <p className="font-bold text-sm text-[#052E23]">{t.name}</p>
+                    <p className="font-bold text-sm text-[#142B45]">{t.name}</p>
                     <p className="text-xs text-slate-500">Capacity: {Number(t.capacityLitres).toLocaleString()} L</p>
                   </div>
-                  <p className="text-lg font-black text-emerald-700">{Number(t.currentStock).toLocaleString()} L</p>
+                  <p className="text-lg font-bold text-[#2878D0]">{Number(t.currentStock).toLocaleString()} L</p>
                 </div>
               ))}
             </div>
@@ -764,10 +764,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                 <tbody className="divide-y divide-slate-100">
                   {filteredDips.map((d) => (
                     <tr key={d.id}>
-                      <td className="py-2.5 px-3 font-bold text-[#052E23]">{String(d.dipDate).slice(0, 10)} • {d.tank.name}</td>
+                      <td className="py-2.5 px-3 font-bold text-[#142B45]">{String(d.dipDate).slice(0, 10)} • {d.tank.name}</td>
                       <td className="py-2.5 px-3">{Number(d.systemLitres).toLocaleString()} L</td>
                       <td className="py-2.5 px-3">{Number(d.physicalLitres).toLocaleString()} L</td>
-                      <td className={`py-2.5 px-3 text-right font-black ${Number(d.varianceLitres) >= 0 ? 'text-emerald-700' : 'text-amber-600'}`}>
+                      <td className={`py-2.5 px-3 text-right font-bold ${Number(d.varianceLitres) >= 0 ? 'text-[#2878D0]' : 'text-amber-600'}`}>
                         {Number(d.varianceLitres).toLocaleString()} L
                       </td>
                     </tr>
@@ -781,9 +781,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
       {/* 5. CUSTOMER CREDIT REPORT */}
       {activeReport === 'credit' && (
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 space-y-4">
+        <div className="bg-white rounded-lg p-6 shadow-sm border border-[#E2E8F0] space-y-4">
           <div className="flex justify-between items-center">
-            <h3 className="text-base font-extrabold text-[#052E23]">Customer Credit & Collections Report</h3>
+            <h3 className="text-base font-extrabold text-[#142B45]">Customer Credit & Collections Report</h3>
             {canExport && (
               <button
                 type="button"
@@ -794,7 +794,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                     customers.map((c) => [c.name, c.company, c.vehicleNumber, c.phone, c.creditLimit, c.currentBalance])
                   )
                 }
-                className="px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-blue-50 text-[#2878D0] text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Export Credit CSV</span>
@@ -813,9 +813,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               <tbody className="divide-y divide-slate-100">
                 {customers.map((c) => (
                   <tr key={c.id}>
-                    <td className="py-2.5 px-3 font-bold text-[#052E23]">{c.name} ({c.vehicleNumber})</td>
+                    <td className="py-2.5 px-3 font-bold text-[#142B45]">{c.name} ({c.vehicleNumber})</td>
                     <td className="py-2.5 px-3">PKR {Number(c.creditLimit).toLocaleString()}</td>
-                    <td className="py-2.5 px-3 text-right font-black text-rose-600">PKR {Number(c.currentBalance).toLocaleString()}</td>
+                    <td className="py-2.5 px-3 text-right font-bold text-rose-600">PKR {Number(c.currentBalance).toLocaleString()}</td>
                   </tr>
                 ))}
               </tbody>
@@ -826,16 +826,16 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
       {/* 6. SUPPLIERS REPORT */}
       {activeReport === 'suppliers' && (
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 space-y-4">
-          <h3 className="text-base font-extrabold text-[#052E23]">Supplier Payables & Deliveries Report</h3>
+        <div className="bg-white rounded-lg p-6 shadow-sm border border-[#E2E8F0] space-y-4">
+          <h3 className="text-base font-extrabold text-[#142B45]">Supplier Payables & Deliveries Report</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {suppliers.map((s) => (
               <div key={s.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
                 <div>
-                  <p className="font-bold text-sm text-[#052E23]">{s.name}</p>
+                  <p className="font-bold text-sm text-[#142B45]">{s.name}</p>
                   <p className="text-xs text-slate-500">{s.contactPerson} • {s.phone}</p>
                 </div>
-                <p className="text-base font-black text-rose-700">PKR {Number(s.currentPayable).toLocaleString()}</p>
+                <p className="text-base font-bold text-rose-700">PKR {Number(s.currentPayable).toLocaleString()}</p>
               </div>
             ))}
           </div>
@@ -847,8 +847,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
       {/* 7. EXPENSES & PAYROLL REPORT */}
       {activeReport === 'expenses' && (
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 space-y-4">
-          <h3 className="text-base font-extrabold text-[#052E23]">Expenses & Staff Payroll Report</h3>
+        <div className="bg-white rounded-lg p-6 shadow-sm border border-[#E2E8F0] space-y-4">
+          <h3 className="text-base font-extrabold text-[#142B45]">Expenses & Staff Payroll Report</h3>
           <p className="text-xs text-slate-600">
             Station Expenses: <strong>PKR {expensesTotal.toLocaleString()}</strong> • Staff Salaries/Advances: <strong>PKR {payrollTotal.toLocaleString()}</strong>
           </p>
@@ -868,7 +868,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                     <td className="py-2.5 px-3">{String(e.expenseDate).slice(0, 10)}</td>
                     <td className="py-2.5 px-3 font-bold">{e.category}</td>
                     <td className="py-2.5 px-3">{e.paidTo}</td>
-                    <td className="py-2.5 px-3 text-right font-black text-amber-700">PKR {Number(e.amount).toLocaleString()}</td>
+                    <td className="py-2.5 px-3 text-right font-bold text-amber-700">PKR {Number(e.amount).toLocaleString()}</td>
                   </tr>
                 ))}
               </tbody>
@@ -879,9 +879,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
       {/* 8. POS & LUBRICANTS REPORT */}
       {activeReport === 'pos' && (
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 space-y-4">
+        <div className="bg-white rounded-lg p-6 shadow-sm border border-[#E2E8F0] space-y-4">
           <div className="flex justify-between items-center">
-            <h3 className="text-base font-extrabold text-[#052E23]">POS & Lubricants Sales Report</h3>
+            <h3 className="text-base font-extrabold text-[#142B45]">POS & Lubricants Sales Report</h3>
             {canExport && (
               <button
                 type="button"
@@ -899,7 +899,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                     ])
                   )
                 }
-                className="px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-blue-50 text-[#2878D0] text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Export POS CSV</span>
@@ -924,10 +924,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                 {filteredPosSales.map((p) => (
                   <tr key={p.id}>
                     <td className="py-2.5 px-3">{String(p.saleDate).slice(0, 10)}</td>
-                    <td className="py-2.5 px-3 font-bold text-[#052E23]">{p.product.name}</td>
+                    <td className="py-2.5 px-3 font-bold text-[#142B45]">{p.product.name}</td>
                     <td className="py-2.5 px-3">{p.quantity}</td>
                     <td className="py-2.5 px-3">{p.paymentMode}</td>
-                    <td className="py-2.5 px-3 text-right font-black">PKR {Number(p.totalAmount).toLocaleString()}</td>
+                    <td className="py-2.5 px-3 text-right font-bold">PKR {Number(p.totalAmount).toLocaleString()}</td>
                   </tr>
                 ))}
               </tbody>

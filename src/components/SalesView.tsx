@@ -109,7 +109,7 @@ export const SalesView: React.FC<SalesViewProps> = ({
 
   return (
     <div className="space-y-8 animate-fadeIn">
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+      <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
         <h2 className="text-xl font-bold text-gray-900">Daily Sales & Meter Readings</h2>
         <p className="text-xs text-gray-500 mt-0.5">Record opening and closing meter readings; totals and stock deductions are verified by PostgreSQL.</p>
       </div>
@@ -120,13 +120,13 @@ export const SalesView: React.FC<SalesViewProps> = ({
         </div>
       )}
       {notice && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl p-4 text-xs font-semibold">
+        <div className="bg-green-50 border border-green-200 text-green-800 rounded-xl p-4 text-xs font-semibold">
           {notice}
         </div>
       )}
 
       {canCreate && (
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+        <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
           <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
             <Receipt className="w-5 h-5 mr-2 text-blue-600" /> New Meter Reading Entry
           </h3>
@@ -200,7 +200,7 @@ export const SalesView: React.FC<SalesViewProps> = ({
 
                 <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 flex flex-col justify-center">
                   <span className="text-[11px] font-bold text-blue-600 uppercase">Preview Net Volume</span>
-                  <span className="text-xl font-black text-blue-900">{previewLitres.toLocaleString()} Litres</span>
+                  <span className="text-xl font-bold text-blue-900">{previewLitres.toLocaleString()} Litres</span>
                   <span className="text-sm font-extrabold text-blue-700 mt-0.5">
                     PKR {(previewLitres * rate).toLocaleString()}
                   </span>
@@ -240,7 +240,7 @@ export const SalesView: React.FC<SalesViewProps> = ({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white px-8 py-3 rounded-xl text-sm font-semibold transition shadow-lg shadow-blue-600/30 flex items-center space-x-2"
+                  className="bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white px-8 py-3 rounded-xl text-sm font-semibold transition shadow-sm shadow-blue-600/30 flex items-center space-x-2"
                 >
                   <Plus className="w-4 h-4" />
                   <span>{submitting ? 'Saving...' : 'Save & Deduct Tank Stock'}</span>
@@ -251,7 +251,7 @@ export const SalesView: React.FC<SalesViewProps> = ({
         </div>
       )}
 
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+      <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
         <h3 className="text-lg font-bold text-gray-900 mb-4">Meter Readings Log</h3>
         {sales.length === 0 ? (
           <p className="text-sm text-gray-500 py-6 text-center">No meter readings recorded yet.</p>
@@ -289,7 +289,7 @@ export const SalesView: React.FC<SalesViewProps> = ({
                         className={`text-xs font-bold px-2 py-0.5 rounded-full ${
                           r.sale?.paymentMode === 'CREDIT'
                             ? 'bg-amber-100 text-amber-800'
-                            : 'bg-emerald-100 text-emerald-800'
+                            : 'bg-green-50 text-green-700 border border-green-200'
                         }`}
                       >
                         {r.sale?.paymentMode || 'CASH'}
@@ -300,7 +300,7 @@ export const SalesView: React.FC<SalesViewProps> = ({
                     </td>
                     <td className="py-3 px-4 font-mono font-bold text-blue-600">{Number(r.soldLitres).toLocaleString()} L</td>
                     <td className="py-3 px-4">PKR {Number(r.sale?.pricePerLitre ?? 0).toFixed(2)}</td>
-                    <td className="py-3 px-4 font-black text-gray-900">
+                    <td className="py-3 px-4 font-bold text-gray-900">
                       PKR {Number(r.sale?.totalAmount ?? 0).toLocaleString()}
                     </td>
                     <td className="py-3 px-4 text-right">
@@ -316,7 +316,7 @@ export const SalesView: React.FC<SalesViewProps> = ({
                               setEditCustomerId(r.sale?.customerId || customers[0]?.id || '');
                               setEditReason('');
                             }}
-                            className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 text-[#052E23] text-xs font-bold cursor-pointer"
+                            className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-[#142B45] text-xs font-bold cursor-pointer"
                           >
                             <Edit3 className="w-3 h-3" />
                             <span>Edit</span>
@@ -356,9 +356,9 @@ export const SalesView: React.FC<SalesViewProps> = ({
       </div>
 
       {editTarget && editTarget.sale && (
-        <div className="fixed inset-0 bg-[#052E23]/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-emerald-900/10 space-y-4">
-            <h3 className="text-lg font-extrabold text-[#052E23]">Edit Fuel Sale</h3>
+        <div className="fixed inset-0 bg-[#142B45]/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg max-w-md w-full p-6 shadow-md border border-[#E2E8F0] space-y-4">
+            <h3 className="text-lg font-extrabold text-[#142B45]">Edit Fuel Sale</h3>
             <p className="text-xs text-slate-500">
               {editTarget.nozzle.name} • Opening Meter: <strong>{editTarget.openingReading}</strong>
             </p>
@@ -447,7 +447,7 @@ export const SalesView: React.FC<SalesViewProps> = ({
                     }
                   })();
                 }}
-                className="px-5 py-2 rounded-xl text-xs font-bold bg-[#052E23] hover:bg-emerald-900 disabled:opacity-50 text-white cursor-pointer"
+                className="px-5 py-2 rounded-xl text-xs font-bold bg-[#142B45] hover:bg-[#1C3550] disabled:opacity-50 text-white cursor-pointer"
               >
                 Save Correction
               </button>

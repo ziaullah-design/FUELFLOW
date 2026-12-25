@@ -128,7 +128,7 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({ canManage, onRefre
 
   return (
     <div className="space-y-8 animate-fadeIn">
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex justify-between items-center">
+      <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex justify-between items-center">
         <div>
           <h2 className="text-xl font-bold text-gray-900">Employee Management & Payroll</h2>
           <p className="text-xs text-gray-500 mt-0.5">Manage station attendants, shift preferences, salaries, and cash advances.</p>
@@ -148,14 +148,14 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({ canManage, onRefre
         </div>
       )}
       {notice && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl p-4 text-xs font-semibold">
+        <div className="bg-green-50 border border-green-200 text-green-800 rounded-xl p-4 text-xs font-semibold">
           {notice}
         </div>
       )}
 
       {canManage && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
             <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
               <UserPlus className="w-5 h-5 mr-2 text-blue-600" /> Add Station Employee
             </h3>
@@ -225,9 +225,9 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({ canManage, onRefre
             </form>
           </div>
 
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
             <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
-              <Banknote className="w-5 h-5 mr-2 text-emerald-600" /> Record Salary / Advance
+              <Banknote className="w-5 h-5 mr-2 text-green-600" /> Record Salary / Advance
             </h3>
             {employees.filter((e) => e.isActive).length === 0 ? (
               <p className="text-sm text-gray-500">Add an active employee first.</p>
@@ -284,7 +284,7 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({ canManage, onRefre
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white py-2.5 rounded-xl text-sm font-semibold transition"
+                  className="w-full bg-[#2878D0] hover:bg-[#1E63B0] disabled:opacity-60 text-white py-2.5 rounded-xl text-sm font-semibold transition"
                 >
                   {submitting ? 'Recording...' : 'Post Salary / Advance'}
                 </button>
@@ -294,7 +294,7 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({ canManage, onRefre
         </div>
       )}
 
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+      <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
         <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
           <Users className="w-5 h-5 mr-2 text-blue-600" /> Staff Directory
         </h3>
@@ -325,7 +325,7 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({ canManage, onRefre
                     <td className="py-3 px-4">{emp.shiftPreference || '—'}</td>
                     <td className="py-3 px-4 font-bold text-gray-900">PKR {Number(emp.monthlySalary).toLocaleString()}</td>
                     <td className="py-3 px-4">
-                      <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${emp.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-600'}`}>
+                      <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${emp.isActive ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-gray-200 text-gray-600'}`}>
                         {emp.isActive ? 'Active' : 'Inactive'}
                       </span>
                     </td>
@@ -347,7 +347,7 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({ canManage, onRefre
         )}
       </div>
 
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+      <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
         <h3 className="text-lg font-bold text-gray-900 mb-4">Salary & Advance History</h3>
         {payments.length === 0 ? (
           <p className="text-sm text-gray-500 py-6 text-center">No salary or advance payments recorded yet.</p>
@@ -373,7 +373,7 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({ canManage, onRefre
                         {p.type}
                       </span>
                     </td>
-                    <td className="py-3 px-4 font-black text-gray-900">PKR {Number(p.amount).toLocaleString()}</td>
+                    <td className="py-3 px-4 font-bold text-gray-900">PKR {Number(p.amount).toLocaleString()}</td>
                     <td className="py-3 px-4 text-xs text-gray-500">{p.notes || '—'}</td>
                   </tr>
                 ))}

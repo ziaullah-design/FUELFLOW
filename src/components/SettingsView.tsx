@@ -206,21 +206,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   return (
     <div className="space-y-8 animate-fadeIn">
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-emerald-900/10">
-        <h2 className="text-xl font-extrabold text-[#052E23]">Business & General Settings</h2>
+      <div className="bg-white p-6 rounded-lg shadow-sm border border-[#E2E8F0]">
+        <h2 className="text-xl font-extrabold text-[#142B45]">Business & General Settings</h2>
         <p className="text-xs text-slate-500 mt-0.5">
           Manage your station business name, general operational preferences, and support requests.
         </p>
       </div>
 
       {/* Business & Station Settings */}
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 space-y-6">
+      <div className="bg-white rounded-lg p-6 shadow-sm border border-[#E2E8F0] space-y-6">
         <div className="flex items-center space-x-2.5">
-          <div className="p-2 rounded-xl bg-emerald-50 text-emerald-700">
+          <div className="p-2 rounded-xl bg-blue-50 text-[#2878D0]">
             <Building2 className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base font-extrabold text-[#052E23]">Business & Station Information</h3>
+            <h3 className="text-base font-extrabold text-[#142B45]">Business & Station Information</h3>
             <p className="text-xs text-slate-500">
               {canManageBusiness
                 ? 'Edit your petrol pump business name, city, and receipt preferences.'
@@ -230,7 +230,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         {bizMsg && (
-          <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-3 text-xs font-semibold">
+          <div className="bg-green-50 border border-green-200 text-green-800 rounded-xl p-3 text-xs font-semibold">
             {bizMsg}
           </div>
         )}
@@ -250,7 +250,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="text"
                 value={bizName}
                 onChange={(e) => setBizName(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#052E23]"
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#142B45]"
               />
             </div>
             <div>
@@ -260,7 +260,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 value={bizCity}
                 onChange={(e) => setBizCity(e.target.value)}
                 placeholder="e.g. Islamabad"
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#052E23]"
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#142B45]"
               />
             </div>
             <div>
@@ -271,7 +271,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="number"
                 value={lowStockDefault}
                 onChange={(e) => setLowStockDefault(Number(e.target.value))}
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#052E23]"
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#142B45]"
               />
             </div>
             <div>
@@ -282,16 +282,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="text"
                 value={receiptFooter}
                 onChange={(e) => setReceiptFooter(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#052E23]"
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#142B45]"
               />
             </div>
             <div className="md:col-span-2 flex justify-end">
               <button
                 type="submit"
                 disabled={bizSaving}
-                className="bg-gradient-to-r from-[#052E23] to-[#047857] hover:from-[#04241B] hover:to-[#059669] disabled:opacity-60 text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center space-x-2 cursor-pointer"
+                className="bg-[#2878D0] hover:bg-[#1E63B0] disabled:opacity-60 text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center space-x-2 cursor-pointer"
               >
-                <Save className="w-3.5 h-3.5 text-amber-300" />
+                <Save className="w-3.5 h-3.5 text-white" />
                 <span>{bizSaving ? 'Saving...' : 'Save Business Settings'}</span>
               </button>
             </div>
@@ -301,20 +301,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm pt-2 border-t border-slate-100">
           <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
             <p className="text-xs text-slate-400 font-semibold uppercase">Station Code & Currency</p>
-            <p className="font-bold text-emerald-700 mt-1">
+            <p className="font-bold text-[#2878D0] mt-1">
               {station?.code || currentUser.stationCode} • {station?.currency || 'PKR'}
             </p>
           </div>
           <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
             <p className="text-xs text-slate-400 font-semibold uppercase">Database Architecture</p>
             <p className="font-bold text-slate-900 mt-1 flex items-center">
-              <Database className="w-4 h-4 text-emerald-600 mr-1.5" /> PostgreSQL + Prisma ORM
+              <Database className="w-4 h-4 text-green-600 mr-1.5" /> PostgreSQL + Prisma ORM
             </p>
           </div>
           <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
             <p className="text-xs text-slate-400 font-semibold uppercase">Account Role</p>
-            <p className="font-bold text-[#052E23] mt-1 capitalize flex items-center">
-              <Shield className="w-4 h-4 mr-1.5 text-emerald-700" /> {currentUser.role}
+            <p className="font-bold text-[#142B45] mt-1 capitalize flex items-center">
+              <Shield className="w-4 h-4 mr-1.5 text-[#2878D0]" /> {currentUser.role}
             </p>
           </div>
         </div>
@@ -324,14 +324,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {canManageBusiness && (
         <form
           onSubmit={handleSaveGeneral}
-          className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 space-y-5"
+          className="bg-white rounded-lg p-6 shadow-sm border border-[#E2E8F0] space-y-5"
         >
           <div className="flex items-center space-x-2.5">
-            <div className="p-2 rounded-xl bg-emerald-50 text-emerald-700">
+            <div className="p-2 rounded-xl bg-blue-50 text-[#2878D0]">
               <Sliders className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-[#052E23]">General Settings</h3>
+              <h3 className="text-base font-extrabold text-[#142B45]">General Settings</h3>
               <p className="text-xs text-slate-500">
                 Customize expense categories, employee profile fields, and report preferences.
               </p>
@@ -339,7 +339,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           {genMsg && (
-            <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-3 text-xs font-semibold">
+            <div className="bg-green-50 border border-green-200 text-green-800 rounded-xl p-3 text-xs font-semibold">
               {genMsg}
             </div>
           )}
@@ -358,7 +358,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="text"
                 value={expenseCategoriesText}
                 onChange={(e) => setExpenseCategoriesText(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-[#052E23]"
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-[#142B45]"
               />
             </div>
             <div>
@@ -369,7 +369,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="text"
                 value={currencyLabel}
                 onChange={(e) => setCurrencyLabel(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#052E23]"
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#142B45]"
               />
             </div>
           </div>
@@ -405,9 +405,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <button
               type="submit"
               disabled={genSaving}
-              className="bg-gradient-to-r from-[#052E23] to-[#047857] hover:from-[#04241B] hover:to-[#059669] disabled:opacity-60 text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center space-x-2 cursor-pointer"
+              className="bg-[#2878D0] hover:bg-[#1E63B0] disabled:opacity-60 text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center space-x-2 cursor-pointer"
             >
-              <Save className="w-3.5 h-3.5 text-amber-300" />
+              <Save className="w-3.5 h-3.5 text-white" />
               <span>{genSaving ? 'Saving...' : 'Save General Settings'}</span>
             </button>
           </div>
@@ -415,21 +415,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       )}
 
       {/* SaaS Subscription, Monthly Invoices & Notifications */}
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 space-y-6">
+      <div className="bg-white rounded-lg p-6 shadow-sm border border-[#E2E8F0] space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center space-x-2.5">
-            <div className="p-2 rounded-xl bg-emerald-50 text-emerald-700">
+            <div className="p-2 rounded-xl bg-blue-50 text-[#2878D0]">
               <CreditCard className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-[#052E23]">Subscription Plan & Billing</h3>
+              <h3 className="text-base font-extrabold text-[#142B45]">Subscription Plan & Billing</h3>
               <p className="text-xs text-slate-500">
                 View your active FUELFLOW package, monthly invoices, and submit renewal payments.
               </p>
             </div>
           </div>
           {currentUser.subscription && (
-            <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 self-start sm:self-center">
+            <span className="px-3 py-1 rounded-full text-xs font-bold bg-green-50 text-green-700 border border-green-200 border border-[#E2E8F0] self-start sm:self-center">
               {currentUser.subscription.planName} • {currentUser.subscription.status}
             </span>
           )}
@@ -439,13 +439,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
               <p className="text-slate-400 font-bold uppercase">Monthly Package</p>
-              <p className="text-base font-black text-[#052E23] mt-1">
+              <p className="text-base font-bold text-[#142B45] mt-1">
                 PKR {currentUser.subscription.monthlyPricePkr.toLocaleString()} / mo
               </p>
             </div>
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
               <p className="text-slate-400 font-bold uppercase">Valid Until</p>
-              <p className="text-base font-black text-[#052E23] mt-1">
+              <p className="text-base font-bold text-[#142B45] mt-1">
                 {currentUser.subscription.currentPeriodEnd
                   ? currentUser.subscription.currentPeriodEnd.slice(0, 10)
                   : 'Active'}
@@ -453,14 +453,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
               <p className="text-slate-400 font-bold uppercase">User Limit</p>
-              <p className="text-base font-black text-[#052E23] mt-1">
+              <p className="text-base font-bold text-[#142B45] mt-1">
                 Up to {currentUser.subscription.maxUsers} Staff Accounts
               </p>
             </div>
           </div>
         )}
 
-        {payMsg && <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-3 text-xs font-semibold">{payMsg}</div>}
+        {payMsg && <div className="bg-green-50 border border-green-200 text-green-800 rounded-xl p-3 text-xs font-semibold">{payMsg}</div>}
         {payErr && <div className="bg-rose-50 border border-rose-200 text-rose-700 rounded-xl p-3 text-xs font-semibold">{payErr}</div>}
 
         {invoices.length > 0 && (
@@ -480,14 +480,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <tbody className="divide-y divide-slate-100">
                   {invoices.map((inv) => (
                     <tr key={inv.id}>
-                      <td className="py-2.5 px-3 font-bold text-[#052E23]">{inv.invoiceNo}</td>
+                      <td className="py-2.5 px-3 font-bold text-[#142B45]">{inv.invoiceNo}</td>
                       <td className="py-2.5 px-3">{inv.billingMonth} • {inv.plan.name}</td>
                       <td className="py-2.5 px-3 font-bold">PKR {Number(inv.amountPkr).toLocaleString()}</td>
                       <td className="py-2.5 px-3">{inv.dueDate.slice(0, 10)}</td>
                       <td className="py-2.5 px-3">
                         <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                           inv.status === 'PAID'
-                            ? 'bg-emerald-100 text-emerald-800'
+                            ? 'bg-green-50 text-green-700 border border-green-200'
                             : inv.status === 'PENDING_VERIFICATION'
                               ? 'bg-sky-100 text-sky-800'
                               : 'bg-amber-100 text-amber-800'
@@ -567,7 +567,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             />
             <button
               type="submit"
-              className="bg-[#052E23] hover:bg-emerald-900 text-white rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"
+              className="bg-[#142B45] hover:bg-[#1C3550] text-white rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"
             >
               Submit Payment Proof
             </button>
@@ -613,16 +613,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {/* Client Support & Feature Requests */}
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 space-y-6">
+      <div className="bg-white rounded-lg p-6 shadow-sm border border-[#E2E8F0] space-y-6">
         <div className="flex items-center space-x-2.5">
-          <MessageSquarePlus className="w-5 h-5 text-emerald-700" />
+          <MessageSquarePlus className="w-5 h-5 text-[#2878D0]" />
           <div>
-            <h3 className="text-lg font-bold text-[#052E23]">Support & Feature Requests</h3>
+            <h3 className="text-lg font-bold text-[#142B45]">Support & Feature Requests</h3>
             <p className="text-xs text-slate-500">Request new features or report an issue directly to the software developer.</p>
           </div>
         </div>
 
-        {msg && <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-3 text-xs font-semibold">{msg}</div>}
+        {msg && <div className="bg-green-50 border border-green-200 text-green-800 rounded-xl p-3 text-xs font-semibold">{msg}</div>}
         {err && <div className="bg-rose-50 border border-rose-200 text-rose-700 rounded-xl p-3 text-xs font-semibold">{err}</div>}
 
         <form onSubmit={handleSubmitRequest} className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
@@ -662,9 +662,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <button
               type="submit"
               disabled={submitting}
-              className="bg-gradient-to-r from-[#052E23] to-[#047857] hover:from-[#04241B] hover:to-[#059669] disabled:opacity-60 text-white px-5 py-2.5 rounded-xl text-xs font-semibold flex items-center space-x-2 cursor-pointer"
+              className="bg-[#2878D0] hover:bg-[#1E63B0] disabled:opacity-60 text-white px-5 py-2.5 rounded-xl text-xs font-semibold flex items-center space-x-2 cursor-pointer"
             >
-              <Send className="w-3.5 h-3.5 text-amber-300" />
+              <Send className="w-3.5 h-3.5 text-white" />
               <span>{submitting ? 'Sending...' : 'Submit Request'}</span>
             </button>
           </div>
@@ -677,18 +677,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div key={req.id} className="p-4 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <div>
                   <div className="flex items-center space-x-2">
-                    <span className="text-sm font-bold text-[#052E23]">{req.title}</span>
+                    <span className="text-sm font-bold text-[#142B45]">{req.title}</span>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">{req.category}</span>
                   </div>
                   <p className="text-xs text-slate-600 mt-1">{req.description}</p>
                   {req.developerNotes && (
-                    <p className="text-xs text-emerald-700 font-medium mt-1">
+                    <p className="text-xs text-[#2878D0] font-medium mt-1">
                       Developer Note: {req.developerNotes}
                       {req.implementedVersion ? ` (v${req.implementedVersion})` : ''}
                     </p>
                   )}
                 </div>
-                <span className="self-start sm:self-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                <span className="self-start sm:self-center px-3 py-1 rounded-full text-xs font-bold bg-green-50 text-green-700 border border-green-200">
                   {req.status.replace('_', ' ')}
                 </span>
               </div>

@@ -151,7 +151,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
   return (
     <div className="space-y-8 animate-fadeIn">
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+      <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
         <h2 className="text-xl font-bold text-gray-900">Fuel Inventory & Tank Storage</h2>
         <p className="text-xs text-gray-500 mt-0.5">Real-time underground tank levels, stock thresholds, and bulk tanker receipts.</p>
       </div>
@@ -162,13 +162,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         </div>
       )}
       {notice && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl p-4 text-xs font-semibold">
+        <div className="bg-green-50 border border-green-200 text-green-800 rounded-xl p-4 text-xs font-semibold">
           {notice}
         </div>
       )}
 
       {tanks.length === 0 ? (
-        <div className="bg-white rounded-2xl p-8 text-center text-sm text-gray-500 border border-gray-100">
+        <div className="bg-white rounded-lg p-8 text-center text-sm text-gray-500 border border-gray-100">
           No underground tanks configured yet.
         </div>
       ) : (
@@ -181,7 +181,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
             const isLow = stock <= threshold;
             const isPetrol = tank.fuelProduct.code === 'PETROL';
             return (
-              <div key={tank.id} className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+              <div key={tank.id} className="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
                 <div className="flex justify-between items-start mb-4">
                   <div>
                     <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${isPetrol ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'}`}>
@@ -190,7 +190,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     <h3 className="text-lg font-bold text-gray-900 mt-2">{tank.name}</h3>
                   </div>
                   <div className="text-right">
-                    <span className="text-2xl font-black text-gray-900">{stock.toLocaleString()} L</span>
+                    <span className="text-2xl font-bold text-gray-900">{stock.toLocaleString()} L</span>
                     <p className="text-xs text-gray-400">Capacity: {cap.toLocaleString()} L</p>
                   </div>
                 </div>
@@ -209,7 +209,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                       <AlertTriangle className="w-3.5 h-3.5 mr-1 text-amber-600" /> Low Stock Reorder Required
                     </span>
                   ) : (
-                    <span className="text-emerald-600 font-bold">Stock Level Safe</span>
+                    <span className="text-green-600 font-bold">Stock Level Safe</span>
                   )}
                 </div>
               </div>
@@ -219,7 +219,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       )}
 
       {canAdjustStock && (
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+        <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
           <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
             <Plus className="w-5 h-5 mr-2 text-blue-600" /> Add Underground Tank
           </h3>
@@ -266,7 +266,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       )}
 
       {canRecordDelivery && tanks.length > 0 && suppliers.length > 0 && (
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+        <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
           <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
             <Truck className="w-5 h-5 mr-2 text-blue-600" /> Record New Fuel Delivery (Tanker Arrival)
           </h3>
@@ -333,7 +333,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white py-2.5 rounded-xl text-sm font-semibold transition shadow-lg shadow-blue-600/30"
+                className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white py-2.5 rounded-xl text-sm font-semibold transition shadow-sm shadow-blue-600/30"
               >
                 {submitting ? 'Saving...' : 'Receive Fuel & Update Stock'}
               </button>
@@ -343,7 +343,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       )}
 
       {canAdjustStock && tanks.length > 0 && (
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+        <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
           <h3 className="text-lg font-bold text-gray-900 mb-4">Manual Stock Adjustment (Dip / Calibration)</h3>
           <form onSubmit={handleAdjustSubmit} className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div>
@@ -389,7 +389,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         </div>
       )}
 
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+      <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
         <h3 className="text-lg font-bold text-gray-900 mb-4">Recent Fuel Deliveries Log</h3>
         {deliveries.length === 0 ? (
           <p className="text-sm text-gray-500 py-6 text-center">No fuel deliveries recorded yet.</p>
@@ -421,7 +421,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                       </td>
                       <td className="py-3 px-4 font-mono font-bold text-gray-900">{Number(del.litresDelivered).toLocaleString()} L</td>
                       <td className="py-3 px-4">PKR {Number(del.purchasePricePerLitre).toFixed(2)}</td>
-                      <td className="py-3 px-4 font-black text-gray-900">PKR {Number(del.totalAmount).toLocaleString()}</td>
+                      <td className="py-3 px-4 font-bold text-gray-900">PKR {Number(del.totalAmount).toLocaleString()}</td>
                     </tr>
                   );
                 })}
@@ -432,9 +432,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       </div>
 
       {/* Physical Tank Dip vs System Stock */}
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 space-y-5">
+      <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-100 space-y-5">
         <div className="flex items-center space-x-2.5">
-          <Ruler className="w-5 h-5 text-emerald-700" />
+          <Ruler className="w-5 h-5 text-[#2878D0]" />
           <div>
             <h3 className="text-lg font-bold text-gray-900">Daily Physical Dip vs. System Stock</h3>
             <p className="text-xs text-gray-500">Record physical dip-stick measurement to track evaporation or variance.</p>
@@ -497,7 +497,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
             />
             <button
               type="submit"
-              className="bg-[#052E23] hover:bg-emerald-900 text-white rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"
+              className="bg-[#142B45] hover:bg-[#1C3550] text-white rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"
             >
               Record Dip
             </button>
@@ -526,7 +526,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                       </td>
                       <td className="py-2.5 px-3">{Number(d.systemLitres).toLocaleString()} L</td>
                       <td className="py-2.5 px-3 font-bold">{Number(d.physicalLitres).toLocaleString()} L</td>
-                      <td className={`py-2.5 px-3 font-black ${variance >= 0 ? 'text-emerald-700' : 'text-amber-600'}`}>
+                      <td className={`py-2.5 px-3 font-bold ${variance >= 0 ? 'text-[#2878D0]' : 'text-amber-600'}`}>
                         {variance >= 0 ? `+${variance.toLocaleString()} L` : `${variance.toLocaleString()} L`}
                       </td>
                       <td className="py-2.5 px-3 text-gray-500">{d.notes || '—'}</td>

@@ -78,7 +78,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUserId, isAdmin, ca
 
   return (
     <div className="space-y-8 animate-fadeIn">
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex justify-between items-center">
+      <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex justify-between items-center">
         <div>
           <h2 className="text-xl font-bold text-gray-900">User Accounts & Role Access</h2>
           <p className="text-xs text-gray-500 mt-0.5">Manage station Admin, Manager, and Cashier accounts with server-enforced RBAC.</p>
@@ -99,7 +99,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUserId, isAdmin, ca
       )}
 
       {canManage && (
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+        <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
           <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
             <UserPlus className="w-5 h-5 mr-2 text-blue-600" /> Create Station User
           </h3>
@@ -145,7 +145,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUserId, isAdmin, ca
         </div>
       )}
 
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+      <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
         {loading ? (
           <p className="text-sm text-gray-500 py-8 text-center">Loading station users...</p>
         ) : users.length === 0 ? (
@@ -176,7 +176,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUserId, isAdmin, ca
                     <td className="py-3 px-4">
                       <span
                         className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
-                          u.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-600'
+                          u.isActive ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-gray-200 text-gray-600'
                         }`}
                       >
                         {u.isActive ? 'Active' : 'Inactive'}
@@ -194,7 +194,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUserId, isAdmin, ca
                                 setError(null);
                                 setResetMsg(null);
                               }}
-                              className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 inline-flex items-center space-x-1 transition cursor-pointer"
+                              className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-[#E2E8F0] inline-flex items-center space-x-1 transition cursor-pointer"
                             >
                               <Sliders className="w-3 h-3" />
                               <span>{u.hasCustomPermissions ? 'Custom Access ✓' : 'Custom Access'}</span>
@@ -235,15 +235,15 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUserId, isAdmin, ca
       </div>
 
       {resetMsg && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-4 text-xs font-semibold">
+        <div className="bg-green-50 border border-green-200 text-green-800 rounded-xl p-4 text-xs font-semibold">
           {resetMsg}
         </div>
       )}
 
       {resetTarget && (
-        <div className="fixed inset-0 bg-[#052E23]/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-emerald-900/10 space-y-4">
-            <h3 className="text-lg font-extrabold text-[#052E23]">
+        <div className="fixed inset-0 bg-[#142B45]/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg max-w-md w-full p-6 shadow-md border border-[#E2E8F0] space-y-4">
+            <h3 className="text-lg font-extrabold text-[#142B45]">
               Reset Password for {resetTarget.fullName}
             </h3>
             <p className="text-xs text-slate-500">
@@ -254,7 +254,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUserId, isAdmin, ca
               placeholder="New Password (min 8 chars)"
               value={resetPasswordInput}
               onChange={(e) => setResetPasswordInput(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#052E23]"
+              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#142B45]"
             />
             <div className="flex justify-end space-x-3">
               <button
@@ -278,7 +278,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUserId, isAdmin, ca
                     }
                   })();
                 }}
-                className="px-5 py-2 rounded-xl text-xs font-bold bg-[#052E23] hover:bg-emerald-900 disabled:opacity-50 text-white cursor-pointer"
+                className="px-5 py-2 rounded-xl text-xs font-bold bg-[#142B45] hover:bg-[#1C3550] disabled:opacity-50 text-white cursor-pointer"
               >
                 Save New Password
               </button>
@@ -288,10 +288,10 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUserId, isAdmin, ca
       )}
 
       {permTarget && (
-        <div className="fixed inset-0 bg-[#052E23]/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-emerald-900/10 space-y-4 max-h-[85vh] flex flex-col">
+        <div className="fixed inset-0 bg-[#142B45]/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg max-w-2xl w-full p-6 shadow-md border border-[#E2E8F0] space-y-4 max-h-[85vh] flex flex-col">
             <div>
-              <h3 className="text-lg font-extrabold text-[#052E23]">
+              <h3 className="text-lg font-extrabold text-[#142B45]">
                 Customize Access for {permTarget.fullName}
               </h3>
               <p className="text-xs text-slate-500">
@@ -307,7 +307,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUserId, isAdmin, ca
                     key={p.key}
                     className={`flex items-start space-x-2.5 p-3 rounded-xl border text-xs cursor-pointer transition ${
                       checked
-                        ? 'bg-emerald-50 border-emerald-300 text-[#052E23]'
+                        ? 'bg-emerald-50 border-emerald-300 text-[#142B45]'
                         : 'bg-slate-50 border-slate-200 text-slate-600'
                     }`}
                   >
@@ -371,7 +371,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUserId, isAdmin, ca
                       }
                     })();
                   }}
-                  className="px-5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-[#052E23] to-[#047857] text-white cursor-pointer"
+                  className="px-5 py-2 rounded-xl text-xs font-bold bg-[#2878D0] hover:bg-[#1E63B0] text-white cursor-pointer"
                 >
                   Save Custom Access
                 </button>

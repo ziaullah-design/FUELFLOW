@@ -233,7 +233,7 @@ export const DevApp: React.FC = () => {
 
   if (checking) {
     return (
-      <div className="min-h-screen bg-[#052E23] flex items-center justify-center text-white text-sm font-semibold">
+      <div className="min-h-screen theme-dev bg-[#0B1F35] flex items-center justify-center text-[#F8FAFC] text-sm font-semibold">
         Loading Private Developer Control Panel...
       </div>
     );
@@ -266,30 +266,30 @@ export const DevApp: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F6F9F7] text-slate-900 flex flex-col lg:flex-row">
-      {/* Dark Forest Green Sidebar */}
-      <aside className="w-full lg:w-72 bg-gradient-to-b from-[#031D16] via-[#052E23] to-[#04241B] text-white flex flex-col justify-between p-5 border-r border-emerald-900/40 shadow-xl">
+    <div className="theme-dev min-h-screen bg-[#0B1F35] text-[#F8FAFC] flex flex-col lg:flex-row">
+      {/* Dark Navy Sidebar */}
+      <aside className="w-full lg:w-72 bg-[#142B45] text-[#CBD5E1] flex flex-col justify-between p-5 border-r border-[#334B63]">
         <div>
-          <div className="flex items-center space-x-3 pb-5 border-b border-white/10">
-            <div className="bg-white p-1.5 rounded-xl shadow-md flex items-center justify-center">
+          <div className="flex items-center space-x-3 pb-5 border-b border-[#334B63]">
+            <div className="bg-white p-1.5 rounded-lg flex items-center justify-center">
               <BrandLogo className="w-10 h-10" />
             </div>
             <div>
-              <h1 className="font-black text-base tracking-wide text-white">FUELFLOW OWNER</h1>
-              <p className="text-[11px] text-amber-300 font-semibold">Private Management Panel</p>
+              <h1 className="font-bold text-base tracking-wide text-white">FUELFLOW OWNER</h1>
+              <p className="text-[11px] text-[#CBD5E1] font-medium">Private Management Panel</p>
             </div>
           </div>
 
-          <nav className="mt-5 space-y-1.5">
+          <nav className="mt-5 space-y-1">
             {navItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition cursor-pointer ${
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
                   tab === item.id
-                    ? 'bg-gradient-to-r from-emerald-600 to-emerald-500 text-white shadow-md shadow-emerald-950/30'
-                    : 'text-emerald-100/80 hover:bg-white/10 hover:text-white'
+                    ? 'bg-[#2878D0] text-white font-semibold'
+                    : 'text-[#CBD5E1] hover:bg-[#1C3550] hover:text-white'
                 }`}
               >
                 <span className="flex items-center space-x-3">
@@ -297,7 +297,7 @@ export const DevApp: React.FC = () => {
                   <span>{item.label}</span>
                 </span>
                 {item.badge ? (
-                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-400 text-[#052E23]">
+                  <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-400 text-[#142B45]">
                     {item.badge}
                   </span>
                 ) : null}
@@ -306,15 +306,15 @@ export const DevApp: React.FC = () => {
           </nav>
         </div>
 
-        <div className="pt-5 border-t border-white/10 space-y-3">
-          <div className="bg-white/5 rounded-xl p-3 text-xs">
+        <div className="pt-5 border-t border-[#334B63] space-y-3">
+          <div className="bg-[#1C3550]/5 rounded-xl p-3 text-xs">
             <p className="font-bold text-white">{devUser.fullName}</p>
             <p className="text-emerald-300/80">Owner / Developer</p>
           </div>
           <button
             type="button"
             onClick={() => void handleLogout()}
-            className="w-full flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-rose-600/80 text-white text-xs font-bold transition cursor-pointer"
+            className="w-full flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl bg-[#1C3550]/10 hover:bg-rose-600/80 text-white text-xs font-bold transition cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
             <span>Sign Out Safely</span>
@@ -325,13 +325,13 @@ export const DevApp: React.FC = () => {
       {/* Main Workspace */}
       <main className="flex-1 p-6 lg:p-8 space-y-6 overflow-y-auto">
         {actionNotice && (
-          <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl p-4 text-sm font-semibold flex items-center space-x-2.5 shadow-xs">
+          <div className="bg-green-950/60 border border-green-700/60 text-green-200 rounded-lg p-4 text-sm font-semibold flex items-center space-x-2.5 shadow-xs">
             <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
             <span>{actionNotice}</span>
           </div>
         )}
         {actionError && (
-          <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 text-sm font-semibold flex items-center space-x-2.5 shadow-xs">
+          <div className="bg-red-950/50 border border-red-700/60 text-red-200 rounded-lg p-4 text-sm font-semibold flex items-center space-x-2.5 shadow-xs">
             <AlertTriangle className="w-5 h-5 text-rose-600 flex-shrink-0" />
             <span>{actionError}</span>
           </div>
@@ -340,10 +340,10 @@ export const DevApp: React.FC = () => {
         {/* 1. SIMPLIFIED DEVELOPER DASHBOARD */}
         {tab === 'overview' && dashboard && (
           <div className="space-y-6">
-            <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
-                <h2 className="text-2xl font-black text-[#052E23]">Owner Control Dashboard</h2>
-                <p className="text-sm text-slate-500 mt-0.5">
+                <h2 className="text-2xl font-bold text-[#F8FAFC]">Owner Control Dashboard</h2>
+                <p className="text-sm text-[#CBD5E1] mt-0.5">
                   Simple overview of your FUELFLOW businesses, backups, updates, and client requests.
                 </p>
               </div>
@@ -357,15 +357,15 @@ export const DevApp: React.FC = () => {
                       return `Backup created and verified (${res.fileName}).`;
                     }, 'Backup created.')
                   }
-                  className="bg-gradient-to-r from-[#052E23] to-[#047857] hover:from-[#04241B] hover:to-[#059669] disabled:opacity-60 text-white px-5 py-3 rounded-xl text-sm font-bold flex items-center space-x-2 shadow-md cursor-pointer"
+                  className="bg-[#2878D0] hover:bg-[#1E63B0] disabled:opacity-60 text-white px-5 py-3 rounded-xl text-sm font-bold flex items-center space-x-2 shadow-md cursor-pointer"
                 >
-                  <HardDrive className="w-4 h-4 text-amber-300" />
+                  <HardDrive className="w-4 h-4 text-[#CBD5E1]" />
                   <span>{busy ? 'Working...' : 'Create Backup Now'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setTab('updates')}
-                  className="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 px-5 py-3 rounded-xl text-sm font-bold flex items-center space-x-2 cursor-pointer"
+                  className="bg-amber-950/50 hover:bg-amber-950/70 text-amber-200 border border-amber-700/60 px-5 py-3 rounded-xl text-sm font-bold flex items-center space-x-2 cursor-pointer"
                 >
                   <UploadCloud className="w-4 h-4 text-amber-600" />
                   <span>Manage Updates</span>
@@ -374,75 +374,75 @@ export const DevApp: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
-              <div className="bg-gradient-to-br from-[#052E23] to-[#047857] text-white rounded-2xl p-6 shadow-md">
+              <div className="bg-[#1C3550] border border-[#334B63] text-white rounded-lg p-6 shadow-md">
                 <p className="text-xs font-bold uppercase text-emerald-200">Total Client Businesses</p>
-                <p className="text-3xl font-black mt-2">{dashboard.totalClients}</p>
+                <p className="text-3xl font-bold mt-2">{dashboard.totalClients}</p>
                 <p className="text-xs text-emerald-100 mt-1">
                   {dashboard.activeInstallations} active station(s)
                 </p>
               </div>
 
-              <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs">
-                <p className="text-xs font-bold uppercase text-slate-400">Total Registered Users</p>
-                <p className="text-3xl font-black text-[#052E23] mt-2">{dashboard.totalRegisteredUsers}</p>
-                <p className="text-xs text-slate-500 mt-1">Admins, managers & cashiers</p>
+              <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs">
+                <p className="text-xs font-bold uppercase text-[#CBD5E1]">Total Registered Users</p>
+                <p className="text-3xl font-bold text-[#F8FAFC] mt-2">{dashboard.totalRegisteredUsers}</p>
+                <p className="text-xs text-[#CBD5E1] mt-1">Admins, managers & cashiers</p>
               </div>
 
-              <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs">
-                <p className="text-xs font-bold uppercase text-slate-400">System Health</p>
-                <p className="text-2xl font-black text-emerald-700 mt-2">
+              <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs">
+                <p className="text-xs font-bold uppercase text-[#CBD5E1]">System Health</p>
+                <p className="text-2xl font-bold text-[#60A5FA] mt-2">
                   {dashboard.systemHealth.databaseConnected ? 'Healthy & Online' : 'Database Offline'}
                 </p>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-[#CBD5E1] mt-1">
                   Response time: {dashboard.systemHealth.databaseLatencyMs} ms
                 </p>
               </div>
 
-              <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs">
-                <p className="text-xs font-bold uppercase text-slate-400">Latest Backup Status</p>
-                <p className="text-xl font-black text-[#052E23] mt-2">
+              <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs">
+                <p className="text-xs font-bold uppercase text-[#CBD5E1]">Latest Backup Status</p>
+                <p className="text-xl font-bold text-[#F8FAFC] mt-2">
                   {dashboard.latestBackup ? dashboard.latestBackup.status : 'No Backup Yet'}
                 </p>
-                <p className="text-xs text-slate-500 mt-1 truncate">
+                <p className="text-xs text-[#CBD5E1] mt-1 truncate">
                   {dashboard.latestBackup
                     ? new Date(dashboard.latestBackup.createdAt).toLocaleString()
                     : 'Click Create Backup Now'}
                 </p>
               </div>
 
-              <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs">
-                <p className="text-xs font-bold uppercase text-slate-400">Current Software Version</p>
-                <p className="text-3xl font-black text-[#052E23] mt-2">v{dashboard.currentSoftwareVersion}</p>
-                <p className="text-xs text-slate-500 mt-1">FUELFLOW Station Suite</p>
+              <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs">
+                <p className="text-xs font-bold uppercase text-[#CBD5E1]">Current Software Version</p>
+                <p className="text-3xl font-bold text-[#F8FAFC] mt-2">v{dashboard.currentSoftwareVersion}</p>
+                <p className="text-xs text-[#CBD5E1] mt-1">FUELFLOW Station Suite</p>
               </div>
 
               <button
                 type="button"
                 onClick={() => setTab('requests')}
-                className="text-left bg-white hover:border-amber-400 rounded-2xl p-6 border border-emerald-900/10 shadow-xs transition cursor-pointer"
+                className="text-left bg-[#1C3550] hover:border-amber-400 rounded-lg p-6 border border-[#334B63] shadow-xs transition cursor-pointer"
               >
-                <p className="text-xs font-bold uppercase text-slate-400">Pending Client Requests</p>
-                <p className="text-3xl font-black text-amber-600 mt-2">{dashboard.pendingClientRequests}</p>
-                <p className="text-xs text-emerald-700 font-semibold mt-1">Click to review requests →</p>
+                <p className="text-xs font-bold uppercase text-[#CBD5E1]">Pending Client Requests</p>
+                <p className="text-3xl font-bold text-amber-600 mt-2">{dashboard.pendingClientRequests}</p>
+                <p className="text-xs text-[#60A5FA] font-semibold mt-1">Click to review requests →</p>
               </button>
             </div>
 
-            <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs">
-              <h3 className="text-base font-extrabold text-[#052E23] mb-4 flex items-center space-x-2">
-                <History className="w-4 h-4 text-emerald-700" />
+            <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs">
+              <h3 className="text-base font-extrabold text-[#F8FAFC] mb-4 flex items-center space-x-2">
+                <History className="w-4 h-4 text-[#60A5FA]" />
                 <span>Recent Maintenance Activity</span>
               </h3>
               {dashboard.recentMaintenance.length === 0 ? (
-                <p className="text-sm text-slate-500">No maintenance actions recorded yet.</p>
+                <p className="text-sm text-[#CBD5E1]">No maintenance actions recorded yet.</p>
               ) : (
                 <div className="space-y-3">
                   {dashboard.recentMaintenance.map((m) => (
-                    <div key={m.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:justify-between gap-1">
+                    <div key={m.id} className="p-3.5 rounded-xl bg-[#142B45] border border-[#334B63] flex flex-col sm:flex-row sm:justify-between gap-1">
                       <div>
-                        <p className="text-sm font-bold text-[#052E23]">{m.title}</p>
-                        <p className="text-xs text-slate-600">{m.notes}</p>
+                        <p className="text-sm font-bold text-[#F8FAFC]">{m.title}</p>
+                        <p className="text-xs text-[#CBD5E1]">{m.notes}</p>
                       </div>
-                      <span className="text-xs text-slate-400">{new Date(m.performedAt).toLocaleString()}</span>
+                      <span className="text-xs text-[#CBD5E1]">{new Date(m.performedAt).toLocaleString()}</span>
                     </div>
                   ))}
                 </div>
@@ -454,10 +454,10 @@ export const DevApp: React.FC = () => {
         {/* 2. BACKUP & RESTORE */}
         {tab === 'backups' && (
           <div className="space-y-6">
-            <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>
-                <h2 className="text-xl font-black text-[#052E23]">Backup & Restore Center</h2>
-                <p className="text-sm text-slate-500 mt-0.5">
+                <h2 className="text-xl font-bold text-[#F8FAFC]">Backup & Restore Center</h2>
+                <p className="text-sm text-[#CBD5E1] mt-0.5">
                   Safely save a copy of your database and business files, download copies, or restore an earlier backup.
                 </p>
               </div>
@@ -471,9 +471,9 @@ export const DevApp: React.FC = () => {
                       return `Database backup created and verified (${res.fileName}, ${formatBytes(res.sizeBytes)}).`;
                     }, 'Backup created.')
                   }
-                  className="bg-gradient-to-r from-[#052E23] to-[#047857] hover:from-[#04241B] hover:to-[#059669] disabled:opacity-60 text-white px-5 py-3 rounded-xl text-sm font-bold flex items-center space-x-2 shadow-md cursor-pointer"
+                  className="bg-[#2878D0] hover:bg-[#1E63B0] disabled:opacity-60 text-white px-5 py-3 rounded-xl text-sm font-bold flex items-center space-x-2 shadow-md cursor-pointer"
                 >
-                  <HardDrive className="w-4 h-4 text-amber-300" />
+                  <HardDrive className="w-4 h-4 text-[#CBD5E1]" />
                   <span>{busy ? 'Creating Backup...' : 'Create Backup Now'}</span>
                 </button>
                 <button
@@ -485,37 +485,37 @@ export const DevApp: React.FC = () => {
                       return 'Latest verified backup download started.';
                     }, 'Download started.')
                   }
-                  className="bg-white hover:bg-emerald-50 text-[#052E23] border border-emerald-900/20 px-5 py-3 rounded-xl text-sm font-bold flex items-center space-x-2 cursor-pointer"
+                  className="bg-[#1C3550] hover:bg-green-950/50 text-[#F8FAFC] border border-[#334B63] px-5 py-3 rounded-xl text-sm font-bold flex items-center space-x-2 cursor-pointer"
                 >
-                  <Download className="w-4 h-4 text-emerald-700" />
+                  <Download className="w-4 h-4 text-[#60A5FA]" />
                   <span>Download Latest Backup</span>
                 </button>
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs space-y-4">
-              <h3 className="text-base font-extrabold text-[#052E23]">Previous Backups</h3>
+            <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs space-y-4">
+              <h3 className="text-base font-extrabold text-[#F8FAFC]">Previous Backups</h3>
               {backups.length === 0 ? (
-                <p className="text-sm text-slate-500">No backups found yet. Click "Create Backup Now" above.</p>
+                <p className="text-sm text-[#CBD5E1]">No backups found yet. Click "Create Backup Now" above.</p>
               ) : (
                 <div className="space-y-3">
                   {backups.map((b) => (
                     <div
                       key={b.id}
-                      className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
+                      className="p-4 rounded-xl border border-[#334B63] bg-[#142B45]/70 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
                     >
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-bold text-sm text-[#052E23]">
+                          <span className="font-bold text-sm text-[#F8FAFC]">
                             {b.fileName || b.locationLabel}
                           </span>
                           <span
                             className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                               b.status === 'VERIFIED'
-                                ? 'bg-emerald-100 text-emerald-800'
+                                ? 'bg-green-950/70 text-[#93C5FD]'
                                 : b.status === 'FAILED'
-                                  ? 'bg-rose-100 text-rose-800'
-                                  : 'bg-amber-100 text-amber-800'
+                                  ? 'bg-red-950/70 text-red-200'
+                                  : 'bg-amber-950/70 text-amber-300'
                             }`}
                           >
                             {b.status}
@@ -526,7 +526,7 @@ export const DevApp: React.FC = () => {
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-slate-500 mt-1">
+                        <p className="text-xs text-[#CBD5E1] mt-1">
                           Created: {new Date(b.createdAt).toLocaleString()} • Size: {formatBytes(b.sizeBytes)}
                           {b.notes ? ` • ${b.notes}` : ''}
                         </p>
@@ -543,7 +543,7 @@ export const DevApp: React.FC = () => {
                                 return `Downloading ${b.fileName}.`;
                               }, 'Download started.')
                             }
-                            className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs font-bold text-slate-800 flex items-center space-x-1.5 cursor-pointer"
+                            className="px-3.5 py-2 rounded-xl bg-[#1C3550] hover:bg-[#142B45] border border-[#334B63] text-xs font-bold text-[#F8FAFC] flex items-center space-x-1.5 cursor-pointer"
                           >
                             <Download className="w-3.5 h-3.5" />
                             <span>Download</span>
@@ -557,7 +557,7 @@ export const DevApp: React.FC = () => {
                                 return `Backup "${b.fileName}" passed integrity verification.`;
                               }, 'Verified.')
                             }
-                            className="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold text-emerald-800 flex items-center space-x-1.5 cursor-pointer"
+                            className="px-3.5 py-2 rounded-xl bg-green-950/50 hover:bg-green-950/70 border border-green-700/60 text-xs font-bold text-[#93C5FD] flex items-center space-x-1.5 cursor-pointer"
                           >
                             <ShieldCheck className="w-3.5 h-3.5" />
                             <span>Verify</span>
@@ -569,7 +569,7 @@ export const DevApp: React.FC = () => {
                               setRestoreTarget({ id: b.id, fileName: b.fileName! });
                               setRestorePhrase('');
                             }}
-                            className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-xs font-bold text-amber-900 flex items-center space-x-1.5 cursor-pointer"
+                            className="px-3.5 py-2 rounded-xl bg-amber-950/50 hover:bg-amber-950/70 border border-amber-700/60 text-xs font-bold text-amber-200 flex items-center space-x-1.5 cursor-pointer"
                           >
                             <RotateCcw className="w-3.5 h-3.5" />
                             <span>Restore</span>
@@ -587,11 +587,11 @@ export const DevApp: React.FC = () => {
         {/* 3. SOFTWARE UPDATE MANAGER */}
         {tab === 'updates' && updatesInfo && (
           <div className="space-y-6">
-            <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>
-                <h2 className="text-xl font-black text-[#052E23]">Software Update Manager</h2>
-                <p className="text-sm text-slate-500 mt-0.5">
-                  Installed Version: <strong className="text-[#052E23]">v{updatesInfo.installedVersion}</strong>
+                <h2 className="text-xl font-bold text-[#F8FAFC]">Software Update Manager</h2>
+                <p className="text-sm text-[#CBD5E1] mt-0.5">
+                  Installed Version: <strong className="text-[#F8FAFC]">v{updatesInfo.installedVersion}</strong>
                   {' • '}
                   {updatesInfo.githubDeploymentConfigured
                     ? 'GitHub Auto-Deployment Connected'
@@ -611,24 +611,24 @@ export const DevApp: React.FC = () => {
                 }
                 className="bg-gradient-to-r from-[#052E23] to-[#047857] text-white px-5 py-3 rounded-xl text-sm font-bold flex items-center space-x-2 shadow-md cursor-pointer"
               >
-                <RefreshCw className="w-4 h-4 text-amber-300" />
+                <RefreshCw className="w-4 h-4 text-[#CBD5E1]" />
                 <span>Check for Available Updates</span>
               </button>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs space-y-4">
-                <h3 className="text-base font-extrabold text-[#052E23]">Approved Software Versions</h3>
-                <p className="text-xs text-slate-500">
+              <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs space-y-4">
+                <h3 className="text-base font-extrabold text-[#F8FAFC]">Approved Software Versions</h3>
+                <p className="text-xs text-[#CBD5E1]">
                   Installing an update automatically creates and verifies a database backup first. Updates stop safely if backup fails.
                 </p>
                 <div className="space-y-3">
                   {updatesInfo.releases.map((rel) => (
-                    <div key={rel.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                    <div key={rel.id} className="p-4 rounded-xl border border-[#334B63] bg-[#142B45] space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="font-black text-[#052E23]">v{rel.version}</span>
+                        <span className="font-bold text-[#F8FAFC]">v{rel.version}</span>
                         {rel.isCurrent ? (
-                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-green-950/70 text-[#93C5FD]">
                             Current Version
                           </span>
                         ) : (
@@ -641,33 +641,33 @@ export const DevApp: React.FC = () => {
                                 return res.message;
                               }, 'Update applied.')
                             }
-                            className="px-3.5 py-1.5 rounded-xl bg-[#052E23] hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer"
+                            className="px-3.5 py-1.5 rounded-xl bg-[#2878D0] hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer"
                           >
                             Backup & Install v{rel.version}
                           </button>
                         )}
                       </div>
-                      <p className="text-xs text-slate-600">{rel.releaseNotes}</p>
+                      <p className="text-xs text-[#CBD5E1]">{rel.releaseNotes}</p>
                     </div>
                   ))}
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs space-y-4">
-                <h3 className="text-base font-extrabold text-[#052E23]">Register Approved Update Release</h3>
+              <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs space-y-4">
+                <h3 className="text-base font-extrabold text-[#F8FAFC]">Register Approved Update Release</h3>
                 <input
                   type="text"
                   placeholder="Version number (e.g. 1.1.0)"
                   value={newRelVersion}
                   onChange={(e) => setNewRelVersion(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm"
+                  className="w-full bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
                 />
                 <textarea
                   rows={3}
                   placeholder="What changed in this update (plain English)..."
                   value={newRelNotes}
                   onChange={(e) => setNewRelNotes(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm"
+                  className="w-full bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
                 />
                 <button
                   type="button"
@@ -684,7 +684,7 @@ export const DevApp: React.FC = () => {
                       return 'Approved release added to Update Manager.';
                     }, 'Release added.')
                   }
-                  className="w-full bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white py-3 rounded-xl text-sm font-bold cursor-pointer"
+                  className="w-full bg-[#2878D0] hover:bg-[#1E63B0] disabled:opacity-50 text-white py-3 rounded-xl text-sm font-bold cursor-pointer"
                 >
                   Save Approved Release
                 </button>
@@ -696,10 +696,10 @@ export const DevApp: React.FC = () => {
         {/* 4. FEATURE MANAGER */}
         {tab === 'features' && (
           <div className="space-y-6">
-            <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
-                <h2 className="text-xl font-black text-[#052E23]">Feature & Station Settings Manager</h2>
-                <p className="text-sm text-slate-500 mt-0.5">
+                <h2 className="text-xl font-bold text-[#F8FAFC]">Feature & Station Settings Manager</h2>
+                <p className="text-sm text-[#CBD5E1] mt-0.5">
                   Turn implemented modules on or off and customize station settings without writing code.
                 </p>
               </div>
@@ -707,7 +707,7 @@ export const DevApp: React.FC = () => {
                 <select
                   value={selectedInst?.id || ''}
                   onChange={(e) => setSelectedInstId(e.target.value)}
-                  className="bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-bold text-[#052E23]"
+                  className="bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm font-bold text-[#F8FAFC]"
                 >
                   {installations.map((inst) => (
                     <option key={inst.id} value={inst.id}>
@@ -720,17 +720,17 @@ export const DevApp: React.FC = () => {
 
             {selectedInst ? (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs space-y-4">
-                  <h3 className="text-base font-extrabold text-[#052E23]">Enable / Disable Modules</h3>
+                <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs space-y-4">
+                  <h3 className="text-base font-extrabold text-[#F8FAFC]">Enable / Disable Modules</h3>
                   <div className="space-y-3">
                     {IMPLEMENTED_MODULES.map((mod) => {
                       const existing = selectedInst.featureFlags.find((f) => f.featureKey === mod.key);
                       const enabled = existing ? existing.isEnabled : true;
                       return (
-                        <div key={mod.key} className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+                        <div key={mod.key} className="p-4 rounded-xl border border-[#334B63] bg-[#142B45] flex items-center justify-between gap-3">
                           <div>
-                            <p className="text-sm font-bold text-[#052E23]">{mod.label}</p>
-                            <p className="text-xs text-slate-500">{mod.desc}</p>
+                            <p className="text-sm font-bold text-[#F8FAFC]">{mod.label}</p>
+                            <p className="text-xs text-[#CBD5E1]">{mod.desc}</p>
                           </div>
                           <button
                             type="button"
@@ -744,7 +744,7 @@ export const DevApp: React.FC = () => {
                             className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
                               enabled
                                 ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                                : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+                                : 'bg-slate-200 text-[#F8FAFC] hover:bg-slate-300'
                             }`}
                           >
                             {enabled ? 'Enabled' : 'Disabled'}
@@ -755,50 +755,50 @@ export const DevApp: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs space-y-4">
-                  <h3 className="text-base font-extrabold text-[#052E23]">Business, Employee & Report Settings</h3>
+                <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs space-y-4">
+                  <h3 className="text-base font-extrabold text-[#F8FAFC]">Business, Employee & Report Settings</h3>
                   <div>
-                    <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Station Name</label>
+                    <label className="block text-xs font-bold uppercase text-[#CBD5E1] mb-1">Station Name</label>
                     <input
                       type="text"
                       value={stationNameInput}
                       onChange={(e) => setStationNameInput(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2 text-sm"
+                      className="w-full bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2 text-sm"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">City</label>
+                      <label className="block text-xs font-bold uppercase text-[#CBD5E1] mb-1">City</label>
                       <input
                         type="text"
                         value={stationCityInput}
                         onChange={(e) => setStationCityInput(e.target.value)}
                         placeholder="e.g. Islamabad"
-                        className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2 text-sm"
+                        className="w-full bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2 text-sm"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Low-Stock Alert (L)</label>
+                      <label className="block text-xs font-bold uppercase text-[#CBD5E1] mb-1">Low-Stock Alert (L)</label>
                       <input
                         type="number"
                         value={lowStockDefault}
                         onChange={(e) => setLowStockDefault(Number(e.target.value))}
-                        className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2 text-sm"
+                        className="w-full bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2 text-sm"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold uppercase text-slate-600 mb-1">
+                    <label className="block text-xs font-bold uppercase text-[#CBD5E1] mb-1">
                       Custom Expense Categories (comma separated)
                     </label>
                     <input
                       type="text"
                       value={expenseCatsText}
                       onChange={(e) => setExpenseCatsText(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2 text-sm"
+                      className="w-full bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2 text-sm"
                     />
                   </div>
-                  <div className="grid grid-cols-2 gap-2 text-xs font-semibold text-slate-700">
+                  <div className="grid grid-cols-2 gap-2 text-xs font-semibold text-[#F8FAFC]">
                     <label className="flex items-center space-x-2">
                       <input type="checkbox" checked={showCnic} onChange={(e) => setShowCnic(e.target.checked)} />
                       <span>Show Employee CNIC</span>
@@ -825,21 +825,21 @@ export const DevApp: React.FC = () => {
                     </label>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Report Currency Label</label>
+                    <label className="block text-xs font-bold uppercase text-[#CBD5E1] mb-1">Report Currency Label</label>
                     <input
                       type="text"
                       value={currencyLabel}
                       onChange={(e) => setCurrencyLabel(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2 text-sm"
+                      className="w-full bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Receipt / Report Footer Note</label>
+                    <label className="block text-xs font-bold uppercase text-[#CBD5E1] mb-1">Receipt / Report Footer Note</label>
                     <input
                       type="text"
                       value={receiptFooter}
                       onChange={(e) => setReceiptFooter(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2 text-sm"
+                      className="w-full bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2 text-sm"
                     />
                   </div>
                   <button
@@ -879,7 +879,7 @@ export const DevApp: React.FC = () => {
                 </div>
               </div>
             ) : (
-              <div className="bg-white rounded-2xl p-6 text-sm text-slate-500 border border-slate-200">
+              <div className="bg-[#1C3550] rounded-lg p-6 text-sm text-[#CBD5E1] border border-[#334B63]">
                 Create a client installation first under "Clients & Logs" to configure its features.
               </div>
             )}
@@ -889,54 +889,54 @@ export const DevApp: React.FC = () => {
         {/* 5. CLIENT REQUESTS */}
         {tab === 'requests' && (
           <div className="space-y-6">
-            <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs">
-              <h2 className="text-xl font-black text-[#052E23]">Client Feature Requests & Support Issues</h2>
-              <p className="text-sm text-slate-500 mt-0.5">
+            <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs">
+              <h2 className="text-xl font-bold text-[#F8FAFC]">Client Feature Requests & Support Issues</h2>
+              <p className="text-sm text-[#CBD5E1] mt-0.5">
                 Review requests sent by petrol pump clients, update their status, and record which version implemented them.
               </p>
             </div>
 
             {requests.length === 0 ? (
-              <div className="bg-white rounded-2xl p-8 text-center text-sm text-slate-500 border border-slate-200">
+              <div className="bg-[#1C3550] rounded-lg p-8 text-center text-sm text-[#CBD5E1] border border-[#334B63]">
                 No client requests submitted yet. Clients can submit requests from their Settings page.
               </div>
             ) : (
               <div className="space-y-4">
                 {requests.map((req) => (
-                  <div key={req.id} className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs space-y-4">
+                  <div key={req.id} className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-base font-extrabold text-[#052E23]">{req.title}</span>
-                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">
+                          <span className="text-base font-extrabold text-[#F8FAFC]">{req.title}</span>
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#142B45] text-[#F8FAFC]">
                             {req.category}
                           </span>
-                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-green-950/70 text-[#93C5FD]">
                             {req.status.replace('_', ' ')}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-500 mt-1">
+                        <p className="text-xs text-[#CBD5E1] mt-1">
                           From: <strong>{req.station.name}</strong> ({req.submittedBy.fullName}) •{' '}
                           {new Date(req.createdAt).toLocaleString()}
                         </p>
-                        <p className="text-sm text-slate-700 mt-2">{req.description}</p>
+                        <p className="text-sm text-[#F8FAFC] mt-2">{req.description}</p>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-3 border-t border-slate-100">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-3 border-t border-[#334B63]">
                       <input
                         type="text"
                         placeholder="Developer note for client or yourself..."
                         value={reqNotes[req.id] ?? req.developerNotes ?? ''}
                         onChange={(e) => setReqNotes((prev) => ({ ...prev, [req.id]: e.target.value }))}
-                        className="md:col-span-2 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs"
+                        className="md:col-span-2 bg-[#142B45] border border-[#334B63] rounded-xl px-3.5 py-2 text-xs"
                       />
                       <input
                         type="text"
                         placeholder="Implemented version (e.g. 1.1.0)"
                         value={reqVersion[req.id] ?? req.implementedVersion ?? ''}
                         onChange={(e) => setReqVersion((prev) => ({ ...prev, [req.id]: e.target.value }))}
-                        className="bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs"
+                        className="bg-[#142B45] border border-[#334B63] rounded-xl px-3.5 py-2 text-xs"
                       />
                     </div>
 
@@ -960,8 +960,8 @@ export const DevApp: React.FC = () => {
                             nextStatus === 'COMPLETED'
                               ? 'bg-emerald-600 text-white hover:bg-emerald-700'
                               : nextStatus === 'REJECTED'
-                                ? 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100'
-                                : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
+                                ? 'bg-red-950/50 text-red-300 border border-red-700/60 hover:bg-red-950/70'
+                                : 'bg-[#142B45] text-[#F8FAFC] hover:bg-slate-200'
                           }`}
                         >
                           Mark {nextStatus.replace('_', ' ')}
@@ -979,14 +979,14 @@ export const DevApp: React.FC = () => {
         {tab === 'clients' && (
           <div className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs space-y-3">
-                <h3 className="text-base font-extrabold text-[#052E23]">Register New Client Business</h3>
+              <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs space-y-3">
+                <h3 className="text-base font-extrabold text-[#F8FAFC]">Register New Client Business</h3>
                 <input
                   type="text"
                   placeholder="Business Name (e.g. Ibn e Nasib Petroleum)"
                   value={clientName}
                   onChange={(e) => setClientName(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm"
+                  className="w-full bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
                 />
                 <div className="grid grid-cols-2 gap-3">
                   <input
@@ -994,14 +994,14 @@ export const DevApp: React.FC = () => {
                     placeholder="Owner / Contact Name"
                     value={contactName}
                     onChange={(e) => setContactName(e.target.value)}
-                    className="bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm"
+                    className="bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
                   />
                   <input
                     type="text"
                     placeholder="Phone Number"
                     value={contactPhone}
                     onChange={(e) => setContactPhone(e.target.value)}
-                    className="bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm"
+                    className="bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
                   />
                 </div>
                 <input
@@ -1009,7 +1009,7 @@ export const DevApp: React.FC = () => {
                   placeholder="City"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm"
+                  className="w-full bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
                 />
                 <button
                   type="button"
@@ -1029,18 +1029,18 @@ export const DevApp: React.FC = () => {
                       return 'New client business registered.';
                     }, 'Client created.')
                   }
-                  className="w-full bg-[#052E23] hover:bg-emerald-900 disabled:opacity-50 text-white py-2.5 rounded-xl text-sm font-bold cursor-pointer"
+                  className="w-full bg-[#2878D0] hover:bg-emerald-900 disabled:opacity-50 text-white py-2.5 rounded-xl text-sm font-bold cursor-pointer"
                 >
                   Register Client
                 </button>
               </div>
 
-              <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs space-y-3">
-                <h3 className="text-base font-extrabold text-[#052E23]">Link Station Installation</h3>
+              <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs space-y-3">
+                <h3 className="text-base font-extrabold text-[#F8FAFC]">Link Station Installation</h3>
                 <select
                   value={instClientId}
                   onChange={(e) => setInstClientId(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm"
+                  className="w-full bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
                 >
                   {clients.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -1051,7 +1051,7 @@ export const DevApp: React.FC = () => {
                 <select
                   value={instStationId}
                   onChange={(e) => setInstStationId(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm"
+                  className="w-full bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
                 >
                   <option value="">-- Optional: Link Existing Station --</option>
                   {stations.map((s) => (
@@ -1066,14 +1066,14 @@ export const DevApp: React.FC = () => {
                     placeholder="Code (e.g. INST-01)"
                     value={instCode}
                     onChange={(e) => setInstCode(e.target.value)}
-                    className="bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm"
+                    className="bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
                   />
                   <input
                     type="text"
                     placeholder="Station Label"
                     value={instName}
                     onChange={(e) => setInstName(e.target.value)}
-                    className="bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm"
+                    className="bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
                   />
                 </div>
                 <button
@@ -1094,19 +1094,19 @@ export const DevApp: React.FC = () => {
                       return 'Station installation linked.';
                     }, 'Installation created.')
                   }
-                  className="w-full bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white py-2.5 rounded-xl text-sm font-bold cursor-pointer"
+                  className="w-full bg-[#2878D0] hover:bg-[#1E63B0] disabled:opacity-50 text-white py-2.5 rounded-xl text-sm font-bold cursor-pointer"
                 >
                   Add Installation
                 </button>
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs space-y-4">
+            <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs space-y-4">
               <div>
-                <h3 className="text-base font-extrabold text-[#052E23]">
+                <h3 className="text-base font-extrabold text-[#F8FAFC]">
                   Create Station & First Admin Login
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-[#CBD5E1] mt-0.5">
                   Creates a brand-new petrol station, links it to the selected client, and sets up their login username & password for the main FUELFLOW app.
                 </p>
               </div>
@@ -1114,7 +1114,7 @@ export const DevApp: React.FC = () => {
                 <select
                   value={onboardClientId}
                   onChange={(e) => setOnboardClientId(e.target.value)}
-                  className="bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm"
+                  className="bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
                 >
                   {clients.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -1127,42 +1127,42 @@ export const DevApp: React.FC = () => {
                   placeholder="Station Code (e.g. STATION-02)"
                   value={onboardStationCode}
                   onChange={(e) => setOnboardStationCode(e.target.value)}
-                  className="bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm"
+                  className="bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
                 />
                 <input
                   type="text"
                   placeholder="Station Name (e.g. Ibn e Nasib Petroleum)"
                   value={onboardStationName}
                   onChange={(e) => setOnboardStationName(e.target.value)}
-                  className="bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm"
+                  className="bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
                 />
                 <input
                   type="text"
                   placeholder="City (optional)"
                   value={onboardCity}
                   onChange={(e) => setOnboardCity(e.target.value)}
-                  className="bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm"
+                  className="bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
                 />
                 <input
                   type="text"
                   placeholder="Admin Username (e.g. nasib.admin)"
                   value={onboardUsername}
                   onChange={(e) => setOnboardUsername(e.target.value)}
-                  className="bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm"
+                  className="bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
                 />
                 <input
                   type="text"
                   placeholder="Admin Full Name"
                   value={onboardFullName}
                   onChange={(e) => setOnboardFullName(e.target.value)}
-                  className="bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm"
+                  className="bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
                 />
                 <input
                   type="password"
                   placeholder="Admin Password (min 8 chars)"
                   value={onboardPassword}
                   onChange={(e) => setOnboardPassword(e.target.value)}
-                  className="md:col-span-2 bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm"
+                  className="md:col-span-2 bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
                 />
                 <button
                   type="button"
@@ -1195,38 +1195,38 @@ export const DevApp: React.FC = () => {
                       return `Station "${res.station.name}" created! Client can now sign in at http://localhost:5173/ with username "${res.adminUser.username}".`;
                     }, 'Station & Admin created.')
                   }
-                  className="bg-gradient-to-r from-[#052E23] to-[#047857] hover:from-[#04241B] hover:to-[#059669] disabled:opacity-50 text-white py-2.5 px-4 rounded-xl text-sm font-bold cursor-pointer"
+                  className="bg-[#2878D0] hover:bg-[#1E63B0] disabled:opacity-50 text-white py-2.5 px-4 rounded-xl text-sm font-bold cursor-pointer"
                 >
                   Create Station & Login
                 </button>
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs space-y-3">
-              <h3 className="text-base font-extrabold text-[#052E23]">Recent System Errors & Developer Audit Trail</h3>
+            <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs space-y-3">
+              <h3 className="text-base font-extrabold text-[#F8FAFC]">Recent System Errors & Developer Audit Trail</h3>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <p className="text-xs font-bold uppercase text-slate-400">System Errors ({errors.length})</p>
+                  <p className="text-xs font-bold uppercase text-[#CBD5E1]">System Errors ({errors.length})</p>
                   {errors.length === 0 ? (
-                    <p className="text-xs text-emerald-700 font-semibold">No system errors recorded.</p>
+                    <p className="text-xs text-[#60A5FA] font-semibold">No system errors recorded.</p>
                   ) : (
                     errors.slice(0, 6).map((err) => (
-                      <div key={err.id} className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs">
-                        <p className="font-bold text-rose-800">{err.source} • {err.severity}</p>
-                        <p className="text-rose-700 mt-0.5">{err.message}</p>
+                      <div key={err.id} className="p-3 rounded-xl bg-red-950/50 border border-red-700/60 text-xs">
+                        <p className="font-bold text-red-200">{err.source} • {err.severity}</p>
+                        <p className="text-red-300 mt-0.5">{err.message}</p>
                       </div>
                     ))
                   )}
                 </div>
                 <div className="space-y-2">
-                  <p className="text-xs font-bold uppercase text-slate-400">Developer Audit Log</p>
+                  <p className="text-xs font-bold uppercase text-[#CBD5E1]">Developer Audit Log</p>
                   {auditLogs.slice(0, 6).map((log) => (
-                    <div key={log.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs flex justify-between gap-2">
+                    <div key={log.id} className="p-3 rounded-xl bg-[#142B45] border border-[#334B63] text-xs flex justify-between gap-2">
                       <div>
-                        <p className="font-bold text-[#052E23]">{log.action.replace(/_/g, ' ')}</p>
-                        <p className="text-slate-500">By {log.developer.fullName}</p>
+                        <p className="font-bold text-[#F8FAFC]">{log.action.replace(/_/g, ' ')}</p>
+                        <p className="text-[#CBD5E1]">By {log.developer.fullName}</p>
                       </div>
-                      <span className="text-slate-400">{new Date(log.createdAt).toLocaleString()}</span>
+                      <span className="text-[#CBD5E1]">{new Date(log.createdAt).toLocaleString()}</span>
                     </div>
                   ))}
                 </div>
@@ -1238,12 +1238,12 @@ export const DevApp: React.FC = () => {
         {/* SAAS SUBSCRIPTIONS, BILLING & REVENUE */}
         {tab === 'subscriptions' && (
           <div className="space-y-6">
-            <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>
-                <h2 className="text-xl font-black text-[#052E23]">
+                <h2 className="text-xl font-bold text-[#F8FAFC]">
                   SaaS Subscriptions, Billing & Revenue Control
                 </h2>
-                <p className="text-sm text-slate-500 mt-0.5">
+                <p className="text-sm text-[#CBD5E1] mt-0.5">
                   Manage Basic, Standard & Premium packages, verify client payments, and automate expiry suspension.
                 </p>
               </div>
@@ -1258,47 +1258,47 @@ export const DevApp: React.FC = () => {
                 }
                 className="bg-gradient-to-r from-[#052E23] to-[#047857] text-white px-5 py-3 rounded-xl text-sm font-bold flex items-center space-x-2 shadow-md cursor-pointer"
               >
-                <RefreshCw className="w-4 h-4 text-amber-300" />
+                <RefreshCw className="w-4 h-4 text-[#CBD5E1]" />
                 <span>Run Expiry & Auto-Suspend Check</span>
               </button>
             </div>
 
             {revenue && (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                <div className="bg-gradient-to-br from-[#052E23] to-[#047857] text-white rounded-2xl p-5 shadow-md">
+                <div className="bg-[#1C3550] border border-[#334B63] text-white rounded-lg p-5 shadow-md">
                   <p className="text-xs font-bold uppercase text-emerald-200">Monthly Recurring Revenue (MRR)</p>
-                  <p className="text-2xl font-black mt-1">PKR {revenue.mrrPkr.toLocaleString()}</p>
+                  <p className="text-2xl font-bold mt-1">PKR {revenue.mrrPkr.toLocaleString()}</p>
                   <p className="text-xs text-emerald-100 mt-1">
                     {revenue.counts.active} Active • {revenue.counts.trial} Trial
                   </p>
                 </div>
-                <div className="bg-white rounded-2xl p-5 border border-emerald-900/10 shadow-xs">
-                  <p className="text-xs font-bold uppercase text-slate-400">Total Collected Revenue</p>
-                  <p className="text-2xl font-black text-emerald-700 mt-1">PKR {revenue.totalCollectedPkr.toLocaleString()}</p>
-                  <p className="text-xs text-slate-500 mt-1">Paid subscription invoices</p>
+                <div className="bg-[#1C3550] rounded-lg p-5 border border-[#334B63] shadow-xs">
+                  <p className="text-xs font-bold uppercase text-[#CBD5E1]">Total Collected Revenue</p>
+                  <p className="text-2xl font-bold text-[#60A5FA] mt-1">PKR {revenue.totalCollectedPkr.toLocaleString()}</p>
+                  <p className="text-xs text-[#CBD5E1] mt-1">Paid subscription invoices</p>
                 </div>
-                <div className="bg-white rounded-2xl p-5 border border-emerald-900/10 shadow-xs">
-                  <p className="text-xs font-bold uppercase text-slate-400">Unpaid / Pending Invoices</p>
-                  <p className="text-2xl font-black text-amber-600 mt-1">PKR {revenue.unpaidPkr.toLocaleString()}</p>
-                  <p className="text-xs text-slate-500 mt-1">
+                <div className="bg-[#1C3550] rounded-lg p-5 border border-[#334B63] shadow-xs">
+                  <p className="text-xs font-bold uppercase text-[#CBD5E1]">Unpaid / Pending Invoices</p>
+                  <p className="text-2xl font-bold text-amber-600 mt-1">PKR {revenue.unpaidPkr.toLocaleString()}</p>
+                  <p className="text-xs text-[#CBD5E1] mt-1">
                     {revenue.counts.pastDue} Past Due • {revenue.counts.suspended} Suspended
                   </p>
                 </div>
-                <div className="bg-white rounded-2xl p-5 border border-emerald-900/10 shadow-xs">
-                  <p className="text-xs font-bold uppercase text-slate-400">Pending Payment Approvals</p>
-                  <p className="text-2xl font-black text-[#052E23] mt-1">{revenue.pendingVerifications}</p>
-                  <p className="text-xs text-slate-500 mt-1">Awaiting Super Admin review</p>
+                <div className="bg-[#1C3550] rounded-lg p-5 border border-[#334B63] shadow-xs">
+                  <p className="text-xs font-bold uppercase text-[#CBD5E1]">Pending Payment Approvals</p>
+                  <p className="text-2xl font-bold text-[#F8FAFC] mt-1">{revenue.pendingVerifications}</p>
+                  <p className="text-xs text-[#CBD5E1] mt-1">Awaiting Super Admin review</p>
                 </div>
               </div>
             )}
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs space-y-4">
-                <h3 className="text-base font-extrabold text-[#052E23]">Assign Subscription Package</h3>
+              <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs space-y-4">
+                <h3 className="text-base font-extrabold text-[#F8FAFC]">Assign Subscription Package</h3>
                 <select
                   value={subInstId}
                   onChange={(e) => setSubInstId(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm"
+                  className="w-full bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
                 >
                   {installations.map((i) => (
                     <option key={i.id} value={i.id}>
@@ -1310,7 +1310,7 @@ export const DevApp: React.FC = () => {
                   <select
                     value={subPlanCode}
                     onChange={(e) => setSubPlanCode(e.target.value as 'BASIC' | 'STANDARD' | 'PREMIUM')}
-                    className="bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-bold"
+                    className="bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm font-bold"
                   >
                     {plans.map((p) => (
                       <option key={p.id} value={p.code}>
@@ -1323,7 +1323,7 @@ export const DevApp: React.FC = () => {
                     onChange={(e) =>
                       setSubStatus(e.target.value as 'ACTIVE' | 'TRIAL' | 'PAST_DUE' | 'SUSPENDED')
                     }
-                    className="bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-bold"
+                    className="bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm font-bold"
                   >
                     <option value="ACTIVE">ACTIVE</option>
                     <option value="TRIAL">TRIAL</option>
@@ -1344,18 +1344,18 @@ export const DevApp: React.FC = () => {
                       return `Assigned ${subPlanCode} (${subStatus}) for 30 days.`;
                     }, 'Plan updated.')
                   }
-                  className="w-full bg-[#052E23] hover:bg-emerald-900 text-white py-2.5 rounded-xl text-sm font-bold cursor-pointer"
+                  className="w-full bg-[#2878D0] hover:bg-emerald-900 text-white py-2.5 rounded-xl text-sm font-bold cursor-pointer"
                 >
                   Save Package & Status
                 </button>
               </div>
 
-              <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs space-y-4">
-                <h3 className="text-base font-extrabold text-[#052E23]">Generate Monthly Invoice</h3>
+              <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs space-y-4">
+                <h3 className="text-base font-extrabold text-[#F8FAFC]">Generate Monthly Invoice</h3>
                 <select
                   value={invInstId}
                   onChange={(e) => setInvInstId(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm"
+                  className="w-full bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
                 >
                   {installations.map((i) => (
                     <option key={i.id} value={i.id}>
@@ -1367,7 +1367,7 @@ export const DevApp: React.FC = () => {
                   type="month"
                   value={invMonth}
                   onChange={(e) => setInvMonth(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-bold"
+                  className="w-full bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm font-bold"
                 />
                 <button
                   type="button"
@@ -1382,7 +1382,7 @@ export const DevApp: React.FC = () => {
                       return `Monthly invoice generated for ${invMonth}.`;
                     }, 'Invoice generated.')
                   }
-                  className="w-full bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 rounded-xl text-sm font-bold cursor-pointer"
+                  className="w-full bg-[#2878D0] hover:bg-[#1E63B0] text-white py-2.5 rounded-xl text-sm font-bold cursor-pointer"
                 >
                   Create Monthly Invoice
                 </button>
@@ -1390,11 +1390,11 @@ export const DevApp: React.FC = () => {
             </div>
 
             {/* Active Tenant Subscriptions Table */}
-            <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs space-y-3">
-              <h3 className="text-base font-extrabold text-[#052E23]">Tenant Subscriptions</h3>
+            <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs space-y-3">
+              <h3 className="text-base font-extrabold text-[#F8FAFC]">Tenant Subscriptions</h3>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+                  <thead className="bg-[#142B45] text-[#CBD5E1] uppercase border-b border-[#334B63]">
                     <tr>
                       <th className="py-2.5 px-3">Station & Client</th>
                       <th className="py-2.5 px-3">Plan</th>
@@ -1407,8 +1407,8 @@ export const DevApp: React.FC = () => {
                     {subscriptions.map((s) => (
                       <tr key={s.id}>
                         <td className="py-3 px-3">
-                          <p className="font-bold text-[#052E23]">{s.installation.name}</p>
-                          <p className="text-slate-500">{s.installation.client.name} • {s.installation.client.contactPhone}</p>
+                          <p className="font-bold text-[#F8FAFC]">{s.installation.name}</p>
+                          <p className="text-[#CBD5E1]">{s.installation.client.name} • {s.installation.client.contactPhone}</p>
                         </td>
                         <td className="py-3 px-3 font-bold">
                           {s.plan.name} (PKR {Number(s.plan.monthlyPricePkr).toLocaleString()})
@@ -1416,10 +1416,10 @@ export const DevApp: React.FC = () => {
                         <td className="py-3 px-3">
                           <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                             s.status === 'ACTIVE'
-                              ? 'bg-emerald-100 text-emerald-800'
+                              ? 'bg-green-950/70 text-[#93C5FD]'
                               : s.status === 'SUSPENDED'
-                                ? 'bg-rose-100 text-rose-800'
-                                : 'bg-amber-100 text-amber-800'
+                                ? 'bg-red-950/70 text-red-200'
+                                : 'bg-amber-950/70 text-amber-300'
                           }`}>
                             {s.status}
                           </span>
@@ -1443,7 +1443,7 @@ export const DevApp: React.FC = () => {
                             className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
                               s.status === 'SUSPENDED'
                                 ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                                : 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100'
+                                : 'bg-red-950/50 text-red-300 border border-red-700/60 hover:bg-red-950/70'
                             }`}
                           >
                             {s.status === 'SUSPENDED' ? 'Reactivate' : 'Suspend'}
@@ -1457,21 +1457,21 @@ export const DevApp: React.FC = () => {
             </div>
 
             {/* Invoices & Payment Verification */}
-            <div className="bg-white rounded-2xl p-6 border border-emerald-900/10 shadow-xs space-y-3">
-              <h3 className="text-base font-extrabold text-[#052E23]">Invoices & Payment Verification</h3>
+            <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs space-y-3">
+              <h3 className="text-base font-extrabold text-[#F8FAFC]">Invoices & Payment Verification</h3>
               {invoices.length === 0 ? (
-                <p className="text-xs text-slate-500">No subscription invoices generated yet.</p>
+                <p className="text-xs text-[#CBD5E1]">No subscription invoices generated yet.</p>
               ) : (
                 <div className="space-y-3">
                   {invoices.map((inv) => {
                     const pendingPay = inv.payments.find((p) => p.status === 'PENDING');
                     return (
-                      <div key={inv.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                      <div key={inv.id} className="p-4 rounded-xl border border-[#334B63] bg-[#142B45] flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                         <div>
-                          <p className="font-bold text-sm text-[#052E23]">
+                          <p className="font-bold text-sm text-[#F8FAFC]">
                             {inv.invoiceNo} • {inv.installation.name} ({inv.billingMonth})
                           </p>
-                          <p className="text-xs text-slate-600">
+                          <p className="text-xs text-[#CBD5E1]">
                             PKR {Number(inv.amountPkr).toLocaleString()} • Status: <strong>{inv.status.replace('_', ' ')}</strong>
                             {pendingPay ? ` • Ref: ${pendingPay.referenceNo} (${pendingPay.paymentMethod})` : ''}
                           </p>
@@ -1487,7 +1487,7 @@ export const DevApp: React.FC = () => {
                                   return `Payment verified! ${inv.installation.name} renewed for 30 days.`;
                                 }, 'Payment verified.')
                               }
-                              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                              className="px-4 py-2 rounded-xl bg-[#2878D0] hover:bg-[#1E63B0] text-white text-xs font-bold cursor-pointer"
                             >
                               Verify & Renew 30 Days
                             </button>
@@ -1500,7 +1500,7 @@ export const DevApp: React.FC = () => {
                                   return 'Payment rejected.';
                                 }, 'Payment rejected.')
                               }
-                              className="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer"
+                              className="px-4 py-2 rounded-xl bg-red-950/50 hover:bg-red-950/70 text-red-300 border border-red-700/60 text-xs font-bold cursor-pointer"
                             >
                               Reject
                             </button>
@@ -1518,17 +1518,17 @@ export const DevApp: React.FC = () => {
 
       {/* Strong Confirmation Modal for Database Restore */}
       {restoreTarget && (
-        <div className="fixed inset-0 bg-[#052E23]/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-amber-300 space-y-4">
-            <div className="flex items-center space-x-3 text-amber-800">
+        <div className="fixed inset-0 bg-[#2878D0]/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-[#1C3550] rounded-lg max-w-md w-full p-6 shadow-md border border-amber-700/60 space-y-4">
+            <div className="flex items-center space-x-3 text-amber-300">
               <Sparkles className="w-6 h-6 text-amber-500" />
-              <h3 className="text-lg font-black text-[#052E23]">Confirm Database Restore</h3>
+              <h3 className="text-lg font-bold text-[#F8FAFC]">Confirm Database Restore</h3>
             </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-xs text-[#CBD5E1] leading-relaxed">
               You are about to restore the database from <strong>{restoreTarget.fileName}</strong>. A fresh safety backup will be created automatically before restoring, just in case.
             </p>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label className="block text-xs font-bold text-[#F8FAFC] mb-1">
                 Type <strong>RESTORE BACKUP</strong> to confirm:
               </label>
               <input
@@ -1536,14 +1536,14 @@ export const DevApp: React.FC = () => {
                 value={restorePhrase}
                 onChange={(e) => setRestorePhrase(e.target.value)}
                 placeholder="RESTORE BACKUP"
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-bold text-[#052E23]"
+                className="w-full bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm font-bold text-[#F8FAFC]"
               />
             </div>
             <div className="flex justify-end space-x-3 pt-2">
               <button
                 type="button"
                 onClick={() => setRestoreTarget(null)}
-                className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl text-xs font-bold text-[#CBD5E1] hover:bg-[#142B45] cursor-pointer"
               >
                 Cancel
               </button>

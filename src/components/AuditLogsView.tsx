@@ -20,11 +20,11 @@ function formatChangeDetails(log: AuditLogApi): React.ReactNode {
   if (prev && next && prevAmt !== undefined && nextAmt !== undefined) {
     return (
       <div className="space-y-1">
-        <p className="font-bold text-[#052E23]">
+        <p className="font-bold text-[#142B45]">
           {log.actor.fullName} edited{' '}
           <span className="text-rose-600 line-through">PKR {Number(prevAmt).toLocaleString()}</span>
           {' → '}
-          <span className="text-emerald-700">PKR {Number(nextAmt).toLocaleString()}</span>
+          <span className="text-[#2878D0]">PKR {Number(nextAmt).toLocaleString()}</span>
         </p>
         {prev.litres !== undefined && next.litres !== undefined && prev.litres !== next.litres && (
           <p className="text-[11px] text-slate-600">
@@ -80,10 +80,10 @@ export const AuditLogsView: React.FC = () => {
 
   return (
     <div className="space-y-8 animate-fadeIn">
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-emerald-900/10 flex justify-between items-center">
+      <div className="bg-white p-6 rounded-lg shadow-sm border border-[#E2E8F0] flex justify-between items-center">
         <div>
-          <h2 className="text-xl font-bold text-[#052E23] flex items-center">
-            <ShieldAlert className="w-5 h-5 mr-2 text-emerald-700" /> Financial & Operational Audit Trail
+          <h2 className="text-xl font-bold text-[#142B45] flex items-center">
+            <ShieldAlert className="w-5 h-5 mr-2 text-[#2878D0]" /> Financial & Operational Audit Trail
           </h2>
           <p className="text-xs text-gray-500 mt-0.5">
             Complete record of edits, reversals, and station changes with user, reason, date, and time.
@@ -104,7 +104,7 @@ export const AuditLogsView: React.FC = () => {
         </div>
       )}
 
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10">
+      <div className="bg-white rounded-lg p-6 shadow-sm border border-[#E2E8F0]">
         {loading ? (
           <p className="text-sm text-gray-500 py-8 text-center">Loading audit trail...</p>
         ) : logs.length === 0 ? (
@@ -138,7 +138,7 @@ export const AuditLogsView: React.FC = () => {
                             ? 'bg-amber-100 text-amber-800'
                             : log.action.includes('VOIDED') || log.action.includes('REVERSED')
                               ? 'bg-rose-100 text-rose-800'
-                              : 'bg-emerald-50 text-emerald-800'
+                              : 'bg-blue-50 text-[#2878D0]'
                         }`}
                       >
                         {log.action.replace(/_/g, ' ')}

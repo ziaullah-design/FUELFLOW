@@ -146,13 +146,13 @@ export const PosView: React.FC<PosViewProps> = ({
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-emerald-900/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="bg-white p-6 rounded-lg shadow-sm border border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center space-x-3">
-          <div className="p-3 rounded-xl bg-gradient-to-br from-[#052E23] to-emerald-700 text-amber-300 shadow-sm">
+          <div className="p-3 rounded-xl bg-[#142B45] text-white shadow-sm">
             <ShoppingBag className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-xl font-extrabold text-[#052E23]">POS — Lubricants, Filters & Shop</h2>
+            <h2 className="text-xl font-extrabold text-[#142B45]">POS — Lubricants, Filters & Shop</h2>
             <p className="text-xs text-slate-500">
               Sell engine oil, coolant, filters, and shop items with automatic shift cash & receipt printing.
             </p>
@@ -161,13 +161,13 @@ export const PosView: React.FC<PosViewProps> = ({
       </div>
 
       {error && <div className="bg-rose-50 border border-rose-200 text-rose-700 rounded-xl p-4 text-xs font-semibold">{error}</div>}
-      {success && <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-4 text-xs font-semibold">{success}</div>}
+      {success && <div className="bg-green-50 border border-green-200 text-green-800 rounded-xl p-4 text-xs font-semibold">{success}</div>}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {canSell && (
-          <form onSubmit={handleRecordSale} className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 space-y-4">
-            <h3 className="text-base font-extrabold text-[#052E23] flex items-center space-x-2">
-              <ShoppingCart className="w-4 h-4 text-emerald-700" />
+          <form onSubmit={handleRecordSale} className="bg-white rounded-lg p-6 shadow-sm border border-[#E2E8F0] space-y-4">
+            <h3 className="text-base font-extrabold text-[#142B45] flex items-center space-x-2">
+              <ShoppingCart className="w-4 h-4 text-[#2878D0]" />
               <span>Quick POS Sale</span>
             </h3>
 
@@ -176,7 +176,7 @@ export const PosView: React.FC<PosViewProps> = ({
               <select
                 value={selectedProduct?.id || ''}
                 onChange={(e) => setSelectedProductId(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#052E23]"
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#142B45]"
               >
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -194,7 +194,7 @@ export const PosView: React.FC<PosViewProps> = ({
                   min={1}
                   value={quantity}
                   onChange={(e) => setQuantity(Math.max(1, Number(e.target.value)))}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-bold text-[#052E23]"
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-bold text-[#142B45]"
                 />
               </div>
               <div>
@@ -202,7 +202,7 @@ export const PosView: React.FC<PosViewProps> = ({
                 <select
                   value={paymentMode}
                   onChange={(e) => setPaymentMode(e.target.value as 'CASH' | 'CREDIT')}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#052E23]"
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#142B45]"
                 >
                   <option value="CASH">CASH</option>
                   <option value="CREDIT">CREDIT (Fleet Account)</option>
@@ -216,7 +216,7 @@ export const PosView: React.FC<PosViewProps> = ({
                 <select
                   value={customerId}
                   onChange={(e) => setCustomerId(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-[#052E23]"
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-[#142B45]"
                 >
                   {customers.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -227,26 +227,26 @@ export const PosView: React.FC<PosViewProps> = ({
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-3 items-center bg-emerald-50 border border-emerald-200 rounded-xl p-4">
+            <div className="grid grid-cols-2 gap-3 items-center bg-emerald-50 border border-[#E2E8F0] rounded-xl p-4">
               <div>
-                <p className="text-[11px] font-bold uppercase text-emerald-700">Sale Date</p>
+                <p className="text-[11px] font-bold uppercase text-[#2878D0]">Sale Date</p>
                 <input
                   type="date"
                   value={saleDate}
                   onChange={(e) => setSaleDate(e.target.value)}
-                  className="bg-transparent text-xs font-bold text-[#052E23] mt-1 focus:outline-none"
+                  className="bg-transparent text-xs font-bold text-[#142B45] mt-1 focus:outline-none"
                 />
               </div>
               <div className="text-right">
-                <p className="text-[11px] font-bold uppercase text-emerald-700">Total Amount</p>
-                <p className="text-xl font-black text-[#052E23]">PKR {computedTotal.toLocaleString()}</p>
+                <p className="text-[11px] font-bold uppercase text-[#2878D0]">Total Amount</p>
+                <p className="text-xl font-bold text-[#142B45]">PKR {computedTotal.toLocaleString()}</p>
               </div>
             </div>
 
             <button
               type="submit"
               disabled={savingSale || !selectedProduct}
-              className="w-full bg-gradient-to-r from-[#052E23] to-[#047857] hover:from-[#04241B] hover:to-[#059669] disabled:opacity-50 text-white py-3 rounded-xl text-sm font-bold cursor-pointer"
+              className="w-full bg-[#2878D0] hover:bg-[#1E63B0] disabled:opacity-50 text-white py-3 rounded-xl text-sm font-bold cursor-pointer"
             >
               {savingSale ? 'Recording Sale...' : 'Complete POS Sale'}
             </button>
@@ -254,9 +254,9 @@ export const PosView: React.FC<PosViewProps> = ({
         )}
 
         {canManageStock && (
-          <form onSubmit={handleCreateItem} className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 space-y-4">
-            <h3 className="text-base font-extrabold text-[#052E23] flex items-center space-x-2">
-              <PackagePlus className="w-4 h-4 text-emerald-700" />
+          <form onSubmit={handleCreateItem} className="bg-white rounded-lg p-6 shadow-sm border border-[#E2E8F0] space-y-4">
+            <h3 className="text-base font-extrabold text-[#142B45] flex items-center space-x-2">
+              <PackagePlus className="w-4 h-4 text-[#2878D0]" />
               <span>Add POS / Lubricant Item</span>
             </h3>
 
@@ -267,7 +267,7 @@ export const PosView: React.FC<PosViewProps> = ({
                 placeholder="e.g. Shell Rimula R4 4L"
                 value={itemName}
                 onChange={(e) => setItemName(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-[#052E23]"
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-[#142B45]"
               />
             </div>
 
@@ -277,7 +277,7 @@ export const PosView: React.FC<PosViewProps> = ({
                 <select
                   value={itemCategory}
                   onChange={(e) => setItemCategory(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm text-[#052E23]"
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm text-[#142B45]"
                 >
                   <option value="LUBRICANT">Lubricant</option>
                   <option value="FILTER">Filter</option>
@@ -291,7 +291,7 @@ export const PosView: React.FC<PosViewProps> = ({
                   type="number"
                   value={itemPrice}
                   onChange={(e) => setItemPrice(Number(e.target.value))}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold text-[#052E23]"
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold text-[#142B45]"
                 />
               </div>
               <div>
@@ -300,7 +300,7 @@ export const PosView: React.FC<PosViewProps> = ({
                   type="number"
                   value={itemStock}
                   onChange={(e) => setItemStock(Number(e.target.value))}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold text-[#052E23]"
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold text-[#142B45]"
                 />
               </div>
             </div>
@@ -308,7 +308,7 @@ export const PosView: React.FC<PosViewProps> = ({
             <button
               type="submit"
               disabled={savingItem}
-              className="w-full bg-[#052E23] hover:bg-emerald-900 disabled:opacity-50 text-white py-3 rounded-xl text-sm font-bold cursor-pointer"
+              className="w-full bg-[#142B45] hover:bg-[#1C3550] disabled:opacity-50 text-white py-3 rounded-xl text-sm font-bold cursor-pointer"
             >
               {savingItem ? 'Adding...' : 'Add Item to POS'}
             </button>
@@ -317,8 +317,8 @@ export const PosView: React.FC<PosViewProps> = ({
       </div>
 
       {/* Recent POS Sales with Print Receipt */}
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 space-y-4">
-        <h3 className="text-base font-extrabold text-[#052E23]">Recent POS Sales</h3>
+      <div className="bg-white rounded-lg p-6 shadow-sm border border-[#E2E8F0] space-y-4">
+        <h3 className="text-base font-extrabold text-[#142B45]">Recent POS Sales</h3>
         {loading ? (
           <p className="text-xs text-slate-500">Loading POS sales...</p>
         ) : sales.length === 0 ? (
@@ -340,7 +340,7 @@ export const PosView: React.FC<PosViewProps> = ({
                 {sales.map((s) => (
                   <tr key={s.id}>
                     <td className="py-3 text-slate-600">{String(s.saleDate).slice(0, 10)}</td>
-                    <td className="py-3 font-bold text-[#052E23]">
+                    <td className="py-3 font-bold text-[#142B45]">
                       <p>{s.product.name}</p>
                       {s.editedByName && (
                         <p className="text-[11px] font-normal text-slate-400 italic mt-0.5">
@@ -351,17 +351,17 @@ export const PosView: React.FC<PosViewProps> = ({
                     </td>
                     <td className="py-3">{s.quantity}</td>
                     <td className="py-3">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${s.paymentMode === 'CASH' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${s.paymentMode === 'CASH' ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-amber-100 text-amber-800'}`}>
                         {s.paymentMode}
                       </span>
                     </td>
-                    <td className="py-3 font-bold text-[#052E23]">PKR {Number(s.totalAmount).toLocaleString()}</td>
+                    <td className="py-3 font-bold text-[#142B45]">PKR {Number(s.totalAmount).toLocaleString()}</td>
                     <td className="py-3 text-right">
                       <div className="inline-flex items-center space-x-2">
                         <button
                           type="button"
                           onClick={() => handlePrintPosReceipt(s)}
-                          className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 text-[#052E23] font-bold cursor-pointer"
+                          className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-[#142B45] font-bold cursor-pointer"
                         >
                           <Printer className="w-3.5 h-3.5" />
                           <span>Print</span>
@@ -375,7 +375,7 @@ export const PosView: React.FC<PosViewProps> = ({
                             setEditCustId(s.customerId || customers[0]?.id || '');
                             setEditReason('');
                           }}
-                          className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 text-[#052E23] font-bold cursor-pointer"
+                          className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-[#142B45] font-bold cursor-pointer"
                         >
                           <Edit3 className="w-3 h-3" />
                           <span>Edit</span>
@@ -414,9 +414,9 @@ export const PosView: React.FC<PosViewProps> = ({
       </div>
 
       {editPos && (
-        <div className="fixed inset-0 bg-[#052E23]/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-emerald-900/10 space-y-4">
-            <h3 className="text-lg font-extrabold text-[#052E23]">Edit POS Sale — {editPos.product.name}</h3>
+        <div className="fixed inset-0 bg-[#142B45]/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg max-w-md w-full p-6 shadow-md border border-[#E2E8F0] space-y-4">
+            <h3 className="text-lg font-extrabold text-[#142B45]">Edit POS Sale — {editPos.product.name}</h3>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Quantity</label>
@@ -493,7 +493,7 @@ export const PosView: React.FC<PosViewProps> = ({
                     }
                   })();
                 }}
-                className="px-5 py-2 rounded-xl text-xs font-bold bg-[#052E23] hover:bg-emerald-900 disabled:opacity-50 text-white cursor-pointer"
+                className="px-5 py-2 rounded-xl text-xs font-bold bg-[#142B45] hover:bg-[#1C3550] disabled:opacity-50 text-white cursor-pointer"
               >
                 Save Correction
               </button>

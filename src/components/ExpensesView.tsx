@@ -64,7 +64,7 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({
 
   return (
     <div className="space-y-8 animate-fadeIn">
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+      <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
         <h2 className="text-xl font-bold text-gray-900">Station Expense Management</h2>
         <p className="text-xs text-gray-500 mt-0.5">Track daily operational expenses, utility bills, and maintenance costs.</p>
       </div>
@@ -75,13 +75,13 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({
         </div>
       )}
       {notice && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl p-4 text-xs font-semibold">
+        <div className="bg-green-50 border border-green-200 text-green-800 rounded-xl p-4 text-xs font-semibold">
           {notice}
         </div>
       )}
 
       {canCreate && (
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+        <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
           <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
             <WalletCards className="w-5 h-5 mr-2 text-blue-600" /> Record New Expense
           </h3>
@@ -138,7 +138,7 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white py-2.5 rounded-xl text-sm font-semibold transition shadow-lg shadow-blue-600/30 flex items-center justify-center space-x-2"
+                className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white py-2.5 rounded-xl text-sm font-semibold transition shadow-sm shadow-blue-600/30 flex items-center justify-center space-x-2"
               >
                 <Plus className="w-4 h-4" />
                 <span>{submitting ? 'Recording...' : 'Record Expense'}</span>
@@ -148,7 +148,7 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({
         </div>
       )}
 
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+      <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
         <h3 className="text-lg font-bold text-gray-900 mb-4">Station Expenses Log</h3>
         {expenses.length === 0 ? (
           <p className="text-sm text-gray-500 py-6 text-center">No expenses recorded yet.</p>
@@ -184,7 +184,7 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({
                     </td>
                     <td className="py-3 px-4 font-semibold text-gray-900">{exp.paidTo}</td>
                     <td className="py-3 px-4 text-xs text-gray-500">{exp.notes || '—'}</td>
-                    <td className="py-3 px-4 text-right font-black text-amber-600">
+                    <td className="py-3 px-4 text-right font-bold text-amber-600">
                       PKR {Number(exp.amount).toLocaleString()}
                     </td>
                     <td className="py-3 px-4 text-right">
@@ -199,7 +199,7 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({
                             setEditNotes(exp.notes || '');
                             setEditReason('');
                           }}
-                          className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 text-[#052E23] text-xs font-bold cursor-pointer"
+                          className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-[#142B45] text-xs font-bold cursor-pointer"
                         >
                           <Edit3 className="w-3 h-3" />
                           <span>Edit</span>
@@ -238,9 +238,9 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({
       </div>
 
       {editExp && (
-        <div className="fixed inset-0 bg-[#052E23]/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-emerald-900/10 space-y-4">
-            <h3 className="text-lg font-extrabold text-[#052E23]">Edit Expense</h3>
+        <div className="fixed inset-0 bg-[#142B45]/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg max-w-md w-full p-6 shadow-md border border-[#E2E8F0] space-y-4">
+            <h3 className="text-lg font-extrabold text-[#142B45]">Edit Expense</h3>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Category</label>
@@ -324,7 +324,7 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({
                     }
                   })();
                 }}
-                className="px-5 py-2 rounded-xl text-xs font-bold bg-[#052E23] hover:bg-emerald-900 disabled:opacity-50 text-white cursor-pointer"
+                className="px-5 py-2 rounded-xl text-xs font-bold bg-[#142B45] hover:bg-[#1C3550] disabled:opacity-50 text-white cursor-pointer"
               >
                 Save Correction
               </button>

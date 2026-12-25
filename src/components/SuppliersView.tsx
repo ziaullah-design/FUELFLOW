@@ -108,7 +108,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({
 
   return (
     <div className="space-y-8 animate-fadeIn">
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+      <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
         <h2 className="text-xl font-bold text-gray-900">Supplier Management & Payables</h2>
         <p className="text-xs text-gray-500 mt-0.5">Manage oil marketing companies, accounts payable, and supplier payments.</p>
       </div>
@@ -119,14 +119,14 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({
         </div>
       )}
       {notice && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl p-4 text-xs font-semibold">
+        <div className="bg-green-50 border border-green-200 text-green-800 rounded-xl p-4 text-xs font-semibold">
           {notice}
         </div>
       )}
 
       {canManage && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
             <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
               <Plus className="w-5 h-5 mr-2 text-blue-600" /> Add Fuel Supplier
             </h3>
@@ -175,9 +175,9 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({
             </form>
           </div>
 
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
             <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
-              <CreditCard className="w-5 h-5 mr-2 text-emerald-600" /> Record Supplier Payment
+              <CreditCard className="w-5 h-5 mr-2 text-green-600" /> Record Supplier Payment
             </h3>
             {suppliers.length === 0 ? (
               <p className="text-sm text-gray-500">Add a supplier first.</p>
@@ -220,7 +220,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white py-2.5 rounded-xl text-sm font-semibold transition"
+                  className="w-full bg-[#2878D0] hover:bg-[#1E63B0] disabled:opacity-60 text-white py-2.5 rounded-xl text-sm font-semibold transition"
                 >
                   {submitting ? 'Recording...' : 'Post Payment & Reduce Payable'}
                 </button>
@@ -231,7 +231,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({
       )}
 
       {suppliers.length === 0 ? (
-        <div className="bg-white rounded-2xl p-8 text-center text-sm text-gray-500 border border-gray-100">
+        <div className="bg-white rounded-lg p-8 text-center text-sm text-gray-500 border border-gray-100">
           No suppliers added yet.
         </div>
       ) : (
@@ -239,7 +239,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({
           {suppliers.map((s) => {
             const isPetrol = s.fuelProduct?.code === 'PETROL';
             return (
-              <div key={s.id} className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex flex-col justify-between">
+              <div key={s.id} className="bg-white rounded-lg p-6 shadow-sm border border-gray-100 flex flex-col justify-between">
                 <div>
                   <div className="flex justify-between items-start mb-4">
                     <div className="flex items-center space-x-3">
@@ -257,7 +257,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({
                     </div>
                     <div className="text-right">
                       <p className="text-xs text-gray-400 font-semibold uppercase">Current Payable</p>
-                      <p className="text-lg font-black text-rose-600">PKR {Number(s.currentPayable).toLocaleString()}</p>
+                      <p className="text-lg font-bold text-rose-600">PKR {Number(s.currentPayable).toLocaleString()}</p>
                     </div>
                   </div>
 
@@ -273,7 +273,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({
         </div>
       )}
 
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+      <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
         <h3 className="text-lg font-bold text-gray-900 mb-4">Supplier Payments Ledger</h3>
         {payments.length === 0 ? (
           <p className="text-sm text-gray-500 py-6 text-center">No supplier payments recorded yet.</p>
@@ -297,7 +297,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({
                       <p className="text-xs text-gray-400 font-mono">{p.referenceNo}</p>
                     </td>
                     <td className="py-3 px-4 font-semibold text-gray-900">{p.supplier.name}</td>
-                    <td className="py-3 px-4 font-black text-emerald-600">PKR {Number(p.amount).toLocaleString()}</td>
+                    <td className="py-3 px-4 font-bold text-green-600">PKR {Number(p.amount).toLocaleString()}</td>
                     <td className="py-3 px-4 font-bold text-gray-900">PKR {Number(p.balanceAfter).toLocaleString()}</td>
                     <td className="py-3 px-4 text-xs text-gray-500">{p.notes || '—'}</td>
                   </tr>

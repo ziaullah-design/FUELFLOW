@@ -1,0 +1,237 @@
+/* ==========================================================================
+   FUELFLOW Official Brand Identity & Design System (Version 1.0)
+   ========================================================================== */
+
+:root {
+  /* Official Brand & Dashboard Tokens */
+  --ff-navy: #0B1F3A;
+  --ff-sidebar-bg: #071D3B;
+  --ff-sidebar-border: #122E54;
+  --ff-sidebar-active: #1677F2;
+  --ff-sidebar-text: #CBD5E1;
+
+  --ff-blue: #1677F2;
+  --ff-blue-hover: #0F62D1;
+  --ff-green: #16A36A;
+  --ff-gold: #F2A900;
+  --ff-purple: #6547E8;
+
+  --ff-white: #FFFFFF;
+  --ff-bg-workspace: #F4F7FC;
+  --ff-border: #E3EAF2;
+  --ff-slate: #334155;
+  --ff-muted: #64748B;
+
+  /* Light Professional Theme Tokens (Main Software) */
+  --ff-surface-bg: #F4F7FC;
+  --ff-surface-card: #FFFFFF;
+  --ff-surface-subtle: #F8FAFC;
+  --ff-text-heading: #0B1F3A;
+  --ff-text-body: #334155;
+  --ff-text-secondary: #64748B;
+  --ff-border-color: #E3EAF2;
+  --ff-table-header-bg: #F8FAFC;
+  --ff-table-row-hover: #F1F5F9;
+
+  /* Typography */
+  --ff-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --ff-size-page: 26px;
+  --ff-size-section: 19px;
+  --ff-size-card: 15px;
+  --ff-size-body: 14px;
+  --ff-size-button: 14px;
+  --ff-size-table: 13px;
+  --ff-size-kpi: 28px;
+
+  /* Radii & Shadows (12-16px card radius) */
+  --ff-radius-sm: 8px;
+  --ff-radius-md: 12px;
+  --ff-radius-lg: 14px;
+  --ff-shadow-card: 0 2px 8px -2px rgba(11, 31, 58, 0.06), 0 1px 3px 0 rgba(11, 31, 58, 0.04);
+  --ff-shadow-card-hover: 0 12px 24px -6px rgba(11, 31, 58, 0.12), 0 4px 10px -2px rgba(22, 119, 242, 0.08);
+  --ff-shadow-dropdown: 0 10px 25px -5px rgba(11, 31, 58, 0.14), 0 4px 10px -4px rgba(11, 31, 58, 0.06);
+}
+
+/* Dark Premium Theme Tokens (Private Developer Control Panel) */
+.theme-dev {
+  --ff-surface-bg: #0B1F35;
+  --ff-surface-card: #1C3550;
+  --ff-surface-subtle: #142B45;
+  --ff-sidebar-bg: #142B45;
+  --ff-sidebar-border: #334B63;
+  --ff-sidebar-active: #2878D0;
+  --ff-sidebar-text: #CBD5E1;
+  --ff-text-heading: #F8FAFC;
+  --ff-text-body: #F8FAFC;
+  --ff-text-secondary: #CBD5E1;
+  --ff-border-color: #334B63;
+  --ff-table-header-bg: #142B45;
+  --ff-table-row-hover: #223E5C;
+  --ff-shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.25);
+}
+
+/* Typography Helpers */
+.ff-page-title {
+  font-size: var(--ff-size-page);
+  line-height: 1.25;
+  font-weight: 700;
+  color: var(--ff-text-heading);
+  letter-spacing: -0.015em;
+}
+
+.ff-section-title {
+  font-size: var(--ff-size-section);
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--ff-text-heading);
+}
+
+.ff-card-title {
+  font-size: var(--ff-size-card);
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--ff-text-heading);
+}
+
+.ff-kpi-value {
+  font-size: var(--ff-size-kpi);
+  line-height: 1.15;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.ff-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Shared Component Primitives */
+.ff-card {
+  background-color: var(--ff-surface-card);
+  border: 1px solid var(--ff-border-color);
+  border-radius: var(--ff-radius-lg);
+  box-shadow: var(--ff-shadow-card);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.ff-kpi-interactive:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--ff-shadow-card-hover);
+}
+
+.ff-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: var(--ff-blue);
+  color: #FFFFFF;
+  font-size: var(--ff-size-button);
+  font-weight: 600;
+  padding: 0.6rem 1.05rem;
+  border-radius: var(--ff-radius-md);
+  transition: background-color 0.15s ease, transform 0.12s ease, filter 0.15s ease, opacity 0.15s ease;
+  cursor: pointer;
+}
+
+.ff-btn-primary:hover:not(:disabled) {
+  background-color: var(--ff-blue-hover);
+  filter: brightness(1.04);
+}
+
+.ff-btn-primary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.ff-btn-primary:focus-visible {
+  outline: 2px solid var(--ff-blue);
+  outline-offset: 2px;
+}
+
+.ff-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ff-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: var(--ff-surface-card);
+  color: var(--ff-text-body);
+  border: 1px solid var(--ff-border-color);
+  font-size: var(--ff-size-button);
+  font-weight: 600;
+  padding: 0.6rem 1.05rem;
+  border-radius: var(--ff-radius-md);
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+  cursor: pointer;
+}
+
+.ff-btn-secondary:hover:not(:disabled) {
+  background-color: var(--ff-surface-subtle);
+  border-color: #CBD5E1;
+}
+
+.ff-btn-secondary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.ff-btn-secondary:focus-visible {
+  outline: 2px solid var(--ff-blue);
+  outline-offset: 2px;
+}
+
+.ff-input,
+.ff-select {
+  width: 100%;
+  background-color: var(--ff-surface-card);
+  color: var(--ff-text-body);
+  border: 1px solid var(--ff-border-color);
+  border-radius: var(--ff-radius-sm);
+  padding: 0.5rem 0.75rem;
+  font-size: var(--ff-size-body);
+  font-weight: 400;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ff-input:focus,
+.ff-select:focus {
+  outline: none;
+  border-color: var(--ff-blue);
+  box-shadow: 0 0 0 3px rgba(22, 119, 242, 0.16);
+}
+
+.ff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ff-size-table);
+}
+
+.ff-table thead th {
+  background-color: var(--ff-table-header-bg);
+  color: var(--ff-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--ff-border-color);
+  text-align: left;
+}
+
+.ff-table tbody td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--ff-border-color);
+  color: var(--ff-text-body);
+  font-weight: 400;
+}
+
+.ff-table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.ff-table tbody tr:hover {
+  background-color: var(--ff-table-row-hover);
+}

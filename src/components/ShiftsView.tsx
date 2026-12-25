@@ -69,7 +69,7 @@ export const ShiftsView: React.FC<ShiftsViewProps> = ({
 
   return (
     <div className="space-y-8 animate-fadeIn">
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+      <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
         <h2 className="text-xl font-bold text-gray-900">Shift Management & Cash Reconciliation</h2>
         <p className="text-xs text-gray-500 mt-0.5">Manage cashier shifts, opening cash drawer, and server-verified cash reconciliation.</p>
       </div>
@@ -80,13 +80,13 @@ export const ShiftsView: React.FC<ShiftsViewProps> = ({
         </div>
       )}
       {notice && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl p-4 text-xs font-semibold">
+        <div className="bg-green-50 border border-green-200 text-green-800 rounded-xl p-4 text-xs font-semibold">
           {notice}
         </div>
       )}
 
       {canOpen && (
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+        <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
           <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
             <CalendarDays className="w-5 h-5 mr-2 text-blue-600" /> Open New Shift
           </h3>
@@ -119,7 +119,7 @@ export const ShiftsView: React.FC<ShiftsViewProps> = ({
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white py-2.5 rounded-xl text-sm font-semibold transition shadow-lg shadow-blue-600/30"
+                className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white py-2.5 rounded-xl text-sm font-semibold transition shadow-sm shadow-blue-600/30"
               >
                 {submitting ? 'Opening...' : 'Start Shift Now'}
               </button>
@@ -128,7 +128,7 @@ export const ShiftsView: React.FC<ShiftsViewProps> = ({
         </div>
       )}
 
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+      <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
         <h3 className="text-lg font-bold text-gray-900 mb-4">Shifts History & Cash Reconciliation</h3>
         {shifts.length === 0 ? (
           <p className="text-sm text-gray-500 py-6 text-center">No shifts recorded yet.</p>
@@ -137,16 +137,16 @@ export const ShiftsView: React.FC<ShiftsViewProps> = ({
             {shifts.map((shift) => {
               const diff = Number(shift.shortageOrExcess);
               return (
-                <div key={shift.id} className="border border-gray-200 rounded-2xl p-6 bg-gray-50/50">
+                <div key={shift.id} className="border border-gray-200 rounded-lg p-6 bg-gray-50/50">
                   <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4 border-b border-gray-200">
                     <div>
                       <div className="flex items-center space-x-3">
-                        <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${shift.status === 'OPEN' ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-700'}`}>
+                        <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${shift.status === 'OPEN' ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-gray-200 text-gray-700'}`}>
                           {shift.status} Shift
                         </span>
                         <span className="text-xs text-gray-500 font-medium">{shift.shiftDate.split('T')[0]}</span>
                       </div>
-                      <h4 className="text-lg font-black text-gray-900 mt-1">
+                      <h4 className="text-lg font-bold text-gray-900 mt-1">
                         {shift.shiftName} Shift - Cashier: {shift.cashier.fullName}
                       </h4>
                     </div>
@@ -163,7 +163,7 @@ export const ShiftsView: React.FC<ShiftsViewProps> = ({
                         <button
                           disabled={submitting}
                           onClick={() => void handleCloseShift(shift.id)}
-                          className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white px-5 py-2 rounded-xl text-sm font-semibold transition shadow-md shadow-emerald-600/30 whitespace-nowrap"
+                          className="bg-[#2878D0] hover:bg-[#1E63B0] disabled:opacity-60 text-white px-5 py-2 rounded-xl text-sm font-semibold transition shadow-md shadow-emerald-600/30 whitespace-nowrap"
                         >
                           Close & Reconcile
                         </button>
@@ -171,7 +171,7 @@ export const ShiftsView: React.FC<ShiftsViewProps> = ({
                     ) : shift.status === 'CLOSED' ? (
                       <div className="text-right">
                         <span className="text-xs text-gray-500">Reconciliation Result:</span>
-                        <p className={`text-sm font-black ${diff >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                        <p className={`text-sm font-bold ${diff >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                           {diff >= 0 ? `Excess: +PKR ${diff.toLocaleString()}` : `Shortage: -PKR ${Math.abs(diff).toLocaleString()}`}
                         </p>
                       </div>
@@ -197,7 +197,7 @@ export const ShiftsView: React.FC<ShiftsViewProps> = ({
                     </div>
                     <div>
                       <p className="text-xs text-gray-400 font-semibold uppercase">Expected Cash</p>
-                      <p className="font-bold text-emerald-700 mt-1">PKR {Number(shift.expectedCash).toLocaleString()}</p>
+                      <p className="font-bold text-[#2878D0] mt-1">PKR {Number(shift.expectedCash).toLocaleString()}</p>
                     </div>
                     <div>
                       <p className="text-xs text-gray-400 font-semibold uppercase">Closing Cash</p>
@@ -231,9 +231,9 @@ export const ShiftsView: React.FC<ShiftsViewProps> = ({
                           ],
                         })
                       }
-                      className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-900/15 text-xs font-bold text-[#052E23] cursor-pointer"
+                      className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-blue-50 border border-[#E2E8F0] text-xs font-bold text-[#142B45] cursor-pointer"
                     >
-                      <Printer className="w-3.5 h-3.5 text-emerald-700" />
+                      <Printer className="w-3.5 h-3.5 text-[#2878D0]" />
                       <span>Print Shift Slip</span>
                     </button>
 
@@ -251,7 +251,7 @@ export const ShiftsView: React.FC<ShiftsViewProps> = ({
                             `Status: ${shift.status}`
                         )
                       }
-                      className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white cursor-pointer"
+                      className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-[#2878D0] hover:bg-[#1E63B0] text-xs font-bold text-white cursor-pointer"
                     >
                       <Share2 className="w-3.5 h-3.5" />
                       <span>Share on WhatsApp</span>
