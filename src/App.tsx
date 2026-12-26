@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { isStagingEnvironment } from './api/client';
 import { useFuelFlowApiStore } from './hooks/useFuelFlowApiStore';
 import { SplashScreen } from './components/SplashScreen';
 import { LoginView } from './components/LoginView';
@@ -83,6 +84,14 @@ export function App() {
         />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-7 overflow-y-auto space-y-6">
+          {isStagingEnvironment() && (
+            <div className="bg-amber-50 border border-amber-300 text-amber-950 rounded-xl px-4 py-2.5 text-xs font-semibold flex flex-wrap items-center justify-between gap-2">
+              <span>
+                <strong>STAGING ENVIRONMENT (TEST ONLY):</strong> Connected to the isolated staging API &amp; test database. Do not enter real live client business records here.
+              </span>
+            </div>
+          )}
+
           {showExpiryWarning && sub && (
             <div className="bg-amber-50 border border-amber-300 text-amber-950 rounded-lg px-4 py-3 text-xs font-semibold flex flex-wrap items-center justify-between gap-2">
               <span>

@@ -13,8 +13,12 @@ import { AppError } from '../middleware/errorHandler.js';
 const execFileAsync = promisify(execFile);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const BACKUP_DIR = path.resolve(__dirname, '../../backups');
-export const UPLOADS_DIR = path.resolve(__dirname, '../../uploads');
+export const BACKUP_DIR = env.BACKUP_DIR
+  ? path.resolve(env.BACKUP_DIR)
+  : path.resolve(__dirname, '../../backups');
+export const UPLOADS_DIR = env.UPLOADS_DIR
+  ? path.resolve(env.UPLOADS_DIR)
+  : path.resolve(__dirname, '../../uploads');
 
 function getCleanDatabaseUrl(): string {
   const raw = env.DATABASE_URL;

@@ -12,6 +12,13 @@ import {
 const prisma = new PrismaClient();
 
 async function main() {
+  const appEnv = process.env.APP_ENV || process.env.NODE_ENV || 'development';
+  if (appEnv === 'production' && process.env.ALLOW_DEMO_SEED !== 'true') {
+    throw new Error(
+      'SAFETY BLOCK: Demo seed script cannot run in production. Set APP_ENV=staging or development.'
+    );
+  }
+
   const station = await prisma.station.findUnique({ where: { code: 'STATION-01' } });
   if (!station) {
     throw new Error('STATION-01 not found. Run npm run prisma:seed first.');
