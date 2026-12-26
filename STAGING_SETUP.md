@@ -17,7 +17,7 @@
 | :--- | :--- | :--- |
 | **Frontend** | Built with `VITE_APP_ENV=staging` and `VITE_API_BASE_URL` pointing to the staging API. Shows a top **"STAGING ENVIRONMENT (TEST ONLY)"** banner. | Cannot talk to production API. |
 | **Backend** | Runs Express with `APP_ENV=staging`, strict `CORS_ORIGIN` (staging URL only), and separate `JWT_*` & `DEV_JWT_*` secrets. | Startup fails if wildcard `*` CORS is used, secrets match/reuse placeholders, or `PRODUCTION_ORIGIN_GUARD` matches. |
-| **Database** | Separate PostgreSQL database (`STAGING_DATABASE_URL`). | Staging migrations and `seedDemo.ts` only touch the staging DB; `seedDemo.ts` blocks itself if `APP_ENV=production`. |
+| **Database** | Separate PostgreSQL database (`STAGING_DATABASE_URL`). | Staging migrations and `seedDemo.ts` only touch the staging DB; `seedDemo.ts` blocks itself whenever `NODE_ENV=production` or `APP_ENV=production` unless `ALLOW_DEMO_SEED=true` is explicitly set. |
 | **Uploads & Backups** | Stored in `BACKUP_DIR` and `UPLOADS_DIR` configured separately for staging. | Never shares folders or buckets with production. |
 
 ---
@@ -46,17 +46,43 @@
 ---
 
 ## 4. Safe Staging Database Initialization (Synthetic Test Data Only)
-Run these commands **only** when `DATABASE_URL` points to your **Staging** database:
 
-```bash
+### Safety Rules Before Running Any Seed Command
+1. **`DATABASE_URL` must point exclusively to the isolated staging database.** Never use real client or production database credentials.
+2. **How the demo seed safeguard works:** `seedDemo.ts` blocks itself whenever **either** `NODE_ENV=production` **or** `APP_ENV=production` (even if `APP_ENV=development` or `APP_ENV=staging` is set), unless `ALLOW_DEMO_SEED=true` is explicitly provided.
+3. **`ALLOW_DEMO_SEED=true` is temporary** and strictly for inserting synthetic test data on staging.
+4. **Remove the `ALLOW_DEMO_SEED` override immediately** after running the seed.
+
+### Windows PowerShell Commands
+```powershell
 cd server
+$env:DATABASE_URL="postgresql://fuelflow_staging_user:STAGING_PASSWORD@staging-db-host:5432/fuelflow_staging?sslmode=require"
 npx prisma migrate deploy
 npm run prisma:seed
-NODE_ENV=staging APP_ENV=staging npm run prisma:seed-demo
+
+$env:NODE_ENV="production"
+$env:APP_ENV="staging"
+$env:ALLOW_DEMO_SEED="true"
+npm run prisma:seed-demo
+Remove-Item Env:ALLOW_DEMO_SEED
+```
+
+### Windows Command Prompt (CMD) Alternative
+```cmd
+cd server
+set DATABASE_URL=postgresql://fuelflow_staging_user:STAGING_PASSWORD@staging-db-host:5432/fuelflow_staging?sslmode=require
+npx prisma migrate deploy
+npm run prisma:seed
+
+set NODE_ENV=production
+set APP_ENV=staging
+set ALLOW_DEMO_SEED=true
+npm run prisma:seed-demo
+set ALLOW_DEMO_SEED=
 ```
 
 - `prisma:seed` creates baseline roles, permissions, and `STATION-01`.
-- `prisma:seed-demo` adds synthetic test tanks, nozzles, shifts, and sample customers (it automatically skips if data already exists and refuses to run whenever `NODE_ENV=production` or `APP_ENV=production` unless `ALLOW_DEMO_SEED=true` is explicitly provided).
+- `prisma:seed-demo` adds synthetic test tanks, nozzles, shifts, and sample customers (it skips if tanks already exist).
 - **Never** copy real paying client records into staging.
 
 ---
@@ -77,6 +103,8 @@ Once you purchase hosting for Staging (e.g., Render, Railway, or a VPS), add the
 
 ## 6. How to Test Staging Safely
 1. Open the Staging URL and confirm the yellow **"STAGING ENVIRONMENT (TEST ONLY)"** banner appears at the top.
-2. Check backend health at `GET /api/v1/health/ready` and confirm `"environment": "staging"` and `"database": "connected"`.
-3. Test login, sales, shifts, tank deliveries, reports, and the Private Developer Control Panel (`/dev.html`) using test accounts only.
+2. Check both backend health endpoints:
+   - `GET /api/v1/health` → confirm `"environment": "staging"` and `"nodeEnv": "production"`. *(Note: `"database": "configured"` here only means `DATABASE_URL` is set; it does not prove a live connection.)*
+   - `GET /api/v1/health/ready` → executes a live `SELECT 1` database query and confirms `"status": "ready"`, `"database": "connected"`, and `"latencyMs"`.
+3. Test login, sales, shifts, tank deliveries, reports, and the Private Developer Control Panel (`/dev.html`) using synthetic test accounts only.
 4. Only after you are satisfied in Staging should you open/approve a Pull Request from `staging` → `main`.
