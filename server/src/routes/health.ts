@@ -10,7 +10,8 @@ healthRouter.get('/', (_req, res) => {
     data: {
       status: 'ok',
       service: 'fuelflow-server',
-      environment: env.NODE_ENV,
+      environment: env.APP_ENV,
+      nodeEnv: env.NODE_ENV,
       currency: 'PKR',
       database: env.DATABASE_URL ? 'configured' : 'not_configured',
       uptimeSeconds: Math.round(process.uptime()),

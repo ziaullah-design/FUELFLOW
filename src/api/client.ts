@@ -1,11 +1,22 @@
 import { generateDemoCsv, handleDemoApiRequest, resetDemoState } from './demoBackend.ts';
 
-const CONFIGURED_API_BASE =
+const VITE_ENV =
   typeof import.meta !== 'undefined'
-    ? (import.meta as { env?: Record<string, string> }).env?.VITE_API_BASE_URL
+    ? (import.meta as { env?: Record<string, string> }).env
     : undefined;
 
+const CONFIGURED_API_BASE = VITE_ENV?.VITE_API_BASE_URL;
+const CONFIGURED_APP_ENV = VITE_ENV?.VITE_APP_ENV || 'development';
+
 const API_BASE = CONFIGURED_API_BASE || '/api/v1';
+
+export function getAppEnvironment(): string {
+  return CONFIGURED_APP_ENV;
+}
+
+export function isStagingEnvironment(): boolean {
+  return CONFIGURED_APP_ENV === 'staging';
+}
 
 export function isStaticPreviewWithoutBackend(): boolean {
   if (typeof window === 'undefined') return false;

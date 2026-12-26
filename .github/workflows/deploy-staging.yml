@@ -1,0 +1,59 @@
+name: Deploy FUELFLOW Staging (Prepared — Inactive Until Hosting Is Connected)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - staging
+
+jobs:
+  verify-before-staging-deploy:
+    name: Staging Pre-Deploy Gate
+    if: ${{ vars.STAGING_DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout staging branch
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build Staging Frontend Bundle
+        env:
+          VITE_APP_ENV: staging
+          VITE_BASE_PATH: ${{ vars.STAGING_VITE_BASE_PATH || '/' }}
+          VITE_API_BASE_URL: ${{ vars.STAGING_API_BASE_URL }}
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Build & Validate Staging Backend
+        working-directory: server
+        run: |
+          npm ci
+          npm run prisma:validate
+          npm run prisma:generate
+          npm run typecheck
+          npm run build
+
+  deploy-staging:
+    name: Deploy to Staging Host (Placeholder)
+    needs: verify-before-staging-deploy
+    if: ${{ vars.STAGING_DEPLOY_ENABLED == 'true' }}
+    environment:
+      name: staging
+    runs-on: ubuntu-latest
+    steps:
+      - name: Staging Deployment Ready Notice
+        run: |
+          echo "Staging pre-deploy build passed."
+          echo "Connect your chosen hosting provider (Render/Railway/VPS SSH) here using STAGING_* secrets only."
+          echo "Required steps after hosting purchase:"
+          echo "  1. Run 'npx prisma migrate deploy' against STAGING_DATABASE_URL"
+          echo "  2. Deploy backend bundle & restart staging server"
+          echo "  3. Deploy dist/ frontend bundle to staging URL"
+          echo "  4. Verify GET /api/v1/health/ready returns status=ready and environment=staging"

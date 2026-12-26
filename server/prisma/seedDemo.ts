@@ -1,17 +1,12 @@
 import 'dotenv/config';
-import {
-  CreditTxType,
-  ExpenseCategory,
-  NozzleStatus,
-  PaymentMode,
-  PrismaClient,
-  ShiftName,
-  ShiftStatus,
-} from '@prisma/client';
+import { PrismaClient, CreditTxType, ExpenseCategory, NozzleStatus, PaymentMode, ShiftName, ShiftStatus } from '@prisma/client';
+import { assertDemoSeedAllowed } from '../src/utils/seedGuard.js';
 
 const prisma = new PrismaClient();
 
 async function main() {
+  assertDemoSeedAllowed(process.env);
+
   const station = await prisma.station.findUnique({ where: { code: 'STATION-01' } });
   if (!station) {
     throw new Error('STATION-01 not found. Run npm run prisma:seed first.');
