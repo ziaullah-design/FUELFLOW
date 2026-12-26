@@ -11,6 +11,19 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1).optional(),
   BACKUP_DIR: z.string().min(1).optional(),
   UPLOADS_DIR: z.string().min(1).optional(),
+  BACKUP_STORAGE_PROVIDER: z.enum(['LOCAL', 'S3', 'R2']).default('LOCAL'),
+  BACKUP_S3_ENDPOINT: z.string().url().optional(),
+  BACKUP_S3_BUCKET: z.string().min(1).optional(),
+  BACKUP_S3_REGION: z.string().min(1).default('auto'),
+  BACKUP_S3_ACCESS_KEY_ID: z.string().min(1).optional(),
+  BACKUP_S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+  BACKUP_S3_PREFIX: z.string().min(1).default('fuelflow-backups'),
+  BACKUP_ENCRYPTION_KEY: z.string().min(32).optional(),
+  BACKUP_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
+  BACKUP_RETENTION_COUNT: z.coerce.number().int().positive().default(15),
+  AUTO_BACKUP_ENABLED: z.enum(['true', 'false']).default('false'),
+  AUTO_BACKUP_INTERVAL_HOURS: z.coerce.number().int().positive().default(24),
+  RESTORE_TEST_DATABASE_URL: z.string().min(1).optional(),
   PRODUCTION_ORIGIN_GUARD: z.string().optional(),
   JWT_ACCESS_SECRET: z.string().min(32).optional(),
   JWT_REFRESH_SECRET: z.string().min(32).optional(),
@@ -68,6 +81,23 @@ if (isStrictEnv) {
       'All four JWT secrets (JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, DEV_JWT_ACCESS_SECRET, DEV_JWT_REFRESH_SECRET) must be unique from one another.'
     );
     process.exit(1);
+  }
+
+  if (parsed.data.BACKUP_STORAGE_PROVIDER !== 'LOCAL') {
+    if (
+      !parsed.data.BACKUP_S3_BUCKET ||
+      !parsed.data.BACKUP_S3_ACCESS_KEY_ID ||
+      !parsed.data.BACKUP_S3_SECRET_ACCESS_KEY
+    ) {
+      console.error(
+        'BACKUP_S3_BUCKET, BACKUP_S3_ACCESS_KEY_ID, and BACKUP_S3_SECRET_ACCESS_KEY are required when BACKUP_STORAGE_PROVIDER is S3 or R2.'
+      );
+      process.exit(1);
+    }
+    if (parsed.data.BACKUP_STORAGE_PROVIDER === 'R2' && !parsed.data.BACKUP_S3_ENDPOINT) {
+      console.error('BACKUP_S3_ENDPOINT is required when BACKUP_STORAGE_PROVIDER=R2.');
+      process.exit(1);
+    }
   }
 }
 

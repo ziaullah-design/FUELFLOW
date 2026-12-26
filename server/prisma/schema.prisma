@@ -509,6 +509,12 @@ enum BackupStatus {
   PENDING
 }
 
+enum RestoreTestStatus {
+  UNTESTED
+  PASSED
+  FAILED
+}
+
 enum ClientRequestCategory {
   FEATURE
   SUPPORT
@@ -661,17 +667,24 @@ model SystemErrorLog {
 }
 
 model BackupRecord {
-  id             String       @id @default(cuid())
-  installationId String?
-  status         BackupStatus @default(PENDING)
-  fileName       String?
-  checksumSha256 String?
-  includesFiles  Boolean      @default(false)
-  sizeBytes      Int?
-  locationLabel  String
-  notes          String?
-  verifiedAt     DateTime?
-  createdAt      DateTime     @default(now())
+  id                String            @id @default(cuid())
+  installationId    String?
+  status            BackupStatus      @default(PENDING)
+  fileName          String?
+  uploadsFileName   String?
+  checksumSha256    String?
+  includesFiles     Boolean           @default(false)
+  sizeBytes         Int?
+  locationLabel     String
+  storageProvider   String            @default("LOCAL")
+  offsiteKey        String?
+  isEncrypted       Boolean           @default(false)
+  restoreTestStatus RestoreTestStatus @default(UNTESTED)
+  restoreTestedAt   DateTime?
+  restoreTestNotes  String?
+  notes             String?
+  verifiedAt        DateTime?
+  createdAt         DateTime          @default(now())
 
   installation StationInstallation? @relation(fields: [installationId], references: [id])
 }
