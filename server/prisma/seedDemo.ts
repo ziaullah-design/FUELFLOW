@@ -1,23 +1,11 @@
 import 'dotenv/config';
-import {
-  CreditTxType,
-  ExpenseCategory,
-  NozzleStatus,
-  PaymentMode,
-  PrismaClient,
-  ShiftName,
-  ShiftStatus,
-} from '@prisma/client';
+import { PrismaClient, CreditTxType, ExpenseCategory, NozzleStatus, PaymentMode, ShiftName, ShiftStatus } from '@prisma/client';
+import { assertDemoSeedAllowed } from '../src/utils/seedGuard.js';
 
 const prisma = new PrismaClient();
 
 async function main() {
-  const appEnv = process.env.APP_ENV || process.env.NODE_ENV || 'development';
-  if (appEnv === 'production' && process.env.ALLOW_DEMO_SEED !== 'true') {
-    throw new Error(
-      'SAFETY BLOCK: Demo seed script cannot run in production. Set APP_ENV=staging or development.'
-    );
-  }
+  assertDemoSeedAllowed(process.env);
 
   const station = await prisma.station.findUnique({ where: { code: 'STATION-01' } });
   if (!station) {

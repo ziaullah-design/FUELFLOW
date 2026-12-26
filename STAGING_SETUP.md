@@ -52,11 +52,11 @@ Run these commands **only** when `DATABASE_URL` points to your **Staging** datab
 cd server
 npx prisma migrate deploy
 npm run prisma:seed
-APP_ENV=staging npm run prisma:seed-demo
+NODE_ENV=staging APP_ENV=staging npm run prisma:seed-demo
 ```
 
 - `prisma:seed` creates baseline roles, permissions, and `STATION-01`.
-- `prisma:seed-demo` adds synthetic test tanks, nozzles, shifts, and sample customers (it automatically skips if data already exists and refuses to run in `production`).
+- `prisma:seed-demo` adds synthetic test tanks, nozzles, shifts, and sample customers (it automatically skips if data already exists and refuses to run whenever `NODE_ENV=production` or `APP_ENV=production` unless `ALLOW_DEMO_SEED=true` is explicitly provided).
 - **Never** copy real paying client records into staging.
 
 ---

@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
+import { assertDemoSeedAllowed } from '../dist/utils/seedGuard.js';
 
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -114,4 +115,50 @@ test('valid unique secrets are accepted in strict environments', async () => {
   });
   assert.equal(res.ok, true, res.stderr);
   assert.deepEqual(JSON.parse(res.stdout), { APP_ENV: 'production', NODE_ENV: 'production' });
+});
+
+test('demo seed guard blocks NODE_ENV=production even if APP_ENV=development', () => {
+  assert.throws(
+    () => assertDemoSeedAllowed({ NODE_ENV: 'production', APP_ENV: 'development' }),
+    /SAFETY BLOCK/
+  );
+});
+
+test('demo seed guard blocks NODE_ENV=production even if APP_ENV=staging', () => {
+  assert.throws(
+    () => assertDemoSeedAllowed({ NODE_ENV: 'production', APP_ENV: 'staging' }),
+    /SAFETY BLOCK/
+  );
+});
+
+test('demo seed guard blocks APP_ENV=production', () => {
+  assert.throws(
+    () => assertDemoSeedAllowed({ NODE_ENV: 'development', APP_ENV: 'production' }),
+    /SAFETY BLOCK/
+  );
+});
+
+test('demo seed guard allows development or staging when neither env is production', () => {
+  assert.doesNotThrow(() => assertDemoSeedAllowed({ NODE_ENV: 'development', APP_ENV: 'development' }));
+  assert.doesNotThrow(() => assertDemoSeedAllowed({ NODE_ENV: 'development', APP_ENV: 'staging' }));
+  assert.doesNotThrow(() => assertDemoSeedAllowed({}));
+});
+
+test('demo seed guard allows override only when ALLOW_DEMO_SEED=true', () => {
+  assert.doesNotThrow(() =>
+    assertDemoSeedAllowed({
+      NODE_ENV: 'production',
+      APP_ENV: 'staging',
+      ALLOW_DEMO_SEED: 'true',
+    })
+  );
+  assert.throws(
+    () =>
+      assertDemoSeedAllowed({
+        NODE_ENV: 'production',
+        APP_ENV: 'staging',
+        ALLOW_DEMO_SEED: 'false',
+      }),
+    /SAFETY BLOCK/
+  );
 });
