@@ -1,0 +1,100 @@
+name: FUELFLOW Automated CI Checks
+
+on:
+  pull_request:
+    branches:
+      - main
+      - staging
+  push:
+    branches:
+      - staging
+
+jobs:
+  frontend:
+    name: Frontend Tests & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run frontend tests
+        run: npm test
+
+      - name: Run TypeScript check and production build
+        run: npm run build
+
+  backend:
+    name: Backend Prisma, Build & Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fuelflow_test
+          POSTGRES_PASSWORD: fuelflow_test_password
+          POSTGRES_DB: fuelflow_ci_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      NODE_ENV: test
+      PORT: 4000
+      CORS_ORIGIN: http://localhost:5173
+      DATABASE_URL: postgresql://fuelflow_test:fuelflow_test_password@localhost:5432/fuelflow_ci_test?schema=public
+      JWT_ACCESS_SECRET: ci-only-access-secret-minimum-32-characters-long
+      JWT_REFRESH_SECRET: ci-only-refresh-secret-minimum-32-characters-long
+      DEV_JWT_ACCESS_SECRET: ci-only-dev-access-secret-minimum-32-chars-long
+      DEV_JWT_REFRESH_SECRET: ci-only-dev-refresh-secret-minimum-32-chars-long
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: server
+        run: npm ci
+
+      - name: Validate Prisma schema
+        working-directory: server
+        run: npm run prisma:validate
+
+      - name: Generate Prisma Client
+        working-directory: server
+        run: npm run prisma:generate
+
+      - name: Apply migrations to isolated CI database
+        working-directory: server
+        run: npx prisma migrate deploy
+
+      - name: Seed baseline roles, permissions, and STATION-01
+        working-directory: server
+        run: npm run prisma:seed
+
+      - name: Run TypeScript typecheck
+        working-directory: server
+        run: npm run typecheck
+
+      - name: Run backend build and automated tests
+        working-directory: server
+        run: npm test
