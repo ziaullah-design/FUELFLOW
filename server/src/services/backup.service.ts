@@ -439,8 +439,13 @@ async function materializeDecryptedSql(
     sqlBuf = decryptBackupBuffer(sqlBuf, env.BACKUP_ENCRYPTION_KEY);
   }
 
+  // Strip PostgreSQL 17+ `SET transaction_timeout = ...;` so dumps remain compatible with PG 16 and earlier
+  const sanitizedSql = sqlBuf
+    .toString('utf8')
+    .replace(/^SET\s+transaction_timeout\s*=.*;\r?\n/gm, '');
+
   const outPath = path.join(tempDir, 'restore.sql');
-  await fs.writeFile(outPath, sqlBuf);
+  await fs.writeFile(outPath, sanitizedSql, 'utf8');
   return outPath;
 }
 
