@@ -678,6 +678,7 @@ model BackupRecord {
   locationLabel     String
   storageProvider   String            @default("LOCAL")
   offsiteKey        String?
+  uploadsOffsiteKey String?
   isEncrypted       Boolean           @default(false)
   restoreTestStatus RestoreTestStatus @default(UNTESTED)
   restoreTestedAt   DateTime?

@@ -28,7 +28,11 @@ export const UPLOADS_DIR = env.UPLOADS_DIR
   ? path.resolve(env.UPLOADS_DIR)
   : path.resolve(__dirname, '../../uploads');
 
-export function getConfiguredStorageProvider(): BackupStorageProvider {
+export function getConfiguredStorageProvider(
+  override?: BackupStorageProvider,
+  backupDir: string = BACKUP_DIR
+): BackupStorageProvider {
+  if (override) return override;
   if (
     (env.BACKUP_STORAGE_PROVIDER === 'S3' || env.BACKUP_STORAGE_PROVIDER === 'R2') &&
     env.BACKUP_S3_BUCKET &&
@@ -48,7 +52,7 @@ export function getConfiguredStorageProvider(): BackupStorageProvider {
       prefix: env.BACKUP_S3_PREFIX,
     });
   }
-  return new LocalBackupStorageProvider(BACKUP_DIR);
+  return new LocalBackupStorageProvider(backupDir);
 }
 
 export function getBackupConfigurationSummary() {
@@ -102,18 +106,32 @@ function computeBufferSha256(buffer: Buffer): string {
   return crypto.createHash('sha256').update(buffer).digest('hex');
 }
 
-async function listUploadedFiles(): Promise<string[]> {
+export async function listFilesRecursive(dir: string, rootDir: string = dir): Promise<string[]> {
   try {
-    await fs.mkdir(UPLOADS_DIR, { recursive: true });
-    const entries = await fs.readdir(UPLOADS_DIR, { withFileTypes: true });
-    return entries.filter((e) => e.isFile()).map((e) => e.name);
+    await fs.mkdir(dir, { recursive: true });
+    const entries = await fs.readdir(dir, { withFileTypes: true });
+    const results: string[] = [];
+    for (const entry of entries) {
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        const nested = await listFilesRecursive(fullPath, rootDir);
+        results.push(...nested);
+      } else if (entry.isFile()) {
+        results.push(path.relative(rootDir, fullPath).replace(/\\/g, '/'));
+      }
+    }
+    return results.sort();
   } catch {
     return [];
   }
 }
 
-async function createUploadsArchive(stamp: string, tempDir: string): Promise<{ name: string; buffer: Buffer } | null> {
-  const uploadedFiles = await listUploadedFiles();
+async function createUploadsArchive(
+  stamp: string,
+  tempDir: string,
+  uploadsDir: string = UPLOADS_DIR
+): Promise<{ name: string; buffer: Buffer; fileCount: number } | null> {
+  const uploadedFiles = await listFilesRecursive(uploadsDir);
   if (uploadedFiles.length === 0) return null;
 
   if (process.platform === 'win32') {
@@ -122,18 +140,22 @@ async function createUploadsArchive(stamp: string, tempDir: string): Promise<{ n
     await execFileAsync('powershell.exe', [
       '-NoProfile',
       '-Command',
-      `Compress-Archive -Path "${UPLOADS_DIR}\\*" -DestinationPath "${zipPath}" -Force`,
+      `Compress-Archive -Path "${uploadsDir}\\*" -DestinationPath "${zipPath}" -Force`,
     ]);
-    return { name: zipName, buffer: await fs.readFile(zipPath) };
+    return { name: zipName, buffer: await fs.readFile(zipPath), fileCount: uploadedFiles.length };
   }
 
   const tarName = `fuelflow_uploads_${stamp}.tar.gz`;
   const tarPath = path.join(tempDir, tarName);
-  await execFileAsync('tar', ['-czf', tarPath, '-C', UPLOADS_DIR, '.']);
-  return { name: tarName, buffer: await fs.readFile(tarPath) };
+  await execFileAsync('tar', ['-czf', tarPath, '-C', uploadsDir, '.']);
+  return { name: tarName, buffer: await fs.readFile(tarPath), fileCount: uploadedFiles.length };
 }
 
-async function extractUploadsArchive(archiveName: string, archivePath: string, destDir: string): Promise<number> {
+async function extractUploadsArchive(
+  archiveName: string,
+  archivePath: string,
+  destDir: string
+): Promise<string[]> {
   await fs.mkdir(destDir, { recursive: true });
   if (archiveName.endsWith('.zip') && process.platform === 'win32') {
     await execFileAsync('powershell.exe', [
@@ -144,24 +166,28 @@ async function extractUploadsArchive(archiveName: string, archivePath: string, d
   } else if (archiveName.endsWith('.tar.gz')) {
     await execFileAsync('tar', ['-xzf', archivePath, '-C', destDir]);
   }
-  const entries = await fs.readdir(destDir);
-  return entries.length;
+  return listFilesRecursive(destDir);
 }
 
-function resolveSafeBackupPath(fileName: string): string {
+function resolveSafeBackupPath(fileName: string, backupDir: string = BACKUP_DIR): string {
   const safeName = path.basename(fileName);
   if (safeName !== fileName) {
     throw new AppError('Invalid backup file name.', 400, 'INVALID_BACKUP_FILE');
   }
-  return path.join(BACKUP_DIR, safeName);
+  return path.join(backupDir, safeName);
 }
 
-async function readStoredBackupBuffer(fileName: string, offsiteKey?: string | null): Promise<Buffer> {
-  const localPath = resolveSafeBackupPath(fileName);
+async function readStoredBackupBuffer(
+  fileName: string,
+  offsiteKey?: string | null,
+  storageOverride?: BackupStorageProvider,
+  backupDir: string = BACKUP_DIR
+): Promise<Buffer> {
+  const localPath = resolveSafeBackupPath(fileName, backupDir);
   try {
     return await fs.readFile(localPath);
   } catch {
-    const storage = getConfiguredStorageProvider();
+    const storage = getConfiguredStorageProvider(storageOverride, backupDir);
     if (storage.providerName !== 'LOCAL' && offsiteKey) {
       return storage.getObject(offsiteKey);
     }
@@ -171,9 +197,18 @@ async function readStoredBackupBuffer(fileName: string, offsiteKey?: string | nu
 
 export async function runRealBackup(
   dev: AuthenticatedDeveloper | null,
-  options: { installationId?: string; notes?: string } = {}
+  options: {
+    installationId?: string;
+    notes?: string;
+    storageProvider?: BackupStorageProvider;
+    uploadsDir?: string;
+    backupDir?: string;
+    encryptionKey?: string;
+  } = {}
 ) {
-  await fs.mkdir(BACKUP_DIR, { recursive: true });
+  const backupDir = options.backupDir ? path.resolve(options.backupDir) : BACKUP_DIR;
+  const uploadsDir = options.uploadsDir ? path.resolve(options.uploadsDir) : UPLOADS_DIR;
+  await fs.mkdir(backupDir, { recursive: true });
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'fuelflow_bak_'));
   const pgDump = await findPgBinary('pg_dump');
   const cleanUrl = getCleanDatabaseUrl();
@@ -198,7 +233,7 @@ export async function runRealBackup(
         data: {
           installationId: options.installationId ?? null,
           status: BackupStatus.FAILED,
-          storageProvider: env.BACKUP_STORAGE_PROVIDER,
+          storageProvider: options.storageProvider?.providerName ?? env.BACKUP_STORAGE_PROVIDER,
           locationLabel: `backups/${rawSqlName}`,
           notes: options.notes || 'Backup failed while exporting database.',
         },
@@ -225,30 +260,30 @@ export async function runRealBackup(
       throw new AppError('Backup file failed integrity verification.', 500, 'BACKUP_VERIFICATION_FAILED');
     }
 
-    const encKey = env.BACKUP_ENCRYPTION_KEY;
+    const encKey = options.encryptionKey ?? env.BACKUP_ENCRYPTION_KEY;
     const isEncrypted = Boolean(encKey);
 
     const primaryFileName = isEncrypted ? `${rawSqlName}.enc` : rawSqlName;
     const primaryPayload = encKey ? encryptBackupBuffer(sqlBuffer, encKey) : sqlBuffer;
     const checksumSha256 = computeBufferSha256(primaryPayload);
 
-    // Always write a local copy for quick download/verification
-    await fs.writeFile(path.join(BACKUP_DIR, primaryFileName), primaryPayload);
+    await fs.writeFile(path.join(backupDir, primaryFileName), primaryPayload);
 
-    // Create identifiable uploaded-files archive if uploads exist
-    const uploadsArchive = await createUploadsArchive(stamp, tempDir);
+    const uploadsArchive = await createUploadsArchive(stamp, tempDir, uploadsDir);
     let finalUploadsName: string | null = null;
+    let uploadsPayload: Buffer | null = null;
     if (uploadsArchive) {
       finalUploadsName = isEncrypted ? `${uploadsArchive.name}.enc` : uploadsArchive.name;
-      const uploadsPayload = encKey
+      uploadsPayload = encKey
         ? encryptBackupBuffer(uploadsArchive.buffer, encKey)
         : uploadsArchive.buffer;
-      await fs.writeFile(path.join(BACKUP_DIR, finalUploadsName), uploadsPayload);
+      await fs.writeFile(path.join(backupDir, finalUploadsName), uploadsPayload);
     }
 
-    // Upload to configured storage provider (LOCAL or S3/R2 off-site)
-    const storage = getConfiguredStorageProvider();
+    const storage = getConfiguredStorageProvider(options.storageProvider, backupDir);
     let offsiteKey: string | null = null;
+    let uploadsOffsiteKey: string | null = null;
+
     if (storage.providerName !== 'LOCAL') {
       const uploaded = await storage.putObject(primaryFileName, primaryPayload);
       const remoteHead = await storage.headObject(uploaded.key);
@@ -257,9 +292,17 @@ export async function runRealBackup(
       }
       offsiteKey = uploaded.key;
 
-      if (finalUploadsName) {
-        const uploadsBuf = await fs.readFile(path.join(BACKUP_DIR, finalUploadsName));
-        await storage.putObject(finalUploadsName, uploadsBuf);
+      if (finalUploadsName && uploadsPayload) {
+        const upUploaded = await storage.putObject(finalUploadsName, uploadsPayload);
+        const upHead = await storage.headObject(upUploaded.key);
+        if (!upHead.exists) {
+          throw new AppError(
+            'Off-site uploaded-files archive verification failed.',
+            500,
+            'OFFSITE_UPLOAD_FAILED'
+          );
+        }
+        uploadsOffsiteKey = upUploaded.key;
       }
     }
 
@@ -275,6 +318,7 @@ export async function runRealBackup(
           sizeBytes: primaryPayload.length,
           storageProvider: storage.providerName,
           offsiteKey,
+          uploadsOffsiteKey,
           isEncrypted,
           locationLabel: offsiteKey
             ? `${storage.providerName}:${offsiteKey}`
@@ -282,7 +326,7 @@ export async function runRealBackup(
           notes:
             options.notes ||
             (finalUploadsName
-              ? `Verified DB + uploaded files (${finalUploadsName})${isEncrypted ? ' [AES-256-GCM]' : ''}`
+              ? `Verified DB + ${uploadsArchive?.fileCount ?? 0} uploaded file(s) (${finalUploadsName})${isEncrypted ? ' [AES-256-GCM]' : ''}`
               : `Verified PostgreSQL database backup${isEncrypted ? ' [AES-256-GCM]' : ''}`),
           verifiedAt: new Date(),
         },
@@ -298,6 +342,7 @@ export async function runRealBackup(
             details: {
               fileName: primaryFileName,
               uploadsFileName: finalUploadsName,
+              uploadsOffsiteKey,
               sizeBytes: primaryPayload.length,
               storageProvider: storage.providerName,
               isEncrypted,
@@ -313,7 +358,12 @@ export async function runRealBackup(
   }
 }
 
-export async function verifyBackupIntegrity(dev: AuthenticatedDeveloper, backupId: string) {
+export async function verifyBackupIntegrity(
+  dev: AuthenticatedDeveloper,
+  backupId: string,
+  options: { storageProvider?: BackupStorageProvider; backupDir?: string; encryptionKey?: string } = {}
+) {
+  const backupDir = options.backupDir ? path.resolve(options.backupDir) : BACKUP_DIR;
   const record = await prisma.backupRecord.findUnique({ where: { id: backupId } });
   if (!record || !record.fileName) {
     throw new AppError('Backup file record was not found on disk.', 404, 'BACKUP_NOT_FOUND');
@@ -321,7 +371,12 @@ export async function verifyBackupIntegrity(dev: AuthenticatedDeveloper, backupI
 
   let buffer: Buffer;
   try {
-    buffer = await readStoredBackupBuffer(record.fileName, record.offsiteKey);
+    buffer = await readStoredBackupBuffer(
+      record.fileName,
+      record.offsiteKey,
+      options.storageProvider,
+      backupDir
+    );
   } catch {
     await prisma.backupRecord.update({
       where: { id: record.id },
@@ -340,9 +395,10 @@ export async function verifyBackupIntegrity(dev: AuthenticatedDeveloper, backupI
 
   const actualSha = computeBufferSha256(buffer);
   let integrityOk = !record.checksumSha256 || record.checksumSha256 === actualSha;
+  const encKey = options.encryptionKey ?? env.BACKUP_ENCRYPTION_KEY;
 
   if (integrityOk && record.isEncrypted) {
-    if (!env.BACKUP_ENCRYPTION_KEY) {
+    if (!encKey) {
       throw new AppError(
         'BACKUP_ENCRYPTION_KEY is required to verify this encrypted backup.',
         400,
@@ -350,7 +406,7 @@ export async function verifyBackupIntegrity(dev: AuthenticatedDeveloper, backupI
       );
     }
     try {
-      decryptBackupBuffer(buffer, env.BACKUP_ENCRYPTION_KEY);
+      decryptBackupBuffer(buffer, encKey);
     } catch {
       integrityOk = false;
     }
@@ -391,7 +447,12 @@ export async function verifyBackupIntegrity(dev: AuthenticatedDeveloper, backupI
   return updated;
 }
 
-export async function getBackupDownloadFile(backupIdOrLatest: string) {
+export async function getBackupDownloadFile(
+  backupIdOrLatest: string,
+  kind: 'db' | 'uploads' = 'db',
+  options: { storageProvider?: BackupStorageProvider; backupDir?: string } = {}
+) {
+  const backupDir = options.backupDir ? path.resolve(options.backupDir) : BACKUP_DIR;
   const record =
     backupIdOrLatest === 'latest'
       ? await prisma.backupRecord.findFirst({
@@ -400,43 +461,58 @@ export async function getBackupDownloadFile(backupIdOrLatest: string) {
         })
       : await prisma.backupRecord.findUnique({ where: { id: backupIdOrLatest } });
 
-  if (!record || !record.fileName) {
+  const targetName = kind === 'uploads' ? record?.uploadsFileName : record?.fileName;
+  const targetOffsiteKey = kind === 'uploads' ? record?.uploadsOffsiteKey : record?.offsiteKey;
+
+  if (!record || !targetName) {
     throw new AppError('No downloadable backup file was found.', 404, 'BACKUP_NOT_FOUND');
   }
 
-  const filePath = resolveSafeBackupPath(record.fileName);
+  const filePath = resolveSafeBackupPath(targetName, backupDir);
   const existsLocally = await fs
     .access(filePath)
     .then(() => true)
     .catch(() => false);
 
   if (!existsLocally) {
-    const buf = await readStoredBackupBuffer(record.fileName, record.offsiteKey);
-    await fs.mkdir(BACKUP_DIR, { recursive: true });
+    const buf = await readStoredBackupBuffer(
+      targetName,
+      targetOffsiteKey,
+      options.storageProvider,
+      backupDir
+    );
+    await fs.mkdir(backupDir, { recursive: true });
     await fs.writeFile(filePath, buf);
   }
 
-  return { filePath, fileName: record.fileName };
+  return { filePath, fileName: targetName };
 }
 
 async function materializeDecryptedSql(
   record: { fileName: string | null; offsiteKey: string | null; isEncrypted: boolean },
-  tempDir: string
+  tempDir: string,
+  options: { storageProvider?: BackupStorageProvider; backupDir?: string; encryptionKey?: string } = {}
 ): Promise<string> {
   if (!record.fileName) {
     throw new AppError('Selected backup has no SQL file.', 400, 'BACKUP_NOT_FOUND');
   }
 
-  let sqlBuf = await readStoredBackupBuffer(record.fileName, record.offsiteKey);
+  let sqlBuf = await readStoredBackupBuffer(
+    record.fileName,
+    record.offsiteKey,
+    options.storageProvider,
+    options.backupDir
+  );
+  const encKey = options.encryptionKey ?? env.BACKUP_ENCRYPTION_KEY;
   if (record.isEncrypted) {
-    if (!env.BACKUP_ENCRYPTION_KEY) {
+    if (!encKey) {
       throw new AppError(
         'BACKUP_ENCRYPTION_KEY is required to decrypt this backup.',
         400,
         'MISSING_ENCRYPTION_KEY'
       );
     }
-    sqlBuf = decryptBackupBuffer(sqlBuf, env.BACKUP_ENCRYPTION_KEY);
+    sqlBuf = decryptBackupBuffer(sqlBuf, encKey);
   }
 
   // Strip PostgreSQL 17+ `SET transaction_timeout = ...;` so dumps remain compatible with PG 16 and earlier
@@ -449,8 +525,13 @@ async function materializeDecryptedSql(
   return outPath;
 }
 
-export async function runIsolatedRestoreTest(dev: AuthenticatedDeveloper, backupId: string) {
-  const verified = await verifyBackupIntegrity(dev, backupId);
+export async function runIsolatedRestoreTest(
+  dev: AuthenticatedDeveloper,
+  backupId: string,
+  options: { storageProvider?: BackupStorageProvider; backupDir?: string; encryptionKey?: string } = {}
+) {
+  const backupDir = options.backupDir ? path.resolve(options.backupDir) : BACKUP_DIR;
+  const verified = await verifyBackupIntegrity(dev, backupId, options);
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'fuelflow_restore_test_'));
   const psql = await findPgBinary('psql');
   const cleanUrl = getCleanDatabaseUrl();
@@ -464,9 +545,8 @@ export async function runIsolatedRestoreTest(dev: AuthenticatedDeveloper, backup
   let createdTempDb = false;
 
   try {
-    const sqlPath = await materializeDecryptedSql(verified, tempDir);
+    const sqlPath = await materializeDecryptedSql(verified, tempDir, options);
 
-    // Create isolated temporary PostgreSQL database (never touches live/staging DB)
     await execFileAsync(
       psql,
       ['-v', 'ON_ERROR_STOP=1', '-c', `CREATE DATABASE "${tempDbName}";`, adminUrl.toString()],
@@ -474,12 +554,10 @@ export async function runIsolatedRestoreTest(dev: AuthenticatedDeveloper, backup
     );
     createdTempDb = true;
 
-    // Restore SQL dump into isolated temp database
     await execFileAsync(psql, ['-v', 'ON_ERROR_STOP=1', '-f', sqlPath, tempDbUrl.toString()], {
       timeout: 120_000,
     });
 
-    // Verify core tables and record counts inside temp database
     const { stdout } = await execFileAsync(
       psql,
       [
@@ -494,20 +572,27 @@ export async function runIsolatedRestoreTest(dev: AuthenticatedDeveloper, backup
     const [stationCount, userCount, saleCount] = stdout.trim().split('|').map((v) => Number(v || 0));
 
     let uploadsVerifiedNote = 'No uploaded files in this backup';
+    let restoredUploadFiles: string[] = [];
     if (verified.uploadsFileName) {
-      let upBuf = await readStoredBackupBuffer(verified.uploadsFileName, null);
-      if (verified.isEncrypted && env.BACKUP_ENCRYPTION_KEY) {
-        upBuf = decryptBackupBuffer(upBuf, env.BACKUP_ENCRYPTION_KEY);
+      let upBuf = await readStoredBackupBuffer(
+        verified.uploadsFileName,
+        verified.uploadsOffsiteKey,
+        options.storageProvider,
+        backupDir
+      );
+      const encKey = options.encryptionKey ?? env.BACKUP_ENCRYPTION_KEY;
+      if (verified.isEncrypted && encKey) {
+        upBuf = decryptBackupBuffer(upBuf, encKey);
       }
       const cleanArchiveName = verified.uploadsFileName.replace(/\.enc$/, '');
       const archivePath = path.join(tempDir, cleanArchiveName);
       await fs.writeFile(archivePath, upBuf);
-      const count = await extractUploadsArchive(
+      restoredUploadFiles = await extractUploadsArchive(
         cleanArchiveName,
         archivePath,
         path.join(tempDir, 'uploads_check')
       );
-      uploadsVerifiedNote = `${count} uploaded file(s) verified`;
+      uploadsVerifiedNote = `${restoredUploadFiles.length} uploaded file(s) verified`;
     }
 
     const summaryNote = `Isolated DB ${tempDbName} on ${parsedUrl.hostname} restored cleanly (Stations: ${stationCount}, Users: ${userCount}, Sales: ${saleCount}; ${uploadsVerifiedNote}).`;
@@ -537,7 +622,13 @@ export async function runIsolatedRestoreTest(dev: AuthenticatedDeveloper, backup
           action: 'BACKUP_RESTORE_TEST_PASSED',
           entityType: 'BackupRecord',
           entityId: verified.id,
-          details: { fileName: verified.fileName, stationCount, userCount, saleCount },
+          details: {
+            fileName: verified.fileName,
+            stationCount,
+            userCount,
+            saleCount,
+            restoredUploadFilesCount: restoredUploadFiles.length,
+          },
         },
       });
 
@@ -579,32 +670,48 @@ export async function runIsolatedRestoreTest(dev: AuthenticatedDeveloper, backup
   }
 }
 
-export async function pruneExpiredBackups(dev?: AuthenticatedDeveloper) {
-  const cutoff = new Date(Date.now() - env.BACKUP_RETENTION_DAYS * 24 * 60 * 60 * 1000);
+export async function pruneExpiredBackups(
+  dev?: AuthenticatedDeveloper,
+  options: {
+    storageProvider?: BackupStorageProvider;
+    backupDir?: string;
+    retentionDays?: number;
+    retentionCount?: number;
+  } = {}
+) {
+  const backupDir = options.backupDir ? path.resolve(options.backupDir) : BACKUP_DIR;
+  const retentionDays = options.retentionDays ?? env.BACKUP_RETENTION_DAYS;
+  const retentionCount = options.retentionCount ?? env.BACKUP_RETENTION_COUNT;
+  const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000);
+
   const all = await prisma.backupRecord.findMany({
     where: { fileName: { not: null } },
     orderBy: { createdAt: 'desc' },
   });
 
-  const keepCount = env.BACKUP_RETENTION_COUNT;
-  const storage = getConfiguredStorageProvider();
+  const storage = getConfiguredStorageProvider(options.storageProvider, backupDir);
   let removedCount = 0;
 
   for (let i = 0; i < all.length; i++) {
     const rec = all[i];
-    // Always preserve at least the latest verified backup and anything within retentionCount or retentionDays
-    if (i === 0 || i < keepCount || rec.createdAt >= cutoff) {
+    // Always preserve at least the latest backup and anything within retentionCount or retentionDays
+    if (i === 0 || i < retentionCount || rec.createdAt >= cutoff) {
       continue;
     }
 
     if (rec.fileName) {
-      await fs.rm(resolveSafeBackupPath(rec.fileName), { force: true }).catch(() => undefined);
+      await fs.rm(resolveSafeBackupPath(rec.fileName, backupDir), { force: true }).catch(() => undefined);
       if (rec.offsiteKey && storage.providerName !== 'LOCAL') {
         await storage.deleteObject(rec.offsiteKey);
       }
     }
     if (rec.uploadsFileName) {
-      await fs.rm(resolveSafeBackupPath(rec.uploadsFileName), { force: true }).catch(() => undefined);
+      await fs
+        .rm(resolveSafeBackupPath(rec.uploadsFileName, backupDir), { force: true })
+        .catch(() => undefined);
+      if (rec.uploadsOffsiteKey && storage.providerName !== 'LOCAL') {
+        await storage.deleteObject(rec.uploadsOffsiteKey);
+      }
     }
     removedCount++;
   }
@@ -618,8 +725,8 @@ export async function pruneExpiredBackups(dev?: AuthenticatedDeveloper) {
         entityId: 'retention',
         details: {
           removedFilesCount: removedCount,
-          retentionDays: env.BACKUP_RETENTION_DAYS,
-          retentionCount: env.BACKUP_RETENTION_COUNT,
+          retentionDays,
+          retentionCount,
         },
       },
     });
@@ -627,8 +734,8 @@ export async function pruneExpiredBackups(dev?: AuthenticatedDeveloper) {
 
   return {
     removedFilesCount: removedCount,
-    retentionDays: env.BACKUP_RETENTION_DAYS,
-    retentionCount: env.BACKUP_RETENTION_COUNT,
+    retentionDays,
+    retentionCount,
   };
 }
 
@@ -652,7 +759,8 @@ export function startAutomatedBackupScheduler(): void {
 export async function restoreFromBackup(
   dev: AuthenticatedDeveloper,
   backupId: string,
-  confirmPhrase: string
+  confirmPhrase: string,
+  options: { storageProvider?: BackupStorageProvider; backupDir?: string; encryptionKey?: string } = {}
 ) {
   if (confirmPhrase !== 'RESTORE BACKUP') {
     throw new AppError(
@@ -662,14 +770,17 @@ export async function restoreFromBackup(
     );
   }
 
-  const verified = await verifyBackupIntegrity(dev, backupId);
+  const verified = await verifyBackupIntegrity(dev, backupId, options);
   if (!verified.fileName) {
-    throw new AppError('Selected backup has no file to restore.', 400, 'BACKUP_NOT_FOUND');
+    throw new AppError('Selected backup has no SQL file to restore.', 400, 'BACKUP_NOT_FOUND');
   }
 
   // Create a safety backup right before restoring
   const safetyBackup = await runRealBackup(dev, {
     notes: `Automatic pre-restore safety backup before restoring ${verified.fileName}`,
+    storageProvider: options.storageProvider,
+    backupDir: options.backupDir,
+    encryptionKey: options.encryptionKey,
   });
 
   const psql = await findPgBinary('psql');
@@ -677,7 +788,7 @@ export async function restoreFromBackup(
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'fuelflow_restore_'));
 
   try {
-    const sqlToRestore = await materializeDecryptedSql(verified, tempDir);
+    const sqlToRestore = await materializeDecryptedSql(verified, tempDir, options);
     await execFileAsync(psql, ['-v', 'ON_ERROR_STOP=1', '-f', sqlToRestore, cleanUrl], {
       timeout: 120_000,
     });

@@ -335,7 +335,8 @@ devPanelRouter.post('/backups/:id/test-restore', async (req, res, next) => {
 
 devPanelRouter.get('/backups/:id/download', async (req, res, next) => {
   try {
-    const { filePath, fileName } = await getBackupDownloadFile(String(req.params.id));
+    const kind = req.query.type === 'uploads' ? 'uploads' : 'db';
+    const { filePath, fileName } = await getBackupDownloadFile(String(req.params.id), kind);
     res.download(filePath, fileName);
   } catch (error) {
     next(error);

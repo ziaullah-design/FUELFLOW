@@ -15,7 +15,13 @@ import {
   LocalBackupStorageProvider,
   S3CompatibleBackupStorageProvider,
 } from '../dist/services/backupStorage.service.js';
-import { runIsolatedRestoreTest, runRealBackup } from '../dist/services/backup.service.js';
+import {
+  getBackupDownloadFile,
+  listFilesRecursive,
+  pruneExpiredBackups,
+  runIsolatedRestoreTest,
+  runRealBackup,
+} from '../dist/services/backup.service.js';
 import { hashPassword } from '../dist/utils/password.js';
 
 let server: Server;
@@ -204,7 +210,7 @@ test('GET /dev/backups/config returns sanitized backup policy without exposing s
   assert.equal(typeof json.data.retentionCount, 'number');
 });
 
-test('real pg_dump backup and isolated temporary database restore test pass when PostgreSQL tools exist', async (t) => {
+test('real pg_dump backup and isolated temporary database restore test pass with nested uploads (local + mocked R2 off-site recovery)', async (t) => {
   const devObj = {
     id: devId,
     username: devUsername,
@@ -212,25 +218,219 @@ test('real pg_dump backup and isolated temporary database restore test pass when
     email: `bak_${runTag}@fuelflow.test`,
   };
 
-  let record;
-  try {
-    record = await runRealBackup(devObj, { notes: 'Automated Phase 3 backup test' });
-  } catch (err) {
-    // Skip gracefully only if pg_dump is not installed on CI runner host
-    const msg = err instanceof Error ? err.message : '';
-    if (msg.includes('PostgreSQL tools')) {
-      t.skip('pg_dump/psql client tools not installed on this runner');
+  const tempBackupDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ff_bak_dir_'));
+  const tempUploadsDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ff_up_dir_'));
+  const remoteStore = new Map<string, Buffer>();
+
+  const mockR2 = http.createServer((req, res) => {
+    const key = req.url || '/';
+    if (req.method === 'PUT') {
+      const chunks: Buffer[] = [];
+      req.on('data', (c: Buffer) => chunks.push(c));
+      req.on('end', () => {
+        remoteStore.set(key, Buffer.concat(chunks));
+        res.writeHead(200);
+        res.end();
+      });
       return;
     }
-    throw err;
+    if (req.method === 'HEAD') {
+      const buf = remoteStore.get(key);
+      if (!buf) {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+      res.writeHead(200, { 'Content-Length': String(buf.length) });
+      res.end();
+      return;
+    }
+    if (req.method === 'GET') {
+      const buf = remoteStore.get(key);
+      if (!buf) {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+      res.writeHead(200);
+      res.end(buf);
+      return;
+    }
+    if (req.method === 'DELETE') {
+      remoteStore.delete(key);
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+    res.writeHead(405);
+    res.end();
+  });
+
+  await new Promise<void>((resolve) => mockR2.listen(0, '127.0.0.1', () => resolve()));
+
+  try {
+    // Create nested uploaded files to ensure recursive backup & restore verification
+    await fs.mkdir(path.join(tempUploadsDir, 'receipts/2026'), { recursive: true });
+    await fs.mkdir(path.join(tempUploadsDir, 'logos'), { recursive: true });
+    await fs.writeFile(path.join(tempUploadsDir, 'receipts/2026/inv-01.txt'), 'invoice-1-data');
+    await fs.writeFile(path.join(tempUploadsDir, 'logos/station.txt'), 'station-logo-data');
+
+    const listed = await listFilesRecursive(tempUploadsDir);
+    assert.deepEqual(listed, ['logos/station.txt', 'receipts/2026/inv-01.txt']);
+
+    const addr = mockR2.address();
+    assert.ok(addr && typeof addr === 'object');
+    const r2Provider = new S3CompatibleBackupStorageProvider({
+      providerName: 'R2',
+      endpoint: `http://127.0.0.1:${addr.port}`,
+      bucket: 'fuelflow-test-bucket',
+      region: 'auto',
+      accessKeyId: 'test-key',
+      secretAccessKey: 'test-secret',
+      prefix: 'ci-offsite',
+    });
+    const encKey = 'test-only-encryption-key-for-nested-r2-restore-32chars';
+
+    let record;
+    try {
+      record = await runRealBackup(devObj, {
+        notes: 'Automated Phase 3 nested + R2 backup test',
+        storageProvider: r2Provider,
+        backupDir: tempBackupDir,
+        uploadsDir: tempUploadsDir,
+        encryptionKey: encKey,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('PostgreSQL tools')) {
+        t.skip('pg_dump/psql client tools not installed on this runner');
+        return;
+      }
+      throw err;
+    }
+
+    createdBackupIds.push(record.id);
+    assert.equal(record.status, 'VERIFIED');
+    assert.equal(record.includesFiles, true);
+    assert.equal(record.isEncrypted, true);
+    assert.ok(record.fileName);
+    assert.ok(record.uploadsFileName);
+    assert.ok(record.offsiteKey);
+    assert.ok(record.uploadsOffsiteKey);
+
+    // Local restore test first
+    const localTested = await runIsolatedRestoreTest(devObj, record.id, {
+      storageProvider: r2Provider,
+      backupDir: tempBackupDir,
+      encryptionKey: encKey,
+    });
+    assert.equal(localTested.restoreTestStatus, 'PASSED');
+    assert.ok(localTested.restoreTestNotes?.includes('2 uploaded file(s) verified'));
+
+    // Now delete local backup files to simulate lost local server disk and recover from R2
+    await fs.rm(path.join(tempBackupDir, record.fileName), { force: true });
+    await fs.rm(path.join(tempBackupDir, record.uploadsFileName), { force: true });
+
+    const remoteTested = await runIsolatedRestoreTest(devObj, record.id, {
+      storageProvider: r2Provider,
+      backupDir: tempBackupDir,
+      encryptionKey: encKey,
+    });
+    assert.equal(remoteTested.restoreTestStatus, 'PASSED');
+    assert.ok(remoteTested.restoreTestNotes?.includes('2 uploaded file(s) verified'));
+
+    // Also test getBackupDownloadFile for both 'db' and 'uploads' when local disk copy is removed
+    await fs.rm(path.join(tempBackupDir, record.fileName), { force: true });
+    await fs.rm(path.join(tempBackupDir, record.uploadsFileName), { force: true });
+    const dbDl = await getBackupDownloadFile(record.id, 'db', {
+      storageProvider: r2Provider,
+      backupDir: tempBackupDir,
+    });
+    const upDl = await getBackupDownloadFile(record.id, 'uploads', {
+      storageProvider: r2Provider,
+      backupDir: tempBackupDir,
+    });
+    assert.equal(dbDl.fileName, record.fileName);
+    assert.equal(upDl.fileName, record.uploadsFileName);
+  } finally {
+    await new Promise<void>((resolve) => mockR2.close(() => resolve()));
+    await fs.rm(tempBackupDir, { recursive: true, force: true });
+    await fs.rm(tempUploadsDir, { recursive: true, force: true });
   }
+});
 
-  createdBackupIds.push(record.id);
-  assert.equal(record.status, 'VERIFIED');
-  assert.ok(record.fileName);
+test('retention cleanup deletes expired DB and uploads remote objects without deleting retained backups', async () => {
+  const devObj = {
+    id: devId,
+    username: devUsername,
+    fullName: 'Backup Test Developer',
+    email: `bak_${runTag}@fuelflow.test`,
+  };
 
-  const tested = await runIsolatedRestoreTest(devObj, record.id);
-  assert.equal(tested.restoreTestStatus, 'PASSED');
-  assert.ok(tested.restoreTestedAt);
-  assert.ok(tested.restoreTestNotes?.includes('Isolated DB'));
+  const tempBackupDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ff_ret_dir_'));
+  const remoteDeleted: string[] = [];
+  const remoteObjects = new Map<string, Buffer>([
+    ['prefix/old_db.sql', Buffer.from('old-db')],
+    ['prefix/old_up.zip', Buffer.from('old-up')],
+    ['prefix/new_db.sql', Buffer.from('new-db')],
+    ['prefix/new_up.zip', Buffer.from('new-up')],
+  ]);
+
+  const fakeStorage = {
+    providerName: 'R2' as const,
+    putObject: async (k: string, d: Buffer) => ({ key: k, sizeBytes: d.length }),
+    headObject: async (k: string) => ({ exists: remoteObjects.has(k) }),
+    getObject: async (k: string) => remoteObjects.get(k) || Buffer.alloc(0),
+    deleteObject: async (k: string) => {
+      remoteDeleted.push(k);
+      remoteObjects.delete(k);
+    },
+  };
+
+  const oldDate = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000);
+  const oldRec = await prisma.backupRecord.create({
+    data: {
+      status: 'VERIFIED',
+      fileName: 'old_db.sql',
+      uploadsFileName: 'old_up.zip',
+      offsiteKey: 'prefix/old_db.sql',
+      uploadsOffsiteKey: 'prefix/old_up.zip',
+      storageProvider: 'R2',
+      locationLabel: 'R2:prefix/old_db.sql',
+      createdAt: oldDate,
+    },
+  });
+  const newRec = await prisma.backupRecord.create({
+    data: {
+      status: 'VERIFIED',
+      fileName: 'new_db.sql',
+      uploadsFileName: 'new_up.zip',
+      offsiteKey: 'prefix/new_db.sql',
+      uploadsOffsiteKey: 'prefix/new_up.zip',
+      storageProvider: 'R2',
+      locationLabel: 'R2:prefix/new_db.sql',
+    },
+  });
+  createdBackupIds.push(oldRec.id, newRec.id);
+
+  await fs.writeFile(path.join(tempBackupDir, 'old_db.sql'), 'old-db');
+  await fs.writeFile(path.join(tempBackupDir, 'old_up.zip'), 'old-up');
+  await fs.writeFile(path.join(tempBackupDir, 'new_db.sql'), 'new-db');
+  await fs.writeFile(path.join(tempBackupDir, 'new_up.zip'), 'new-up');
+
+  try {
+    const result = await pruneExpiredBackups(devObj, {
+      storageProvider: fakeStorage,
+      backupDir: tempBackupDir,
+      retentionDays: 30,
+      retentionCount: 1,
+    });
+    assert.ok(result.removedFilesCount >= 1);
+    assert.ok(remoteDeleted.includes('prefix/old_db.sql'));
+    assert.ok(remoteDeleted.includes('prefix/old_up.zip'));
+    assert.equal(remoteObjects.has('prefix/new_db.sql'), true);
+    assert.equal(remoteObjects.has('prefix/new_up.zip'), true);
+  } finally {
+    await fs.rm(tempBackupDir, { recursive: true, force: true });
+  }
 });
