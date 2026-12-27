@@ -5,6 +5,7 @@ import { prisma } from '../db/prisma.js';
 import { requireAuth, requirePermission, resolveUserPermissions } from '../middleware/auth.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { validateRequest } from '../middleware/validate.js';
+import { DEFAULT_NO_SUBSCRIPTION_MAX_USERS } from '../services/subscription.service.js';
 import { hashPassword } from '../utils/password.js';
 
 export const usersRouter = Router();
@@ -184,22 +185,42 @@ usersRouter.post(
         throw new AppError('Only an Admin can create an Admin user.', 403, 'FORBIDDEN');
       }
 
-      const [existing, role] = await Promise.all([
-        prisma.user.findUnique({ where: { username } }),
-        prisma.role.findUnique({ where: { name: roleName } }),
-      ]);
-
-      if (existing) {
-        throw new AppError('Username is already in use.', 409, 'USERNAME_CONFLICT');
-      }
-      if (!role) {
-        throw new AppError('Requested role does not exist.', 400, 'INVALID_ROLE');
-      }
-
+      // Pre-hash password before acquiring the station row lock
       const passwordHash = await hashPassword(password);
 
-      // Station-scoped: always bind to the authenticated admin's stationId
+      // Station-scoped & serialized: lock Station row so concurrent requests cannot exceed maxUsers
       const created = await prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "Station" WHERE id = ${authUser.stationId} FOR UPDATE`;
+
+        const [existing, role, installation, activeUserCount] = await Promise.all([
+          tx.user.findUnique({ where: { username } }),
+          tx.role.findUnique({ where: { name: roleName } }),
+          tx.stationInstallation.findUnique({
+            where: { stationId: authUser.stationId },
+            include: { subscription: { include: { plan: true } } },
+          }),
+          tx.user.count({ where: { stationId: authUser.stationId, isActive: true } }),
+        ]);
+
+        const maxUsers =
+          installation?.subscription?.plan.maxUsers ?? DEFAULT_NO_SUBSCRIPTION_MAX_USERS;
+        const planName = installation?.subscription?.plan.name ?? 'Default Access';
+
+        if (activeUserCount >= maxUsers) {
+          throw new AppError(
+            `Your ${planName} allows up to ${maxUsers} active users. Upgrade your plan to add more staff.`,
+            403,
+            'USER_LIMIT_REACHED'
+          );
+        }
+
+        if (existing) {
+          throw new AppError('Username is already in use.', 409, 'USERNAME_CONFLICT');
+        }
+        if (!role) {
+          throw new AppError('Requested role does not exist.', 400, 'INVALID_ROLE');
+        }
+
         const user = await tx.user.create({
           data: {
             stationId: authUser.stationId,

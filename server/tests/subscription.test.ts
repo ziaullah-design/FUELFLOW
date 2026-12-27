@@ -5,6 +5,7 @@ import type { Server } from 'node:http';
 import 'dotenv/config';
 import { createApp } from '../dist/app.js';
 import { prisma } from '../dist/db/prisma.js';
+import { DEFAULT_NO_SUBSCRIPTION_MAX_USERS } from '../dist/services/subscription.service.js';
 import { hashPassword } from '../dist/utils/password.js';
 
 let server: Server;
@@ -201,7 +202,7 @@ test('multi-tenant SaaS plan gating, invoice payment verification, and suspensio
   assert.equal(verifyRes.status, 200);
   assert.equal(verifyRes.body.data.status, 'VERIFIED');
 
-  // 4. Suspend tenant -> login is blocked with 403 SUBSCRIPTION_SUSPENDED
+  // 4. Suspend tenant -> login AND existing access token on operational routes are blocked with 403 SUBSCRIPTION_SUSPENDED
   const suspendRes = await apiJson(
     `/dev/installations/${installationId}/plan`,
     {
@@ -218,4 +219,201 @@ test('multi-tenant SaaS plan gating, invoice payment verification, and suspensio
   });
   assert.equal(blockedLogin.status, 403);
   assert.equal(blockedLogin.body.error.code, 'SUBSCRIPTION_SUSPENDED');
+
+  const blockedExistingToken = await apiJson('/nozzles', {}, clientToken);
+  assert.equal(blockedExistingToken.status, 403);
+  assert.equal(blockedExistingToken.body.error.code, 'SUBSCRIPTION_SUSPENDED');
+
+  // Billing/subscription endpoints remain reachable so suspended tenants can view invoices
+  const billingCheck = await apiJson('/station/subscription', {}, clientToken);
+  assert.equal(billingCheck.status, 200);
+
+  // 5. Enforce maxUsers plan limit when creating users
+  const reactivateBasic = await apiJson(
+    `/dev/installations/${installationId}/plan`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({ planCode: 'BASIC', status: 'ACTIVE', periodDays: 30 }),
+    },
+    devToken
+  );
+  assert.equal(reactivateBasic.status, 200);
+
+  const subInfo = await apiJson('/station/subscription', {}, clientToken);
+  const maxUsers = subInfo.body.data.maxUsers as number;
+  for (let i = 1; i < maxUsers; i++) {
+    const createOk = await apiJson(
+      '/users',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          username: `sub_staff_${runTag}_${i}`,
+          fullName: `Staff ${i}`,
+          password: testPass,
+          roleName: 'cashier',
+        }),
+      },
+      clientToken
+    );
+    assert.equal(createOk.status, 201);
+  }
+
+  const overLimit = await apiJson(
+    '/users',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        username: `sub_staff_${runTag}_over`,
+        fullName: 'Over Limit',
+        password: testPass,
+        roleName: 'cashier',
+      }),
+    },
+    clientToken
+  );
+  assert.equal(overLimit.status, 403);
+  assert.equal(overLimit.body.error.code, 'USER_LIMIT_REACHED');
+});
+
+test('simultaneous POST /users requests cannot exceed maxUsers, and stations without a subscription still enforce the default limit', async () => {
+  const adminRole = await prisma.role.findUnique({ where: { name: 'admin' } });
+  assert.ok(adminRole);
+  const passwordHash = await hashPassword(testPass);
+
+  // 1. Concurrent race test on the BASIC-plan station (upgrade to STANDARD, leave 1 slot, fire 2 concurrent creates)
+  const assignStd = await apiJson(
+    `/dev/installations/${installationId}/plan`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({ planCode: 'STANDARD', status: 'ACTIVE', periodDays: 30 }),
+    },
+    devToken
+  );
+  assert.equal(assignStd.status, 200);
+
+  const subRes = await apiJson('/station/subscription', {}, clientToken);
+  const stdMaxUsers = subRes.body.data.maxUsers as number;
+  const currentActive = await prisma.user.count({ where: { stationId, isActive: true } });
+
+  // Fill up to stdMaxUsers - 1
+  for (let i = 0; i < stdMaxUsers - currentActive - 1; i++) {
+    const res = await apiJson(
+      '/users',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          username: `race_fill_${runTag}_${i}`,
+          fullName: `Race Fill ${i}`,
+          password: testPass,
+          roleName: 'cashier',
+        }),
+      },
+      clientToken
+    );
+    assert.equal(res.status, 201);
+  }
+
+  // Fire two simultaneous requests for the last remaining slot
+  const [raceA, raceB] = await Promise.all([
+    apiJson(
+      '/users',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          username: `race_win_a_${runTag}`,
+          fullName: 'Race A',
+          password: testPass,
+          roleName: 'cashier',
+        }),
+      },
+      clientToken
+    ),
+    apiJson(
+      '/users',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          username: `race_win_b_${runTag}`,
+          fullName: 'Race B',
+          password: testPass,
+          roleName: 'cashier',
+        }),
+      },
+      clientToken
+    ),
+  ]);
+
+  const statuses = [raceA.status, raceB.status].sort((a, b) => a - b);
+  assert.deepEqual(statuses, [201, 403]);
+  const rejected = raceA.status === 403 ? raceA : raceB;
+  assert.equal(rejected.body.error.code, 'USER_LIMIT_REACHED');
+
+  const finalActive = await prisma.user.count({ where: { stationId, isActive: true } });
+  assert.equal(finalActive, stdMaxUsers);
+
+  // 2. Station with NO subscription record must NOT bypass plan limits
+  const noSubStation = await prisma.station.create({
+    data: {
+      code: `NOSUB-${runTag}`,
+      name: `No Sub Station ${runTag}`,
+      currency: 'PKR',
+      isActive: true,
+    },
+  });
+  try {
+    const noSubAdmin = `nosub_adm_${runTag}`;
+    await prisma.user.create({
+      data: {
+        stationId: noSubStation.id,
+        roleId: adminRole.id,
+        username: noSubAdmin,
+        fullName: 'NoSub Admin',
+        passwordHash,
+        isActive: true,
+      },
+    });
+    const noSubLogin = await apiJson('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username: noSubAdmin, password: testPass }),
+    });
+    assert.equal(noSubLogin.status, 200);
+    const noSubToken = noSubLogin.body.data.accessToken as string;
+
+    for (let i = 1; i < DEFAULT_NO_SUBSCRIPTION_MAX_USERS; i++) {
+      const okRes = await apiJson(
+        '/users',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            username: `nosub_u_${runTag}_${i}`,
+            fullName: `NoSub Staff ${i}`,
+            password: testPass,
+            roleName: 'cashier',
+          }),
+        },
+        noSubToken
+      );
+      assert.equal(okRes.status, 201);
+    }
+
+    const blockedNoSub = await apiJson(
+      '/users',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          username: `nosub_over_${runTag}`,
+          fullName: 'NoSub Over Limit',
+          password: testPass,
+          roleName: 'cashier',
+        }),
+      },
+      noSubToken
+    );
+    assert.equal(blockedNoSub.status, 403);
+    assert.equal(blockedNoSub.body.error.code, 'USER_LIMIT_REACHED');
+  } finally {
+    await prisma.auditLog.deleteMany({ where: { stationId: noSubStation.id } });
+    await prisma.user.deleteMany({ where: { stationId: noSubStation.id } });
+    await prisma.station.deleteMany({ where: { id: noSubStation.id } });
+  }
 });

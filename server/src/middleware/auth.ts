@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { prisma } from '../db/prisma.js';
+import { assertStationSubscriptionActive } from '../services/subscription.service.js';
 import { verifyAccessToken } from '../utils/jwt.js';
 import { AppError } from './errorHandler.js';
 
@@ -70,6 +71,15 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
 
     if (user.stationId !== payload.stationId) {
       throw new AppError('Invalid token station context.', 401, 'INVALID_TOKEN');
+    }
+
+    const requestPath = req.originalUrl.split('?')[0];
+    const allowWhenSuspended =
+      requestPath.startsWith('/api/v1/auth/logout') ||
+      requestPath.startsWith('/api/v1/station/subscription') ||
+      requestPath.startsWith('/api/v1/station/invoices');
+    if (!allowWhenSuspended) {
+      await assertStationSubscriptionActive(user.stationId);
     }
 
     req.authUser = {
