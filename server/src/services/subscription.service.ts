@@ -609,6 +609,21 @@ export async function getClientBillingOverview(stationId: string) {
     ? toNumber(installation.subscription.customMonthlyPricePkr)
     : subscription.monthlyPricePkr;
 
+  const paymentHistory = invoices.flatMap((inv) =>
+    inv.payments.map((p) => ({
+      id: p.id,
+      invoiceId: inv.id,
+      amountPkr: inv.amountPkr,
+      paymentMethod: p.paymentMethod,
+      referenceNo: p.referenceNo,
+      status: p.status,
+      rejectionReason: p.rejectionReason,
+      verifiedAt: p.verifiedAt ? p.verifiedAt.toISOString() : null,
+      createdAt: p.createdAt.toISOString(),
+      invoice: { invoiceNo: inv.invoiceNo, billingMonth: inv.billingMonth },
+    }))
+  );
+
   return {
     subscription: {
       ...subscription,
@@ -622,6 +637,7 @@ export async function getClientBillingOverview(stationId: string) {
       supportPhone: billingSettings.supportPhone,
     },
     invoices,
+    paymentHistory,
   };
 }
 
