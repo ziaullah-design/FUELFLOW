@@ -34,6 +34,14 @@ const envSchema = z.object({
   GITHUB_DEPLOY_TOKEN: z.string().min(1).optional(),
   GITHUB_REPO: z.string().min(1).optional(),
   GITHUB_DEPLOY_WORKFLOW: z.string().min(1).optional(),
+  SMTP_HOST: z.string().min(1).optional(),
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  SMTP_SECURE: z.enum(['true', 'false']).default('false'),
+  SMTP_USER: z.string().min(1).optional(),
+  SMTP_PASS: z.string().min(1).optional(),
+  SMTP_FROM: z.string().min(1).default('billing@fuelflow.pk'),
+  APP_PUBLIC_URL: z.string().url().optional(),
+  AUTO_BILLING_ENABLED: z.enum(['true', 'false']).default('true'),
 });
 
 const parsed = envSchema.safeParse(process.env);

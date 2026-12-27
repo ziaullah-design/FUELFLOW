@@ -1,4 +1,4 @@
-import { apiRequest, downloadAuthenticatedCsv } from './client';
+import { apiRequest, downloadAuthenticatedCsv, downloadAuthenticatedPdf } from './client';
 import type {
   AuditLogApi,
   AuthUser,
@@ -18,6 +18,7 @@ import type {
   ShiftApi,
   ShopProductApi,
   ShopSaleApi,
+  StationBillingOverviewApi,
   StationInfo,
   StationSubscriptionApi,
   SubscriptionInvoiceApi,
@@ -111,7 +112,10 @@ export const stationApi = {
       body: JSON.stringify(payload),
     }),
   getSubscription: () => apiRequest<StationSubscriptionApi>('/station/subscription'),
+  getBillingOverview: () => apiRequest<StationBillingOverviewApi>('/station/billing'),
   listInvoices: () => apiRequest<SubscriptionInvoiceApi[]>('/station/invoices'),
+  downloadInvoicePdf: (invoiceId: string, invoiceNo: string) =>
+    downloadAuthenticatedPdf(`/station/invoices/${encodeURIComponent(invoiceId)}/pdf`, `${invoiceNo}.pdf`),
   submitInvoicePayment: (payload: {
     invoiceId: string;
     paymentMethod: 'BANK_TRANSFER' | 'JAZZCASH' | 'EASYPAISA' | 'CASH';

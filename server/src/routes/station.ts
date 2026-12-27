@@ -11,12 +11,14 @@ import {
 } from '../services/clientRequests.service.js';
 import { getStationConfigWithFlags } from '../services/stationConfig.service.js';
 import {
+  getClientBillingOverview,
   getStationSubscriptionSnapshot,
   listClientInvoices,
   listClientNotifications,
   markClientNotificationRead,
   submitClientSubscriptionPayment,
 } from '../services/subscription.service.js';
+import { generateInvoicePdfBuffer } from '../services/invoicePdf.service.js';
 
 export const stationRouter = Router();
 
@@ -226,6 +228,29 @@ stationRouter.get('/invoices', requirePermission('settings:view'), async (req, r
   try {
     const data = await listClientInvoices(req.authUser!.stationId);
     res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+stationRouter.get('/billing', requirePermission('settings:view'), async (req, res, next) => {
+  try {
+    const data = await getClientBillingOverview(req.authUser!.stationId);
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+stationRouter.get('/invoices/:id/pdf', requirePermission('settings:view'), async (req, res, next) => {
+  try {
+    const { fileName, buffer } = await generateInvoicePdfBuffer(
+      String(req.params.id),
+      req.authUser!.stationId
+    );
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+    res.status(200).send(buffer);
   } catch (error) {
     next(error);
   }

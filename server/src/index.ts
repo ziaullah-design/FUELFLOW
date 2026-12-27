@@ -5,6 +5,10 @@ import {
   startAutomatedBackupScheduler,
   stopAutomatedBackupScheduler,
 } from './services/backup.service.js';
+import {
+  startAutomatedBillingScheduler,
+  stopAutomatedBillingScheduler,
+} from './services/billingAutomation.service.js';
 import { runSubscriptionExpirySweep } from './services/subscription.service.js';
 import { createGracefulShutdown } from './utils/shutdown.js';
 
@@ -13,6 +17,7 @@ const app = createApp();
 const server = app.listen(env.PORT, () => {
   console.log(`FUELFLOW API server listening on http://localhost:${env.PORT} (${env.APP_ENV})`);
   startAutomatedBackupScheduler();
+  startAutomatedBillingScheduler();
   void runSubscriptionExpirySweep().catch((err) => {
     console.error('Subscription expiry sweep failed:', err);
   });
@@ -30,7 +35,9 @@ const gracefulShutdown = createGracefulShutdown({
   onBeforeClose: () => {
     clearInterval(sweepInterval);
   },
-  stopBackups: stopAutomatedBackupScheduler,
+  stopBackups: async () => {
+    await Promise.all([stopAutomatedBackupScheduler(), stopAutomatedBillingScheduler()]);
+  },
   disconnectDb: () => prisma.$disconnect(),
   exit: (code) => process.exit(code),
 });

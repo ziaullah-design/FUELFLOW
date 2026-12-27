@@ -1,4 +1,12 @@
-import { BackupStatus, ClientRequestStatus, PlanTier, SubscriptionStatus } from '@prisma/client';
+import {
+  BackupStatus,
+  BillingCycle,
+  ClientRequestStatus,
+  InvoiceStatus,
+  PlanTier,
+  SubPaymentMethod,
+  SubscriptionStatus,
+} from '@prisma/client';
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireDeveloperAuth } from '../middleware/devAuth.js';
@@ -13,6 +21,10 @@ import {
   verifyBackupIntegrity,
 } from '../services/backup.service.js';
 import {
+  runAutomatedBillingCycle,
+  runWithBillingLock,
+} from '../services/billingAutomation.service.js';
+import {
   listAllClientRequestsForDev,
   updateClientRequestForDev,
 } from '../services/clientRequests.service.js';
@@ -22,6 +34,8 @@ import {
   createInstallation,
   createMaintenanceLog,
   createRelease,
+  deactivateClient,
+  getClientDetails,
   getDevDashboardSummary,
   listAvailableStationsForLinking,
   listBackups,
@@ -32,19 +46,29 @@ import {
   listMaintenanceLogs,
   listReleases,
   onboardClientStation,
+  permanentlyDeleteClient,
+  reactivateClient,
   setFeatureFlag,
+  updateClient,
   updateInstallation,
 } from '../services/devPanel.service.js';
+import { sendBillingEmail } from '../services/email.service.js';
+import { generateInvoicePdfBuffer } from '../services/invoicePdf.service.js';
 import { updateInstallationConfig } from '../services/stationConfig.service.js';
 import {
   assignPlanToInstallation,
   generateSubscriptionInvoice,
+  getBillingSettings,
   getSaasRevenueReport,
   listAllInvoicesForDev,
   listAllSubscriptionsForDev,
   listSubscriptionPlans,
   runSubscriptionExpirySweep,
+  updateBillingSettings,
+  updateInstallationBillingConfig,
+  updateInvoiceForDev,
   verifySubscriptionPayment,
+  voidOrDeleteInvoiceForDev,
 } from '../services/subscription.service.js';
 import {
   checkForAvailableUpdates,
@@ -120,6 +144,65 @@ devPanelRouter.post('/clients', validateRequest({ body: createClientSchema }), a
   try {
     const data = await createClient(req.devUser!, req.body);
     res.status(201).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+devPanelRouter.get('/clients/:id', async (req, res, next) => {
+  try {
+    const data = await getClientDetails(String(req.params.id));
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const updateClientSchema = z.object({
+  name: z.string().trim().min(2).max(120).optional(),
+  contactName: z.string().trim().min(2).max(100).optional(),
+  contactPhone: z.string().trim().min(5).max(30).optional(),
+  contactEmail: z.string().trim().email().nullable().optional(),
+  city: z.string().trim().max(80).nullable().optional(),
+  notes: z.string().trim().max(500).nullable().optional(),
+});
+
+devPanelRouter.patch('/clients/:id', validateRequest({ body: updateClientSchema }), async (req, res, next) => {
+  try {
+    const data = await updateClient(req.devUser!, String(req.params.id), req.body);
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+devPanelRouter.post('/clients/:id/deactivate', async (req, res, next) => {
+  try {
+    const data = await deactivateClient(req.devUser!, String(req.params.id));
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+devPanelRouter.post('/clients/:id/reactivate', async (req, res, next) => {
+  try {
+    const data = await reactivateClient(req.devUser!, String(req.params.id));
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const deleteClientSchema = z.object({
+  confirmStationName: z.string().trim().min(1),
+  confirmDelete: z.boolean(),
+});
+
+devPanelRouter.delete('/clients/:id', validateRequest({ body: deleteClientSchema }), async (req, res, next) => {
+  try {
+    const data = await permanentlyDeleteClient(req.devUser!, String(req.params.id), req.body);
+    res.status(200).json({ success: true, data });
   } catch (error) {
     next(error);
   }
@@ -533,6 +616,8 @@ const assignPlanSchema = z.object({
   periodDays: z.number().int().positive().max(3650).optional(),
   graceDays: z.number().int().min(0).max(60).optional(),
   autoSuspend: z.boolean().optional(),
+  customMonthlyPricePkr: z.number().nonnegative().max(10_000_000).nullable().optional(),
+  billingCycle: z.nativeEnum(BillingCycle).optional(),
 });
 
 devPanelRouter.put(
@@ -548,9 +633,20 @@ devPanelRouter.put(
   }
 );
 
-devPanelRouter.get('/invoices', async (_req, res, next) => {
+devPanelRouter.get('/invoices', async (req, res, next) => {
   try {
-    const data = await listAllInvoicesForDev();
+    const q = req.query as {
+      clientId?: string;
+      month?: string;
+      year?: string;
+      status?: InvoiceStatus;
+    };
+    const data = await listAllInvoicesForDev({
+      clientId: q.clientId || undefined,
+      month: q.month || undefined,
+      year: q.year || undefined,
+      status: q.status && Object.values(InvoiceStatus).includes(q.status) ? q.status : undefined,
+    });
     res.status(200).json({ success: true, data });
   } catch (error) {
     next(error);
@@ -561,6 +657,8 @@ const createInvoiceSchema = z.object({
   installationId: z.string().min(1),
   billingMonth: z.string().regex(/^\d{4}-\d{2}$/),
   dueDays: z.number().int().positive().max(90).optional(),
+  amountPkr: z.number().nonnegative().max(10_000_000).optional(),
+  creditAdjustmentPkr: z.number().nonnegative().max(10_000_000).optional(),
   notes: z.string().trim().max(300).optional(),
 });
 
@@ -576,6 +674,161 @@ devPanelRouter.post(
     }
   }
 );
+
+const updateInvoiceSchema = z.object({
+  status: z.enum(['UNPAID', 'PENDING_VERIFICATION', 'PAID', 'OVERDUE']).optional(),
+  amountPkr: z.number().nonnegative().max(10_000_000).optional(),
+  creditAdjustmentPkr: z.number().nonnegative().max(10_000_000).optional(),
+  dueDate: z.string().min(1).optional(),
+  paidAt: z.string().nullable().optional(),
+  paymentMethod: z.nativeEnum(SubPaymentMethod).nullable().optional(),
+  paymentReference: z.string().trim().max(80).nullable().optional(),
+  notes: z.string().trim().max(300).nullable().optional(),
+});
+
+devPanelRouter.patch(
+  '/invoices/:id',
+  validateRequest({ body: updateInvoiceSchema }),
+  async (req, res, next) => {
+    try {
+      const data = await updateInvoiceForDev(req.devUser!, String(req.params.id), req.body);
+      res.status(200).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+const voidInvoiceSchema = z.object({
+  reason: z.string().trim().min(3).max(300).default('Voided by developer administrator'),
+});
+
+devPanelRouter.delete(
+  '/invoices/:id',
+  validateRequest({ body: voidInvoiceSchema }),
+  async (req, res, next) => {
+    try {
+      const { reason } = req.body as z.infer<typeof voidInvoiceSchema>;
+      const data = await voidOrDeleteInvoiceForDev(req.devUser!, String(req.params.id), reason);
+      res.status(200).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+devPanelRouter.get('/invoices/:id/pdf', async (req, res, next) => {
+  try {
+    const { fileName, buffer } = await generateInvoicePdfBuffer(String(req.params.id));
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+    res.status(200).send(buffer);
+  } catch (error) {
+    next(error);
+  }
+});
+
+devPanelRouter.post('/invoices/:id/send-email', async (req, res, next) => {
+  try {
+    const { prisma } = await import('../db/prisma.js');
+    const invoice = await prisma.subscriptionInvoice.findUnique({
+      where: { id: String(req.params.id) },
+      include: { installation: { include: { client: true } } },
+    });
+    const recipient = invoice?.installation?.client.contactEmail;
+    if (!invoice || !recipient) {
+      res.status(400).json({
+        success: false,
+        error: { code: 'NO_CLIENT_EMAIL', message: 'Client does not have a registered email address.' },
+      });
+      return;
+    }
+    const { fileName, buffer } = await generateInvoicePdfBuffer(invoice.id);
+    const result = await sendBillingEmail({
+      to: recipient,
+      subject: `FUELFLOW Invoice ${invoice.invoiceNo} (${invoice.billingMonth})`,
+      text: `Please find attached your FUELFLOW subscription invoice ${invoice.invoiceNo} due on ${invoice.dueDate.toISOString().slice(0, 10)}.`,
+      attachment: { filename: fileName, content: buffer },
+    });
+    res.status(200).json({ success: true, data: result });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const billingConfigSchema = z.object({
+  customMonthlyPricePkr: z.number().nonnegative().max(10_000_000).nullable().optional(),
+  billingCycle: z.nativeEnum(BillingCycle).optional(),
+  billingDay: z.number().int().min(1).max(28).optional(),
+  dueDays: z.number().int().min(1).max(90).optional(),
+  startDate: z.string().min(1).optional(),
+  nextBillingDate: z.string().nullable().optional(),
+  reminderDaysBefore: z.number().int().min(0).max(30).optional(),
+  reminderDaysAfter: z.number().int().min(0).max(30).optional(),
+});
+
+devPanelRouter.put(
+  '/installations/:id/billing-config',
+  validateRequest({ body: billingConfigSchema }),
+  async (req, res, next) => {
+    try {
+      const data = await updateInstallationBillingConfig(
+        req.devUser!,
+        String(req.params.id),
+        req.body
+      );
+      res.status(200).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+devPanelRouter.get('/billing-settings', async (_req, res, next) => {
+  try {
+    const data = await getBillingSettings();
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const globalBillingSettingsSchema = z.object({
+  autoGenerateEnabled: z.boolean().optional(),
+  defaultDueDays: z.number().int().min(1).max(90).optional(),
+  reminderDaysBefore: z.number().int().min(0).max(30).optional(),
+  reminderDaysAfter: z.number().int().min(0).max(30).optional(),
+  paymentInstructions: z.string().trim().min(5).max(1000).optional(),
+  supportEmail: z.string().trim().email().nullable().optional(),
+  supportPhone: z.string().trim().max(40).nullable().optional(),
+});
+
+devPanelRouter.put(
+  '/billing-settings',
+  validateRequest({ body: globalBillingSettingsSchema }),
+  async (req, res, next) => {
+    try {
+      const data = await updateBillingSettings(req.devUser!, req.body);
+      res.status(200).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+devPanelRouter.post('/billing/run-cycle', async (_req, res, next) => {
+  try {
+    const lockRes = await runWithBillingLock(() => runAutomatedBillingCycle());
+    res.status(200).json({
+      success: true,
+      data: lockRes.acquired
+        ? lockRes.result
+        : { skipped: true, reason: 'Billing cycle is already running on another instance.' },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 
 const verifyPaymentSchema = z.object({
   decision: z.enum(['VERIFIED', 'REJECTED']),

@@ -113,6 +113,20 @@ export interface DevProfile {
 
 export interface DevDashboardData {
   totalClients: number;
+  activeClients: number;
+  deactivatedClients: number;
+  mrrPkr: number;
+  pendingInvoices: number;
+  overdueInvoices: number;
+  recentActivity: Array<{
+    id: string;
+    action: string;
+    entityType: string;
+    entityId: string;
+    details: unknown;
+    createdAt: string;
+    actorName: string;
+  }>;
   totalStations: number;
   totalRegisteredUsers: number;
   pendingClientRequests: number;
@@ -187,6 +201,48 @@ export async function downloadDevBackup(backupIdOrLatest: string, fallbackName: 
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
+  link.download = filenameOrDefault(fileName);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+function filenameOrDefault(name: string): string {
+  return name || 'download.bin';
+}
+
+export async function downloadDevInvoicePdf(invoiceId: string, fallbackName: string): Promise<void> {
+  const makeRequest = () =>
+    fetch(`${DEV_API_BASE}/invoices/${encodeURIComponent(invoiceId)}/pdf`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: devAccessToken ? { Authorization: `Bearer ${devAccessToken}` } : {},
+    });
+
+  let res = await makeRequest();
+  if (res.status === 401) {
+    const ok = await tryRefreshDevSession();
+    if (ok) {
+      res = await makeRequest();
+    } else {
+      onDevSessionExpired?.();
+      throw new Error('Developer session expired. Please sign in again.');
+    }
+  }
+
+  if (!res.ok) {
+    throw new Error(`Could not download invoice PDF (${res.status}).`);
+  }
+
+  const disposition = res.headers.get('content-disposition') || '';
+  const match = disposition.match(/filename="?([^"]+)"?/i);
+  const fileName = match?.[1] || fallbackName;
+
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
   link.download = fileName;
   document.body.appendChild(link);
   link.click();
@@ -233,9 +289,87 @@ export const devApi = {
         contactPhone: string;
         contactEmail: string | null;
         city: string | null;
+        notes: string | null;
         status: string;
+        createdAt: string;
+        installations: Array<{
+          id: string;
+          installationCode: string;
+          name: string;
+          isActive: boolean;
+          subscriptionStatus: 'ACTIVE' | 'TRIAL' | 'PAST_DUE' | 'SUSPENDED';
+          station: { id: string; code: string; name: string; city: string | null; isActive: boolean } | null;
+          subscription: {
+            id: string;
+            status: 'ACTIVE' | 'TRIAL' | 'PAST_DUE' | 'SUSPENDED';
+            billingCycle: 'MONTHLY' | 'QUARTERLY' | 'YEARLY';
+            customMonthlyPricePkr: string | number | null;
+            nextBillingDate: string | null;
+            currentPeriodEnd: string;
+            plan: { code: 'BASIC' | 'STANDARD' | 'PREMIUM'; name: string; monthlyPricePkr: string | number };
+          } | null;
+          invoices: Array<{
+            id: string;
+            invoiceNo: string;
+            billingMonth: string;
+            amountPkr: string | number;
+            status: 'UNPAID' | 'PENDING_VERIFICATION' | 'PAID' | 'OVERDUE' | 'VOID';
+            dueDate: string;
+          }>;
+        }>;
       }>
     >('/clients'),
+  clientDetails: (id: string) =>
+    devRequest<{
+      id: string;
+      name: string;
+      contactName: string;
+      contactPhone: string;
+      contactEmail: string | null;
+      city: string | null;
+      notes: string | null;
+      status: string;
+      createdAt: string;
+      installations: Array<{
+        id: string;
+        installationCode: string;
+        name: string;
+        isActive: boolean;
+        subscriptionStatus: string;
+        station: {
+          id: string;
+          code: string;
+          name: string;
+          city: string | null;
+          isActive: boolean;
+          _count: { users: number; tanks: number; sales: number; invoices: number };
+        } | null;
+        subscription: {
+          id: string;
+          status: string;
+          billingCycle: 'MONTHLY' | 'QUARTERLY' | 'YEARLY';
+          customMonthlyPricePkr: string | number | null;
+          billingDay: number;
+          dueDays: number;
+          reminderDaysBefore: number;
+          reminderDaysAfter: number;
+          nextBillingDate: string | null;
+          currentPeriodStart: string;
+          currentPeriodEnd: string;
+          plan: { code: string; name: string; monthlyPricePkr: string | number; maxUsers: number };
+        } | null;
+        invoices: Array<{
+          id: string;
+          invoiceNo: string;
+          billingMonth: string;
+          amountPkr: string | number;
+          status: string;
+          issueDate: string;
+          dueDate: string;
+          paidAt: string | null;
+        }>;
+      }>;
+    }>(`/clients/${id}`),
   createClient: (payload: {
     name: string;
     contactName: string;
@@ -244,6 +378,26 @@ export const devApi = {
     city?: string;
     notes?: string;
   }) => devRequest('/clients', { method: 'POST', body: JSON.stringify(payload) }),
+  updateClient: (
+    id: string,
+    payload: {
+      name?: string;
+      contactName?: string;
+      contactPhone?: string;
+      contactEmail?: string | null;
+      city?: string | null;
+      notes?: string | null;
+    }
+  ) => devRequest(`/clients/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deactivateClient: (id: string, reason?: string) =>
+    devRequest(`/clients/${id}/deactivate`, { method: 'POST', body: JSON.stringify({ reason }) }),
+  reactivateClient: (id: string) =>
+    devRequest(`/clients/${id}/reactivate`, { method: 'POST', body: JSON.stringify({}) }),
+  deleteClient: (id: string, confirmStationName: string, confirmDelete: boolean) =>
+    devRequest<{ deletedClientId: string; deletedClientName: string; financialRecordsPreserved: boolean }>(`/clients/${id}`, {
+      method: 'DELETE',
+      body: JSON.stringify({ confirmStationName, confirmDelete }),
+    }),
   installations: () =>
     devRequest<
       Array<{
@@ -496,6 +650,14 @@ export const devApi = {
         id: string;
         installationId: string;
         status: 'ACTIVE' | 'TRIAL' | 'PAST_DUE' | 'SUSPENDED';
+        billingCycle: 'MONTHLY' | 'QUARTERLY' | 'YEARLY';
+        customMonthlyPricePkr: string | number | null;
+        billingDay: number;
+        dueDays: number;
+        reminderDaysBefore: number;
+        reminderDaysAfter: number;
+        nextBillingDate: string | null;
+        currentPeriodStart: string;
         currentPeriodEnd: string;
         graceDays: number;
         autoSuspend: boolean;
@@ -505,7 +667,7 @@ export const devApi = {
           name: string;
           installationCode: string;
           isActive: boolean;
-          client: { name: string; contactName: string; contactPhone: string };
+          client: { id: string; name: string; contactName: string; contactPhone: string; contactEmail: string | null };
         };
       }>
     >('/subscriptions'),
@@ -517,23 +679,68 @@ export const devApi = {
       periodDays?: number;
       graceDays?: number;
       autoSuspend?: boolean;
+      customMonthlyPricePkr?: number | null;
+      billingCycle?: 'MONTHLY' | 'QUARTERLY' | 'YEARLY';
     }
   ) =>
     devRequest(`/installations/${installationId}/plan`, {
       method: 'PUT',
       body: JSON.stringify(payload),
     }),
-  invoices: () =>
-    devRequest<
+  updateBillingConfig: (
+    installationId: string,
+    payload: {
+      customMonthlyPricePkr?: number | null;
+      billingCycle?: 'MONTHLY' | 'QUARTERLY' | 'YEARLY';
+      billingDay?: number;
+      dueDays?: number;
+      reminderDaysBefore?: number;
+      reminderDaysAfter?: number;
+      nextBillingDate?: string | null;
+      currentPeriodStart?: string;
+      autoSuspend?: boolean;
+    }
+  ) =>
+    devRequest(`/installations/${installationId}/billing-config`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  invoices: (filters?: { clientId?: string; month?: string; year?: string; status?: string }) => {
+    const params = new URLSearchParams();
+    if (filters?.clientId) params.set('clientId', filters.clientId);
+    if (filters?.month) params.set('month', filters.month);
+    if (filters?.year) params.set('year', filters.year);
+    if (filters?.status) params.set('status', filters.status);
+    const qs = params.toString();
+    return devRequest<
       Array<{
         id: string;
         invoiceNo: string;
         billingMonth: string;
+        issueDate: string;
+        billingPeriodStart: string | null;
+        billingPeriodEnd: string | null;
         amountPkr: string | number;
+        creditAdjustmentPkr: string | number;
         dueDate: string;
-        status: 'UNPAID' | 'PENDING_VERIFICATION' | 'PAID' | 'VOID';
+        paidAt: string | null;
+        paymentMethod: string | null;
+        paymentReference: string | null;
+        notes: string | null;
+        voidReason: string | null;
+        emailStatus: 'PENDING' | 'SENT' | 'FAILED';
+        emailSentAt: string | null;
+        emailError: string | null;
+        archivedClientName: string | null;
+        archivedStationCode: string | null;
+        status: 'UNPAID' | 'PENDING_VERIFICATION' | 'PAID' | 'OVERDUE' | 'VOID';
         plan: { code: string; name: string };
-        installation: { id: string; name: string; installationCode: string; client: { name: string } };
+        installation: {
+          id: string;
+          name: string;
+          installationCode: string;
+          client: { id: string; name: string; contactEmail: string | null };
+        } | null;
         payments: Array<{
           id: string;
           paymentMethod: string;
@@ -542,9 +749,64 @@ export const devApi = {
           createdAt: string;
         }>;
       }>
-    >('/invoices'),
-  createInvoice: (payload: { installationId: string; billingMonth: string; dueDays?: number; notes?: string }) =>
-    devRequest('/invoices', { method: 'POST', body: JSON.stringify(payload) }),
+    >(`/invoices${qs ? `?${qs}` : ''}`);
+  },
+  createInvoice: (payload: {
+    installationId: string;
+    billingMonth: string;
+    dueDays?: number;
+    notes?: string;
+    amountPkr?: number;
+    creditAdjustmentPkr?: number;
+  }) => devRequest('/invoices', { method: 'POST', body: JSON.stringify(payload) }),
+  updateInvoice: (
+    id: string,
+    payload: {
+      status?: 'UNPAID' | 'PAID' | 'OVERDUE' | 'VOID';
+      amountPkr?: number;
+      creditAdjustmentPkr?: number;
+      dueDate?: string;
+      paidAt?: string | null;
+      paymentMethod?: string | null;
+      paymentReference?: string | null;
+      notes?: string | null;
+    }
+  ) => devRequest(`/invoices/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  voidInvoice: (id: string, reason: string) =>
+    devRequest(`/invoices/${id}`, { method: 'DELETE', body: JSON.stringify({ reason }) }),
+  sendInvoiceEmail: (id: string) =>
+    devRequest<{ sent: boolean; messageId?: string; error?: string }>(`/invoices/${id}/send-email`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }),
+  billingSettings: () =>
+    devRequest<{
+      id: string;
+      defaultDueDays: number;
+      defaultReminderDaysBefore: number;
+      defaultReminderDaysAfter: number;
+      autoGenerateEnabled: boolean;
+      paymentInstructions: string;
+      supportEmail: string | null;
+      supportPhone: string | null;
+    }>('/billing-settings'),
+  updateBillingSettings: (payload: {
+    defaultDueDays?: number;
+    defaultReminderDaysBefore?: number;
+    defaultReminderDaysAfter?: number;
+    autoGenerateEnabled?: boolean;
+    paymentInstructions?: string;
+    supportEmail?: string | null;
+    supportPhone?: string | null;
+  }) => devRequest('/billing-settings', { method: 'PUT', body: JSON.stringify(payload) }),
+  runBillingCycle: () =>
+    devRequest<{
+      generatedCount: number;
+      overdueMarkedCount: number;
+      emailsSentCount: number;
+      emailsFailedCount: number;
+      remindersSentCount: number;
+    }>('/billing/run-cycle', { method: 'POST', body: JSON.stringify({}) }),
   verifyPayment: (paymentId: string, decision: 'VERIFIED' | 'REJECTED', rejectionReason?: string) =>
     devRequest(`/payments/${paymentId}/verify`, {
       method: 'POST',

@@ -9,7 +9,7 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
-    "test": "npm run build && node --test --test-concurrency=1 tests/env.test.ts tests/backup.test.ts tests/shutdown.test.ts tests/auth.test.ts tests/operations.test.ts tests/phase3a.test.ts tests/devPanel.test.ts tests/subscription.test.ts",
+    "test": "npm run build && node --test --test-concurrency=1 tests/env.test.ts tests/backup.test.ts tests/shutdown.test.ts tests/auth.test.ts tests/operations.test.ts tests/phase3a.test.ts tests/devPanel.test.ts tests/subscription.test.ts tests/billingLifecycle.test.ts",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
     "prisma:migrate": "prisma migrate dev",
@@ -30,6 +30,8 @@
     "express-rate-limit": "^8.7.5",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.3",
+    "nodemailer": "^11.4.1",
+    "pdfkit": "^0.21.0",
     "zod": "^3.25.0"
   },
   "devDependencies": {
@@ -38,6 +40,8 @@
     "@types/express": "^5.0.0",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^22.15.0",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pdfkit": "^0.17.7",
     "prisma": "^6.19.0",
     "tsx": "^4.19.3",
     "typescript": "^5.8.3"

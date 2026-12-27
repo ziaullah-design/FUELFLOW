@@ -706,6 +706,31 @@ export async function handleDemoApiRequest<T>(path: string, options: RequestInit
   if (path === '/station/subscription' && method === 'GET') {
     return state.user.subscription as StationSubscriptionApi as T;
   }
+  if (path === '/station/billing' && method === 'GET') {
+    return {
+      subscription: {
+        ...(state.user.subscription as StationSubscriptionApi),
+        billingCycle: 'MONTHLY',
+        nextBillingDate: state.user.subscription?.currentPeriodEnd || new Date().toISOString(),
+        dueDays: 7,
+      },
+      invoices: state.demoInvoices,
+      paymentHistory: state.demoInvoices.flatMap((inv) =>
+        inv.payments.map((p) => ({
+          ...p,
+          invoiceId: inv.id,
+          amountPkr: inv.amountPkr,
+          verifiedAt: p.status === 'VERIFIED' ? p.createdAt : null,
+          invoice: { invoiceNo: inv.invoiceNo, billingMonth: inv.billingMonth },
+        }))
+      ),
+      billingSettings: {
+        paymentInstructions: 'Bank Transfer: Meezan Bank PK00MEZN0000000000000000 (FUELFLOW Systems)',
+        supportEmail: 'billing@fuelflow.pk',
+        supportPhone: '+92-300-0000000',
+      },
+    } as T;
+  }
   if (path === '/station/invoices' && method === 'GET') {
     return state.demoInvoices as T;
   }

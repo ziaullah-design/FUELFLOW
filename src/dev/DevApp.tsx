@@ -28,6 +28,8 @@ import {
   type DevProfile,
 } from './devApi';
 import { DevLoginView } from './DevLoginView';
+import { DevClientsView } from './DevClientsView';
+import { DevBillingView } from './DevBillingView';
 
 type DevTab = 'overview' | 'subscriptions' | 'backups' | 'updates' | 'features' | 'requests' | 'clients';
 
@@ -74,13 +76,7 @@ export const DevApp: React.FC = () => {
   const [subscriptions, setSubscriptions] = useState<Awaited<ReturnType<typeof devApi.subscriptions>>>([]);
   const [invoices, setInvoices] = useState<Awaited<ReturnType<typeof devApi.invoices>>>([]);
   const [revenue, setRevenue] = useState<Awaited<ReturnType<typeof devApi.revenueReport>> | null>(null);
-
-  // Subscription assignment & invoice forms
-  const [subInstId, setSubInstId] = useState('');
-  const [subPlanCode, setSubPlanCode] = useState<'BASIC' | 'STANDARD' | 'PREMIUM'>('STANDARD');
-  const [subStatus, setSubStatus] = useState<'ACTIVE' | 'TRIAL' | 'PAST_DUE' | 'SUSPENDED'>('ACTIVE');
-  const [invInstId, setInvInstId] = useState('');
-  const [invMonth, setInvMonth] = useState(new Date().toISOString().slice(0, 7));
+  const [billingSettings, setBillingSettings] = useState<Awaited<ReturnType<typeof devApi.billingSettings>> | null>(null);
 
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
@@ -107,31 +103,12 @@ export const DevApp: React.FC = () => {
   const [newRelVersion, setNewRelVersion] = useState('');
   const [newRelNotes, setNewRelNotes] = useState('');
 
-  // Client & installation forms
-  const [clientName, setClientName] = useState('');
-  const [contactName, setContactName] = useState('');
-  const [contactPhone, setContactPhone] = useState('');
-  const [city, setCity] = useState('');
-  const [instClientId, setInstClientId] = useState('');
-  const [instStationId, setInstStationId] = useState('');
-  const [instCode, setInstCode] = useState('');
-  const [instName, setInstName] = useState('');
-
-  // New Station & Admin Login onboarding form
-  const [onboardClientId, setOnboardClientId] = useState('');
-  const [onboardStationCode, setOnboardStationCode] = useState('');
-  const [onboardStationName, setOnboardStationName] = useState('');
-  const [onboardCity, setOnboardCity] = useState('');
-  const [onboardUsername, setOnboardUsername] = useState('');
-  const [onboardFullName, setOnboardFullName] = useState('');
-  const [onboardPassword, setOnboardPassword] = useState('');
-
   // Request editor state
   const [reqNotes, setReqNotes] = useState<Record<string, string>>({});
   const [reqVersion, setReqVersion] = useState<Record<string, string>>({});
 
   const loadAll = useCallback(async () => {
-    const [d, c, i, s, b, bc, u, r, e, a, pl, subs, invs, rev] = await Promise.all([
+    const [d, c, i, s, b, bc, u, r, e, a, pl, subs, invs, rev, bs] = await Promise.all([
       devApi.dashboard(),
       devApi.clients(),
       devApi.installations(),
@@ -146,6 +123,7 @@ export const DevApp: React.FC = () => {
       devApi.subscriptions(),
       devApi.invoices(),
       devApi.revenueReport(),
+      devApi.billingSettings(),
     ]);
     setDashboard(d);
     setClients(c);
@@ -161,15 +139,12 @@ export const DevApp: React.FC = () => {
     setSubscriptions(subs);
     setInvoices(invs);
     setRevenue(rev);
-    if (!instClientId && c[0]) setInstClientId(c[0].id);
-    if (!onboardClientId && c[0]) setOnboardClientId(c[0].id);
-    if (!subInstId && i[0]) setSubInstId(i[0].id);
-    if (!invInstId && i[0]) setInvInstId(i[0].id);
+    setBillingSettings(bs);
     if (!selectedInstId && i[0]) {
       setSelectedInstId(i[0].id);
       setStationNameInput(i[0].station?.name || i[0].name);
     }
-  }, [instClientId, invInstId, onboardClientId, selectedInstId, subInstId]);
+  }, [selectedInstId]);
 
   useEffect(() => {
     setDevSessionExpiredHandler(() => {
@@ -250,11 +225,12 @@ export const DevApp: React.FC = () => {
 
   const navItems: Array<{ id: DevTab; label: string; icon: React.ReactNode; badge?: number }> = [
     { id: 'overview', label: 'Dashboard', icon: <Activity className="w-4 h-4" /> },
+    { id: 'clients', label: 'Client Management', icon: <Building2 className="w-4 h-4" /> },
     {
       id: 'subscriptions',
-      label: 'Subscriptions & Billing',
+      label: 'Billing Management',
       icon: <CreditCard className="w-4 h-4" />,
-      badge: revenue?.pendingVerifications || undefined,
+      badge: (dashboard?.overdueInvoices || 0) + (revenue?.pendingVerifications || 0) || undefined,
     },
     { id: 'backups', label: 'Backup & Restore', icon: <HardDrive className="w-4 h-4" /> },
     { id: 'updates', label: 'Software Updates', icon: <UploadCloud className="w-4 h-4" /> },
@@ -265,7 +241,6 @@ export const DevApp: React.FC = () => {
       icon: <MessageSquare className="w-4 h-4" />,
       badge: dashboard?.pendingClientRequests || undefined,
     },
-    { id: 'clients', label: 'Clients & Logs', icon: <Building2 className="w-4 h-4" /> },
   ];
 
   return (
@@ -340,114 +315,96 @@ export const DevApp: React.FC = () => {
           </div>
         )}
 
-        {/* 1. SIMPLIFIED DEVELOPER DASHBOARD */}
+        {/* 1. SIMPLIFIED SAAS DEVELOPER DASHBOARD */}
         {tab === 'overview' && dashboard && (
           <div className="space-y-6">
             <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
-                <h2 className="text-2xl font-bold text-[#F8FAFC]">Owner Control Dashboard</h2>
+                <h2 className="text-2xl font-bold text-[#F8FAFC]">Developer Dashboard</h2>
                 <p className="text-sm text-[#CBD5E1] mt-0.5">
-                  Simple overview of your FUELFLOW businesses, backups, updates, and client requests.
+                  FUELFLOW SaaS overview — clients, recurring revenue, and billing health.
                 </p>
               </div>
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-2.5">
                 <button
                   type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    void runAction(async () => {
-                      const res = await devApi.runBackup();
-                      return `Backup created and verified (${res.fileName}).`;
-                    }, 'Backup created.')
-                  }
-                  className="bg-[#2878D0] hover:bg-[#1E63B0] disabled:opacity-60 text-white px-5 py-3 rounded-xl text-sm font-bold flex items-center space-x-2 shadow-md cursor-pointer"
+                  onClick={() => setTab('clients')}
+                  className="bg-[#2878D0] hover:bg-[#1E63B0] text-white px-4 py-2.5 rounded-lg text-xs font-semibold cursor-pointer"
                 >
-                  <HardDrive className="w-4 h-4 text-[#CBD5E1]" />
-                  <span>{busy ? 'Working...' : 'Create Backup Now'}</span>
+                  Manage Clients
                 </button>
                 <button
                   type="button"
-                  onClick={() => setTab('updates')}
-                  className="bg-amber-950/50 hover:bg-amber-950/70 text-amber-200 border border-amber-700/60 px-5 py-3 rounded-xl text-sm font-bold flex items-center space-x-2 cursor-pointer"
+                  onClick={() => setTab('subscriptions')}
+                  className="bg-[#142B45] hover:bg-[#0F233A] text-[#F8FAFC] border border-[#334B63] px-4 py-2.5 rounded-lg text-xs font-semibold cursor-pointer"
                 >
-                  <UploadCloud className="w-4 h-4 text-amber-600" />
-                  <span>Manage Updates</span>
+                  Manage Billing
                 </button>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
-              <div className="bg-[#1C3550] border border-[#334B63] text-white rounded-lg p-6 shadow-md">
-                <p className="text-xs font-bold uppercase text-emerald-200">Total Client Businesses</p>
-                <p className="text-3xl font-bold mt-2">{dashboard.totalClients}</p>
-                <p className="text-xs text-emerald-100 mt-1">
-                  {dashboard.activeInstallations} active station(s)
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="bg-[#1C3550] rounded-lg p-5 border border-[#334B63]">
+                <p className="text-xs font-semibold uppercase text-[#CBD5E1]">Total Clients</p>
+                <p className="text-3xl font-bold text-[#F8FAFC] mt-2">{dashboard.totalClients}</p>
+              </div>
+              <div className="bg-[#1C3550] rounded-lg p-5 border border-[#334B63]">
+                <p className="text-xs font-semibold uppercase text-emerald-300">Active Clients</p>
+                <p className="text-3xl font-bold text-emerald-300 mt-2">{dashboard.activeClients}</p>
+              </div>
+              <div className="bg-[#1C3550] rounded-lg p-5 border border-[#334B63]">
+                <p className="text-xs font-semibold uppercase text-red-300">Deactivated Clients</p>
+                <p className="text-3xl font-bold text-red-300 mt-2">{dashboard.deactivatedClients}</p>
+              </div>
+              <div className="bg-[#1C3550] rounded-lg p-5 border border-[#334B63]">
+                <p className="text-xs font-semibold uppercase text-[#93C5FD]">Monthly Recurring Revenue (MRR)</p>
+                <p className="text-3xl font-bold text-white mt-2">
+                  PKR {Number(dashboard.mrrPkr).toLocaleString()}
                 </p>
               </div>
-
-              <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs">
-                <p className="text-xs font-bold uppercase text-[#CBD5E1]">Total Registered Users</p>
-                <p className="text-3xl font-bold text-[#F8FAFC] mt-2">{dashboard.totalRegisteredUsers}</p>
-                <p className="text-xs text-[#CBD5E1] mt-1">Admins, managers & cashiers</p>
+              <div className="bg-[#1C3550] rounded-lg p-5 border border-[#334B63]">
+                <p className="text-xs font-semibold uppercase text-amber-300">Pending Invoices</p>
+                <p className="text-3xl font-bold text-amber-300 mt-2">{dashboard.pendingInvoices}</p>
               </div>
-
-              <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs">
-                <p className="text-xs font-bold uppercase text-[#CBD5E1]">System Health</p>
-                <p className="text-2xl font-bold text-[#60A5FA] mt-2">
-                  {dashboard.systemHealth.databaseConnected ? 'Healthy & Online' : 'Database Offline'}
-                </p>
-                <p className="text-xs text-[#CBD5E1] mt-1">
-                  Response time: {dashboard.systemHealth.databaseLatencyMs} ms
-                </p>
+              <div className="bg-[#1C3550] rounded-lg p-5 border border-[#334B63]">
+                <p className="text-xs font-semibold uppercase text-red-300">Overdue Invoices</p>
+                <p className="text-3xl font-bold text-red-300 mt-2">{dashboard.overdueInvoices}</p>
               </div>
-
-              <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs">
-                <p className="text-xs font-bold uppercase text-[#CBD5E1]">Latest Backup Status</p>
-                <p className="text-xl font-bold text-[#F8FAFC] mt-2">
-                  {dashboard.latestBackup ? dashboard.latestBackup.status : 'No Backup Yet'}
-                </p>
-                <p className="text-xs text-[#CBD5E1] mt-1 truncate">
-                  {dashboard.latestBackup
-                    ? new Date(dashboard.latestBackup.createdAt).toLocaleString()
-                    : 'Click Create Backup Now'}
-                </p>
-              </div>
-
-              <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs">
-                <p className="text-xs font-bold uppercase text-[#CBD5E1]">Current Software Version</p>
-                <p className="text-3xl font-bold text-[#F8FAFC] mt-2">v{dashboard.currentSoftwareVersion}</p>
-                <p className="text-xs text-[#CBD5E1] mt-1">FUELFLOW Station Suite</p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setTab('requests')}
-                className="text-left bg-[#1C3550] hover:border-amber-400 rounded-lg p-6 border border-[#334B63] shadow-xs transition cursor-pointer"
-              >
-                <p className="text-xs font-bold uppercase text-[#CBD5E1]">Pending Client Requests</p>
-                <p className="text-3xl font-bold text-amber-600 mt-2">{dashboard.pendingClientRequests}</p>
-                <p className="text-xs text-[#60A5FA] font-semibold mt-1">Click to review requests →</p>
-              </button>
             </div>
 
-            <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs">
-              <h3 className="text-base font-extrabold text-[#F8FAFC] mb-4 flex items-center space-x-2">
+            <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] space-y-4">
+              <h3 className="text-base font-bold text-[#F8FAFC] flex items-center space-x-2">
                 <History className="w-4 h-4 text-[#60A5FA]" />
-                <span>Recent Maintenance Activity</span>
+                <span>Recent Activity</span>
               </h3>
-              {dashboard.recentMaintenance.length === 0 ? (
-                <p className="text-sm text-[#CBD5E1]">No maintenance actions recorded yet.</p>
+              {dashboard.recentActivity.length === 0 ? (
+                <p className="text-sm text-[#CBD5E1]">No recent activity recorded yet.</p>
               ) : (
-                <div className="space-y-3">
-                  {dashboard.recentMaintenance.map((m) => (
-                    <div key={m.id} className="p-3.5 rounded-xl bg-[#142B45] border border-[#334B63] flex flex-col sm:flex-row sm:justify-between gap-1">
-                      <div>
-                        <p className="text-sm font-bold text-[#F8FAFC]">{m.title}</p>
-                        <p className="text-xs text-[#CBD5E1]">{m.notes}</p>
-                      </div>
-                      <span className="text-xs text-[#CBD5E1]">{new Date(m.performedAt).toLocaleString()}</span>
-                    </div>
-                  ))}
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[#142B45] text-[#CBD5E1] uppercase border-b border-[#334B63]">
+                      <tr>
+                        <th className="py-2.5 px-3">Action</th>
+                        <th className="py-2.5 px-3">Entity</th>
+                        <th className="py-2.5 px-3">Actor</th>
+                        <th className="py-2.5 px-3 text-right">Time</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#334B63]/60">
+                      {dashboard.recentActivity.map((act) => (
+                        <tr key={act.id}>
+                          <td className="py-2.5 px-3 font-semibold text-[#F8FAFC]">
+                            {act.action.replace(/_/g, ' ')}
+                          </td>
+                          <td className="py-2.5 px-3 text-[#CBD5E1]">{act.entityType}</td>
+                          <td className="py-2.5 px-3 text-[#CBD5E1]">{act.actorName}</td>
+                          <td className="py-2.5 px-3 text-right text-[#CBD5E1]">
+                            {new Date(act.createdAt).toLocaleString()}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               )}
             </div>
@@ -1059,544 +1016,32 @@ export const DevApp: React.FC = () => {
           </div>
         )}
 
-        {/* 6. CLIENTS & LOGS */}
+        {/* 6. CLIENT MANAGEMENT */}
         {tab === 'clients' && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs space-y-3">
-                <h3 className="text-base font-extrabold text-[#F8FAFC]">Register New Client Business</h3>
-                <input
-                  type="text"
-                  placeholder="Business Name (e.g. Ibn e Nasib Petroleum)"
-                  value={clientName}
-                  onChange={(e) => setClientName(e.target.value)}
-                  className="w-full bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
-                />
-                <div className="grid grid-cols-2 gap-3">
-                  <input
-                    type="text"
-                    placeholder="Owner / Contact Name"
-                    value={contactName}
-                    onChange={(e) => setContactName(e.target.value)}
-                    className="bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Phone Number"
-                    value={contactPhone}
-                    onChange={(e) => setContactPhone(e.target.value)}
-                    className="bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
-                  />
-                </div>
-                <input
-                  type="text"
-                  placeholder="City"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  className="w-full bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
-                />
-                <button
-                  type="button"
-                  disabled={busy || !clientName.trim() || !contactName.trim() || !contactPhone.trim()}
-                  onClick={() =>
-                    void runAction(async () => {
-                      await devApi.createClient({
-                        name: clientName.trim(),
-                        contactName: contactName.trim(),
-                        contactPhone: contactPhone.trim(),
-                        city: city.trim() || undefined,
-                      });
-                      setClientName('');
-                      setContactName('');
-                      setContactPhone('');
-                      setCity('');
-                      return 'New client business registered.';
-                    }, 'Client created.')
-                  }
-                  className="w-full bg-[#2878D0] hover:bg-emerald-900 disabled:opacity-50 text-white py-2.5 rounded-xl text-sm font-bold cursor-pointer"
-                >
-                  Register Client
-                </button>
-              </div>
-
-              <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs space-y-3">
-                <h3 className="text-base font-extrabold text-[#F8FAFC]">Link Station Installation</h3>
-                <select
-                  value={instClientId}
-                  onChange={(e) => setInstClientId(e.target.value)}
-                  className="w-full bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
-                >
-                  {clients.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={instStationId}
-                  onChange={(e) => setInstStationId(e.target.value)}
-                  className="w-full bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
-                >
-                  <option value="">-- Optional: Link Existing Station --</option>
-                  {stations.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} ({s.code})
-                    </option>
-                  ))}
-                </select>
-                <div className="grid grid-cols-2 gap-3">
-                  <input
-                    type="text"
-                    placeholder="Code (e.g. INST-01)"
-                    value={instCode}
-                    onChange={(e) => setInstCode(e.target.value)}
-                    className="bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Station Label"
-                    value={instName}
-                    onChange={(e) => setInstName(e.target.value)}
-                    className="bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
-                  />
-                </div>
-                <button
-                  type="button"
-                  disabled={busy || !instClientId || !instCode.trim() || !instName.trim()}
-                  onClick={() =>
-                    void runAction(async () => {
-                      await devApi.createInstallation({
-                        clientId: instClientId,
-                        stationId: instStationId || undefined,
-                        installationCode: instCode.trim(),
-                        name: instName.trim(),
-                        currentVersion: dashboard?.currentSoftwareVersion || '1.0.0',
-                        subscriptionStatus: 'ACTIVE',
-                      });
-                      setInstCode('');
-                      setInstName('');
-                      return 'Station installation linked.';
-                    }, 'Installation created.')
-                  }
-                  className="w-full bg-[#2878D0] hover:bg-[#1E63B0] disabled:opacity-50 text-white py-2.5 rounded-xl text-sm font-bold cursor-pointer"
-                >
-                  Add Installation
-                </button>
-              </div>
-            </div>
-
-            <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs space-y-4">
-              <div>
-                <h3 className="text-base font-extrabold text-[#F8FAFC]">
-                  Create Station & First Admin Login
-                </h3>
-                <p className="text-xs text-[#CBD5E1] mt-0.5">
-                  Creates a brand-new petrol station, links it to the selected client, and sets up their login username & password for the main FUELFLOW app.
-                </p>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <select
-                  value={onboardClientId}
-                  onChange={(e) => setOnboardClientId(e.target.value)}
-                  className="bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
-                >
-                  {clients.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="text"
-                  placeholder="Station Code (e.g. STATION-02)"
-                  value={onboardStationCode}
-                  onChange={(e) => setOnboardStationCode(e.target.value)}
-                  className="bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
-                />
-                <input
-                  type="text"
-                  placeholder="Station Name (e.g. Ibn e Nasib Petroleum)"
-                  value={onboardStationName}
-                  onChange={(e) => setOnboardStationName(e.target.value)}
-                  className="bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
-                />
-                <input
-                  type="text"
-                  placeholder="City (optional)"
-                  value={onboardCity}
-                  onChange={(e) => setOnboardCity(e.target.value)}
-                  className="bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
-                />
-                <input
-                  type="text"
-                  placeholder="Admin Username (e.g. nasib.admin)"
-                  value={onboardUsername}
-                  onChange={(e) => setOnboardUsername(e.target.value)}
-                  className="bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
-                />
-                <input
-                  type="text"
-                  placeholder="Admin Full Name"
-                  value={onboardFullName}
-                  onChange={(e) => setOnboardFullName(e.target.value)}
-                  className="bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
-                />
-                <input
-                  type="password"
-                  placeholder="Admin Password (min 8 chars)"
-                  value={onboardPassword}
-                  onChange={(e) => setOnboardPassword(e.target.value)}
-                  className="md:col-span-2 bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
-                />
-                <button
-                  type="button"
-                  disabled={
-                    busy ||
-                    !onboardClientId ||
-                    !onboardStationCode.trim() ||
-                    !onboardStationName.trim() ||
-                    !onboardUsername.trim() ||
-                    !onboardFullName.trim() ||
-                    onboardPassword.length < 8
-                  }
-                  onClick={() =>
-                    void runAction(async () => {
-                      const res = await devApi.onboardStation({
-                        clientId: onboardClientId,
-                        stationCode: onboardStationCode.trim(),
-                        stationName: onboardStationName.trim(),
-                        city: onboardCity.trim() || undefined,
-                        adminUsername: onboardUsername.trim(),
-                        adminFullName: onboardFullName.trim(),
-                        adminPassword: onboardPassword,
-                      });
-                      setOnboardStationCode('');
-                      setOnboardStationName('');
-                      setOnboardCity('');
-                      setOnboardUsername('');
-                      setOnboardFullName('');
-                      setOnboardPassword('');
-                      return `Station "${res.station.name}" created! Client can now sign in at http://localhost:5173/ with username "${res.adminUser.username}".`;
-                    }, 'Station & Admin created.')
-                  }
-                  className="bg-[#2878D0] hover:bg-[#1E63B0] disabled:opacity-50 text-white py-2.5 px-4 rounded-xl text-sm font-bold cursor-pointer"
-                >
-                  Create Station & Login
-                </button>
-              </div>
-            </div>
-
-            <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs space-y-3">
-              <h3 className="text-base font-extrabold text-[#F8FAFC]">Recent System Errors & Developer Audit Trail</h3>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <p className="text-xs font-bold uppercase text-[#CBD5E1]">System Errors ({errors.length})</p>
-                  {errors.length === 0 ? (
-                    <p className="text-xs text-[#60A5FA] font-semibold">No system errors recorded.</p>
-                  ) : (
-                    errors.slice(0, 6).map((err) => (
-                      <div key={err.id} className="p-3 rounded-xl bg-red-950/50 border border-red-700/60 text-xs">
-                        <p className="font-bold text-red-200">{err.source} • {err.severity}</p>
-                        <p className="text-red-300 mt-0.5">{err.message}</p>
-                      </div>
-                    ))
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <p className="text-xs font-bold uppercase text-[#CBD5E1]">Developer Audit Log</p>
-                  {auditLogs.slice(0, 6).map((log) => (
-                    <div key={log.id} className="p-3 rounded-xl bg-[#142B45] border border-[#334B63] text-xs flex justify-between gap-2">
-                      <div>
-                        <p className="font-bold text-[#F8FAFC]">{log.action.replace(/_/g, ' ')}</p>
-                        <p className="text-[#CBD5E1]">By {log.developer.fullName}</p>
-                      </div>
-                      <span className="text-[#CBD5E1]">{new Date(log.createdAt).toLocaleString()}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
+          <DevClientsView
+            clients={clients}
+            stations={stations}
+            errors={errors}
+            auditLogs={auditLogs}
+            currentSoftwareVersion={dashboard?.currentSoftwareVersion || '1.0.0'}
+            busy={busy}
+            runAction={runAction}
+          />
         )}
 
-        {/* SAAS SUBSCRIPTIONS, BILLING & REVENUE */}
+        {/* 7. BILLING MANAGEMENT */}
         {tab === 'subscriptions' && (
-          <div className="space-y-6">
-            <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-              <div>
-                <h2 className="text-xl font-bold text-[#F8FAFC]">
-                  SaaS Subscriptions, Billing & Revenue Control
-                </h2>
-                <p className="text-sm text-[#CBD5E1] mt-0.5">
-                  Manage Basic, Standard & Premium packages, verify client payments, and automate expiry suspension.
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() =>
-                  void runAction(async () => {
-                    const res = await devApi.runExpirySweep();
-                    return `Expiry check complete: ${res.checked} checked, ${res.markedPastDue} past due, ${res.suspendedCount} suspended.`;
-                  }, 'Expiry check complete.')
-                }
-                className="bg-gradient-to-r from-[#052E23] to-[#047857] text-white px-5 py-3 rounded-xl text-sm font-bold flex items-center space-x-2 shadow-md cursor-pointer"
-              >
-                <RefreshCw className="w-4 h-4 text-[#CBD5E1]" />
-                <span>Run Expiry & Auto-Suspend Check</span>
-              </button>
-            </div>
-
-            {revenue && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                <div className="bg-[#1C3550] border border-[#334B63] text-white rounded-lg p-5 shadow-md">
-                  <p className="text-xs font-bold uppercase text-emerald-200">Monthly Recurring Revenue (MRR)</p>
-                  <p className="text-2xl font-bold mt-1">PKR {revenue.mrrPkr.toLocaleString()}</p>
-                  <p className="text-xs text-emerald-100 mt-1">
-                    {revenue.counts.active} Active • {revenue.counts.trial} Trial
-                  </p>
-                </div>
-                <div className="bg-[#1C3550] rounded-lg p-5 border border-[#334B63] shadow-xs">
-                  <p className="text-xs font-bold uppercase text-[#CBD5E1]">Total Collected Revenue</p>
-                  <p className="text-2xl font-bold text-[#60A5FA] mt-1">PKR {revenue.totalCollectedPkr.toLocaleString()}</p>
-                  <p className="text-xs text-[#CBD5E1] mt-1">Paid subscription invoices</p>
-                </div>
-                <div className="bg-[#1C3550] rounded-lg p-5 border border-[#334B63] shadow-xs">
-                  <p className="text-xs font-bold uppercase text-[#CBD5E1]">Unpaid / Pending Invoices</p>
-                  <p className="text-2xl font-bold text-amber-600 mt-1">PKR {revenue.unpaidPkr.toLocaleString()}</p>
-                  <p className="text-xs text-[#CBD5E1] mt-1">
-                    {revenue.counts.pastDue} Past Due • {revenue.counts.suspended} Suspended
-                  </p>
-                </div>
-                <div className="bg-[#1C3550] rounded-lg p-5 border border-[#334B63] shadow-xs">
-                  <p className="text-xs font-bold uppercase text-[#CBD5E1]">Pending Payment Approvals</p>
-                  <p className="text-2xl font-bold text-[#F8FAFC] mt-1">{revenue.pendingVerifications}</p>
-                  <p className="text-xs text-[#CBD5E1] mt-1">Awaiting Super Admin review</p>
-                </div>
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs space-y-4">
-                <h3 className="text-base font-extrabold text-[#F8FAFC]">Assign Subscription Package</h3>
-                <select
-                  value={subInstId}
-                  onChange={(e) => setSubInstId(e.target.value)}
-                  className="w-full bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
-                >
-                  {installations.map((i) => (
-                    <option key={i.id} value={i.id}>
-                      {i.name} ({i.installationCode})
-                    </option>
-                  ))}
-                </select>
-                <div className="grid grid-cols-2 gap-3">
-                  <select
-                    value={subPlanCode}
-                    onChange={(e) => setSubPlanCode(e.target.value as 'BASIC' | 'STANDARD' | 'PREMIUM')}
-                    className="bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm font-bold"
-                  >
-                    {plans.map((p) => (
-                      <option key={p.id} value={p.code}>
-                        {p.name} (PKR {Number(p.monthlyPricePkr).toLocaleString()})
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    value={subStatus}
-                    onChange={(e) =>
-                      setSubStatus(e.target.value as 'ACTIVE' | 'TRIAL' | 'PAST_DUE' | 'SUSPENDED')
-                    }
-                    className="bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm font-bold"
-                  >
-                    <option value="ACTIVE">ACTIVE</option>
-                    <option value="TRIAL">TRIAL</option>
-                    <option value="PAST_DUE">PAST DUE</option>
-                    <option value="SUSPENDED">SUSPENDED (Lockout)</option>
-                  </select>
-                </div>
-                <button
-                  type="button"
-                  disabled={busy || !subInstId}
-                  onClick={() =>
-                    void runAction(async () => {
-                      await devApi.assignPlan(subInstId, {
-                        planCode: subPlanCode,
-                        status: subStatus,
-                        periodDays: 30,
-                      });
-                      return `Assigned ${subPlanCode} (${subStatus}) for 30 days.`;
-                    }, 'Plan updated.')
-                  }
-                  className="w-full bg-[#2878D0] hover:bg-emerald-900 text-white py-2.5 rounded-xl text-sm font-bold cursor-pointer"
-                >
-                  Save Package & Status
-                </button>
-              </div>
-
-              <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs space-y-4">
-                <h3 className="text-base font-extrabold text-[#F8FAFC]">Generate Monthly Invoice</h3>
-                <select
-                  value={invInstId}
-                  onChange={(e) => setInvInstId(e.target.value)}
-                  className="w-full bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm"
-                >
-                  {installations.map((i) => (
-                    <option key={i.id} value={i.id}>
-                      {i.name} ({i.installationCode})
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="month"
-                  value={invMonth}
-                  onChange={(e) => setInvMonth(e.target.value)}
-                  className="w-full bg-[#142B45] border border-[#334B63] rounded-xl px-4 py-2.5 text-sm font-bold"
-                />
-                <button
-                  type="button"
-                  disabled={busy || !invInstId || !invMonth}
-                  onClick={() =>
-                    void runAction(async () => {
-                      await devApi.createInvoice({
-                        installationId: invInstId,
-                        billingMonth: invMonth,
-                        dueDays: 7,
-                      });
-                      return `Monthly invoice generated for ${invMonth}.`;
-                    }, 'Invoice generated.')
-                  }
-                  className="w-full bg-[#2878D0] hover:bg-[#1E63B0] text-white py-2.5 rounded-xl text-sm font-bold cursor-pointer"
-                >
-                  Create Monthly Invoice
-                </button>
-              </div>
-            </div>
-
-            {/* Active Tenant Subscriptions Table */}
-            <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs space-y-3">
-              <h3 className="text-base font-extrabold text-[#F8FAFC]">Tenant Subscriptions</h3>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#142B45] text-[#CBD5E1] uppercase border-b border-[#334B63]">
-                    <tr>
-                      <th className="py-2.5 px-3">Station & Client</th>
-                      <th className="py-2.5 px-3">Plan</th>
-                      <th className="py-2.5 px-3">Status</th>
-                      <th className="py-2.5 px-3">Expires</th>
-                      <th className="py-2.5 px-3 text-right">Quick Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {subscriptions.map((s) => (
-                      <tr key={s.id}>
-                        <td className="py-3 px-3">
-                          <p className="font-bold text-[#F8FAFC]">{s.installation.name}</p>
-                          <p className="text-[#CBD5E1]">{s.installation.client.name} • {s.installation.client.contactPhone}</p>
-                        </td>
-                        <td className="py-3 px-3 font-bold">
-                          {s.plan.name} (PKR {Number(s.plan.monthlyPricePkr).toLocaleString()})
-                        </td>
-                        <td className="py-3 px-3">
-                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                            s.status === 'ACTIVE'
-                              ? 'bg-green-950/70 text-[#93C5FD]'
-                              : s.status === 'SUSPENDED'
-                                ? 'bg-red-950/70 text-red-200'
-                                : 'bg-amber-950/70 text-amber-300'
-                          }`}>
-                            {s.status}
-                          </span>
-                        </td>
-                        <td className="py-3 px-3">{s.currentPeriodEnd.slice(0, 10)}</td>
-                        <td className="py-3 px-3 text-right">
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() =>
-                              void runAction(async () => {
-                                const next = s.status === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED';
-                                await devApi.assignPlan(s.installationId, {
-                                  planCode: s.plan.code,
-                                  status: next,
-                                  periodDays: 30,
-                                });
-                                return `Station ${next === 'ACTIVE' ? 'activated' : 'suspended'}.`;
-                              }, 'Status updated.')
-                            }
-                            className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                              s.status === 'SUSPENDED'
-                                ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                                : 'bg-red-950/50 text-red-300 border border-red-700/60 hover:bg-red-950/70'
-                            }`}
-                          >
-                            {s.status === 'SUSPENDED' ? 'Reactivate' : 'Suspend'}
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {/* Invoices & Payment Verification */}
-            <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs space-y-3">
-              <h3 className="text-base font-extrabold text-[#F8FAFC]">Invoices & Payment Verification</h3>
-              {invoices.length === 0 ? (
-                <p className="text-xs text-[#CBD5E1]">No subscription invoices generated yet.</p>
-              ) : (
-                <div className="space-y-3">
-                  {invoices.map((inv) => {
-                    const pendingPay = inv.payments.find((p) => p.status === 'PENDING');
-                    return (
-                      <div key={inv.id} className="p-4 rounded-xl border border-[#334B63] bg-[#142B45] flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-                        <div>
-                          <p className="font-bold text-sm text-[#F8FAFC]">
-                            {inv.invoiceNo} • {inv.installation.name} ({inv.billingMonth})
-                          </p>
-                          <p className="text-xs text-[#CBD5E1]">
-                            PKR {Number(inv.amountPkr).toLocaleString()} • Status: <strong>{inv.status.replace('_', ' ')}</strong>
-                            {pendingPay ? ` • Ref: ${pendingPay.referenceNo} (${pendingPay.paymentMethod})` : ''}
-                          </p>
-                        </div>
-                        {pendingPay && (
-                          <div className="flex gap-2">
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                void runAction(async () => {
-                                  await devApi.verifyPayment(pendingPay.id, 'VERIFIED');
-                                  return `Payment verified! ${inv.installation.name} renewed for 30 days.`;
-                                }, 'Payment verified.')
-                              }
-                              className="px-4 py-2 rounded-xl bg-[#2878D0] hover:bg-[#1E63B0] text-white text-xs font-bold cursor-pointer"
-                            >
-                              Verify & Renew 30 Days
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                void runAction(async () => {
-                                  await devApi.verifyPayment(pendingPay.id, 'REJECTED', 'Reference not found');
-                                  return 'Payment rejected.';
-                                }, 'Payment rejected.')
-                              }
-                              className="px-4 py-2 rounded-xl bg-red-950/50 hover:bg-red-950/70 text-red-300 border border-red-700/60 text-xs font-bold cursor-pointer"
-                            >
-                              Reject
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
+          <DevBillingView
+            clients={clients}
+            installations={installations}
+            plans={plans}
+            subscriptions={subscriptions}
+            invoices={invoices}
+            revenue={revenue}
+            billingSettings={billingSettings}
+            busy={busy}
+            runAction={runAction}
+          />
         )}
       </main>
 
