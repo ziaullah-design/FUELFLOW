@@ -539,7 +539,20 @@ enum InvoiceStatus {
   UNPAID
   PENDING_VERIFICATION
   PAID
+  OVERDUE
   VOID
+}
+
+enum BillingCycle {
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+enum BillingEmailStatus {
+  PENDING
+  SENT
+  FAILED
 }
 
 enum SubPaymentMethod {
@@ -853,44 +866,78 @@ model SubscriptionPlan {
 }
 
 model TenantSubscription {
-  id               String             @id @default(cuid())
-  installationId   String             @unique
-  planId           String
-  status           SubscriptionStatus @default(ACTIVE)
-  startDate        DateTime           @default(now())
-  currentPeriodEnd DateTime
-  graceDays        Int                @default(5)
-  autoSuspend      Boolean            @default(true)
-  lastNotifiedAt   DateTime?
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
+  id                    String             @id @default(cuid())
+  installationId        String             @unique
+  planId                String
+  status                SubscriptionStatus @default(ACTIVE)
+  billingCycle          BillingCycle       @default(MONTHLY)
+  customMonthlyPricePkr Decimal?           @db.Decimal(14, 2)
+  billingDay            Int                @default(1)
+  dueDays               Int                @default(7)
+  reminderDaysBefore    Int                @default(3)
+  reminderDaysAfter     Int                @default(3)
+  startDate             DateTime           @default(now())
+  nextBillingDate       DateTime?
+  currentPeriodEnd      DateTime
+  graceDays             Int                @default(5)
+  autoSuspend           Boolean            @default(true)
+  lastNotifiedAt        DateTime?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
 
   installation StationInstallation @relation(fields: [installationId], references: [id], onDelete: Cascade)
   plan         SubscriptionPlan    @relation(fields: [planId], references: [id])
 
   @@index([status, currentPeriodEnd])
+  @@index([status, nextBillingDate])
 }
 
 model SubscriptionInvoice {
-  id             String        @id @default(cuid())
-  invoiceNo      String        @unique
-  installationId String
-  planId         String
-  billingMonth   String
-  amountPkr      Decimal       @db.Decimal(14, 2)
-  dueDate        DateTime
-  status         InvoiceStatus @default(UNPAID)
-  notes          String?
-  paidAt         DateTime?
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  id                  String             @id @default(cuid())
+  invoiceNo           String             @unique
+  installationId      String?
+  planId              String
+  billingMonth        String
+  billingPeriodStart  DateTime?
+  billingPeriodEnd    DateTime?
+  issueDate           DateTime           @default(now())
+  amountPkr           Decimal            @db.Decimal(14, 2)
+  creditAdjustmentPkr Decimal            @default(0) @db.Decimal(14, 2)
+  dueDate             DateTime
+  status              InvoiceStatus      @default(UNPAID)
+  paymentMethod       SubPaymentMethod?
+  paymentReference    String?
+  voidReason          String?
+  notes               String?
+  paidAt              DateTime?
+  emailStatus         BillingEmailStatus @default(PENDING)
+  emailSentAt         DateTime?
+  emailError          String?
+  lastReminderAt      DateTime?
+  archivedClientName  String?
+  archivedStationCode String?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
 
-  installation StationInstallation   @relation(fields: [installationId], references: [id], onDelete: Cascade)
+  installation StationInstallation?  @relation(fields: [installationId], references: [id], onDelete: SetNull)
   plan         SubscriptionPlan      @relation(fields: [planId], references: [id])
   payments     SubscriptionPayment[]
 
   @@index([installationId, status])
   @@index([billingMonth])
+  @@index([status, dueDate])
+}
+
+model BillingSettings {
+  id                   String   @id @default("default")
+  autoGenerateEnabled  Boolean  @default(true)
+  defaultDueDays       Int      @default(7)
+  reminderDaysBefore   Int      @default(3)
+  reminderDaysAfter    Int      @default(3)
+  paymentInstructions  String   @default("Please pay via Bank Transfer, JazzCash, or EasyPaisa and submit your reference number in the Billing section.")
+  supportEmail         String?
+  supportPhone         String?
+  updatedAt            DateTime @updatedAt
 }
 
 model SubscriptionPayment {

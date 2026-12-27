@@ -5,6 +5,7 @@ import {
   Droplet,
   CalendarDays,
   Receipt,
+  ReceiptText,
   WalletCards,
   Users,
   Truck,
@@ -59,6 +60,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'employees', label: 'Employees', icon: UsersRound, perm: 'employee:view', feature: 'employees' },
     { id: 'audit', label: 'Audit Trail', icon: ShieldAlert, perm: 'audit:view', feature: 'audit' },
     { id: 'users', label: 'User Management', icon: UserCog, perm: 'user:view', feature: 'users' },
+    { id: 'billing', label: 'Billing & Invoices', icon: ReceiptText, perm: 'settings:view', feature: '' },
     { id: 'settings', label: 'Settings', icon: SettingsIcon, perm: 'settings:view', feature: '' },
     { id: 'profile', label: 'My Profile', icon: UserCircle, perm: '', feature: '' },
   ].filter(

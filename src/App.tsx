@@ -18,6 +18,7 @@ import { EmployeesView } from './components/EmployeesView';
 import { AuditLogsView } from './components/AuditLogsView';
 import { UsersView } from './components/UsersView';
 import { SettingsView } from './components/SettingsView';
+import { BillingView } from './components/BillingView';
 import { ProfileView } from './components/ProfileView';
 import { PosView } from './components/PosView';
 
@@ -102,10 +103,10 @@ export function App() {
               </span>
               <button
                 type="button"
-                onClick={() => setCurrentTab('settings')}
+                onClick={() => setCurrentTab('billing')}
                 className="px-3 py-1.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer transition"
               >
-                View Invoices & Renew
+                View Invoices &amp; Renew
               </button>
             </div>
           )}
@@ -298,6 +299,13 @@ export function App() {
           {currentTab === 'profile' && (
             <ProfileView
               currentUser={store.currentUser}
+              onRefresh={store.refreshAll}
+            />
+          )}
+
+          {currentTab === 'billing' && can('settings:view') && (
+            <BillingView
+              canManageBilling={can('settings:manage')}
               onRefresh={store.refreshAll}
             />
           )}

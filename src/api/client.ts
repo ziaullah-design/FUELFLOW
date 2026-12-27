@@ -232,3 +232,41 @@ export async function downloadAuthenticatedCsv(path: string, filename: string): 
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 }
+
+export async function downloadAuthenticatedPdf(path: string, filename: string): Promise<void> {
+  if (demoModeEnabled) {
+    throw new ApiError('PDF invoice download requires the live backend server.', 400, 'DEMO_UNSUPPORTED');
+  }
+
+  const makeRequest = () =>
+    fetch(`${API_BASE}${path}`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: inMemoryAccessToken ? { Authorization: `Bearer ${inMemoryAccessToken}` } : {},
+    });
+
+  let res = await makeRequest();
+  if (res.status === 401) {
+    const refreshed = await tryRefreshSession();
+    if (refreshed) {
+      res = await makeRequest();
+    } else {
+      sessionExpiredHandler?.();
+      throw new ApiError('Your session has expired. Please sign in again.', 401, 'SESSION_EXPIRED');
+    }
+  }
+
+  if (!res.ok) {
+    throw new ApiError(`Failed to download PDF (${res.status})`, res.status, 'PDF_DOWNLOAD_FAILED');
+  }
+
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}

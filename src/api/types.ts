@@ -18,11 +18,17 @@ export interface SubscriptionInvoiceApi {
   id: string;
   invoiceNo: string;
   billingMonth: string;
+  issueDate?: string;
+  billingPeriodStart?: string | null;
+  billingPeriodEnd?: string | null;
   amountPkr: string | number;
+  creditAdjustmentPkr?: string | number;
   dueDate: string;
-  status: 'UNPAID' | 'PENDING_VERIFICATION' | 'PAID' | 'VOID';
+  status: 'UNPAID' | 'PENDING_VERIFICATION' | 'PAID' | 'OVERDUE' | 'VOID';
   notes: string | null;
   paidAt: string | null;
+  paymentMethod?: string | null;
+  paymentReference?: string | null;
   plan: { code: 'BASIC' | 'STANDARD' | 'PREMIUM'; name: string };
   payments: Array<{
     id: string;
@@ -32,6 +38,32 @@ export interface SubscriptionInvoiceApi {
     rejectionReason: string | null;
     createdAt: string;
   }>;
+}
+
+export interface StationBillingOverviewApi {
+  subscription: StationSubscriptionApi & {
+    billingCycle?: 'MONTHLY' | 'QUARTERLY' | 'YEARLY';
+    nextBillingDate?: string | null;
+    dueDays?: number;
+  };
+  invoices: SubscriptionInvoiceApi[];
+  paymentHistory: Array<{
+    id: string;
+    invoiceId: string;
+    amountPkr: string | number;
+    paymentMethod: 'BANK_TRANSFER' | 'JAZZCASH' | 'EASYPAISA' | 'CASH';
+    referenceNo: string;
+    status: 'PENDING' | 'VERIFIED' | 'REJECTED';
+    rejectionReason: string | null;
+    verifiedAt: string | null;
+    createdAt: string;
+    invoice: { invoiceNo: string; billingMonth: string };
+  }>;
+  billingSettings: {
+    paymentInstructions: string;
+    supportEmail: string | null;
+    supportPhone: string | null;
+  };
 }
 
 export interface TenantNotificationApi {

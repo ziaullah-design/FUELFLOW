@@ -77,6 +77,7 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
     const allowWhenSuspended =
       requestPath.startsWith('/api/v1/auth/logout') ||
       requestPath.startsWith('/api/v1/station/subscription') ||
+      requestPath.startsWith('/api/v1/station/billing') ||
       requestPath.startsWith('/api/v1/station/invoices');
     if (!allowWhenSuspended) {
       await assertStationSubscriptionActive(user.stationId);

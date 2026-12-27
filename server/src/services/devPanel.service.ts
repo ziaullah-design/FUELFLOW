@@ -1,7 +1,8 @@
-import { BackupStatus, ClientStatus, SubscriptionStatus } from '@prisma/client';
+import { BackupStatus, ClientStatus, InvoiceStatus, SubscriptionStatus } from '@prisma/client';
 import { prisma } from '../db/prisma.js';
 import type { AuthenticatedDeveloper } from '../middleware/devAuth.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { toNumber } from '../utils/calculations.js';
 import { hashPassword } from '../utils/password.js';
 
 export async function getDevDashboardSummary() {
@@ -17,22 +18,38 @@ export async function getDevDashboardSummary() {
 
   const [
     totalClients,
+    activeClients,
+    deactivatedClients,
     totalStations,
     totalRegisteredUsers,
     pendingClientRequests,
     installations,
+    activeSubscriptions,
+    pendingInvoices,
+    overdueInvoices,
     currentRelease,
     recentErrors,
     recentBackups,
     recentMaintenance,
+    recentActivity,
   ] = await Promise.all([
     prisma.clientOrganization.count(),
+    prisma.clientOrganization.count({ where: { status: ClientStatus.ACTIVE } }),
+    prisma.clientOrganization.count({ where: { status: ClientStatus.SUSPENDED } }),
     prisma.station.count(),
     prisma.user.count(),
     prisma.clientRequest.count({ where: { status: 'PENDING' } }),
     prisma.stationInstallation.findMany({
       select: { id: true, isActive: true, currentVersion: true },
     }),
+    prisma.tenantSubscription.findMany({
+      where: { status: { in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIAL] } },
+      include: { plan: { select: { monthlyPricePkr: true } } },
+    }),
+    prisma.subscriptionInvoice.count({
+      where: { status: { in: [InvoiceStatus.UNPAID, InvoiceStatus.PENDING_VERIFICATION] } },
+    }),
+    prisma.subscriptionInvoice.count({ where: { status: InvoiceStatus.OVERDUE } }),
     prisma.softwareRelease.findFirst({ where: { isCurrent: true }, orderBy: { publishedAt: 'desc' } }),
     prisma.systemErrorLog.findMany({ orderBy: { createdAt: 'desc' }, take: 5 }),
     prisma.backupRecord.findMany({ orderBy: { createdAt: 'desc' }, take: 5 }),
@@ -44,8 +61,17 @@ export async function getDevDashboardSummary() {
         installation: { select: { installationCode: true, name: true } },
       },
     }),
+    prisma.developerAuditLog.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 10,
+      include: { developer: { select: { fullName: true, username: true } } },
+    }),
   ]);
 
+  const mrrPkr = activeSubscriptions.reduce(
+    (sum, s) => sum + toNumber(s.customMonthlyPricePkr ?? s.plan.monthlyPricePkr),
+    0
+  );
   const activeInstallations = installations.filter((i) => i.isActive).length;
   const inactiveInstallations = installations.length - activeInstallations;
   const versionsCount = installations.reduce<Record<string, number>>((acc, inst) => {
@@ -55,6 +81,12 @@ export async function getDevDashboardSummary() {
 
   return {
     totalClients,
+    activeClients,
+    deactivatedClients,
+    mrrPkr,
+    pendingInvoices,
+    overdueInvoices,
+    recentActivity,
     totalStations,
     totalRegisteredUsers,
     pendingClientRequests,
@@ -91,13 +123,309 @@ export async function listClients() {
               name: true,
               city: true,
               currency: true,
+              isActive: true,
               config: true,
+            },
+          },
+          subscription: {
+            include: { plan: true },
+          },
+          invoices: {
+            orderBy: { createdAt: 'desc' },
+            take: 3,
+            select: {
+              id: true,
+              invoiceNo: true,
+              billingMonth: true,
+              amountPkr: true,
+              status: true,
+              dueDate: true,
             },
           },
           featureFlags: true,
         },
       },
     },
+  });
+}
+
+export async function getClientDetails(clientId: string) {
+  const client = await prisma.clientOrganization.findUnique({
+    where: { id: clientId },
+    include: {
+      installations: {
+        include: {
+          station: {
+            include: {
+              _count: { select: { users: true, sales: true, tanks: true } },
+            },
+          },
+          subscription: { include: { plan: true } },
+          invoices: {
+            orderBy: { createdAt: 'desc' },
+            take: 20,
+            include: { payments: true },
+          },
+          featureFlags: true,
+        },
+      },
+    },
+  });
+  if (!client) {
+    throw new AppError('Client organization not found.', 404, 'CLIENT_NOT_FOUND');
+  }
+  return client;
+}
+
+export async function updateClient(
+  dev: AuthenticatedDeveloper,
+  clientId: string,
+  input: {
+    name?: string;
+    contactName?: string;
+    contactPhone?: string;
+    contactEmail?: string | null;
+    city?: string | null;
+    notes?: string | null;
+  }
+) {
+  const existing = await prisma.clientOrganization.findUnique({ where: { id: clientId } });
+  if (!existing) {
+    throw new AppError('Client organization not found.', 404, 'CLIENT_NOT_FOUND');
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.clientOrganization.update({
+      where: { id: existing.id },
+      data: {
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.contactName !== undefined ? { contactName: input.contactName } : {}),
+        ...(input.contactPhone !== undefined ? { contactPhone: input.contactPhone } : {}),
+        ...(input.contactEmail !== undefined ? { contactEmail: input.contactEmail } : {}),
+        ...(input.city !== undefined ? { city: input.city } : {}),
+        ...(input.notes !== undefined ? { notes: input.notes } : {}),
+      },
+    });
+
+    await tx.developerAuditLog.create({
+      data: {
+        developerId: dev.id,
+        action: 'CLIENT_UPDATED',
+        entityType: 'ClientOrganization',
+        entityId: updated.id,
+        details: input,
+      },
+    });
+
+    return updated;
+  });
+}
+
+export async function deactivateClient(dev: AuthenticatedDeveloper, clientId: string) {
+  const existing = await prisma.clientOrganization.findUnique({
+    where: { id: clientId },
+    include: { installations: true },
+  });
+  if (!existing) {
+    throw new AppError('Client organization not found.', 404, 'CLIENT_NOT_FOUND');
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.clientOrganization.update({
+      where: { id: existing.id },
+      data: { status: ClientStatus.SUSPENDED },
+    });
+
+    const stationIds = existing.installations
+      .map((i) => i.stationId)
+      .filter((id): id is string => Boolean(id));
+
+    await tx.stationInstallation.updateMany({
+      where: { clientId: existing.id },
+      data: { isActive: false, subscriptionStatus: SubscriptionStatus.SUSPENDED },
+    });
+
+    if (stationIds.length > 0) {
+      await tx.station.updateMany({
+        where: { id: { in: stationIds } },
+        data: { isActive: false },
+      });
+    }
+
+    await tx.developerAuditLog.create({
+      data: {
+        developerId: dev.id,
+        action: 'CLIENT_DEACTIVATED',
+        entityType: 'ClientOrganization',
+        entityId: existing.id,
+        details: { clientName: existing.name, stationCount: stationIds.length },
+      },
+    });
+
+    return updated;
+  });
+}
+
+export async function reactivateClient(dev: AuthenticatedDeveloper, clientId: string) {
+  const existing = await prisma.clientOrganization.findUnique({
+    where: { id: clientId },
+    include: { installations: true },
+  });
+  if (!existing) {
+    throw new AppError('Client organization not found.', 404, 'CLIENT_NOT_FOUND');
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.clientOrganization.update({
+      where: { id: existing.id },
+      data: { status: ClientStatus.ACTIVE },
+    });
+
+    const stationIds = existing.installations
+      .map((i) => i.stationId)
+      .filter((id): id is string => Boolean(id));
+
+    await tx.stationInstallation.updateMany({
+      where: { clientId: existing.id },
+      data: { isActive: true, subscriptionStatus: SubscriptionStatus.ACTIVE },
+    });
+
+    if (stationIds.length > 0) {
+      await tx.station.updateMany({
+        where: { id: { in: stationIds } },
+        data: { isActive: true },
+      });
+    }
+
+    await tx.developerAuditLog.create({
+      data: {
+        developerId: dev.id,
+        action: 'CLIENT_REACTIVATED',
+        entityType: 'ClientOrganization',
+        entityId: existing.id,
+        details: { clientName: existing.name, stationCount: stationIds.length },
+      },
+    });
+
+    return updated;
+  });
+}
+
+export async function permanentlyDeleteClient(
+  dev: AuthenticatedDeveloper,
+  clientId: string,
+  input: { confirmStationName: string; confirmDelete: boolean }
+) {
+  if (!input.confirmDelete) {
+    throw new AppError('Explicit deletion confirmation is required.', 400, 'CONFIRMATION_REQUIRED');
+  }
+
+  const existing = await prisma.clientOrganization.findUnique({
+    where: { id: clientId },
+    include: {
+      installations: {
+        include: { station: true },
+      },
+    },
+  });
+
+  if (!existing) {
+    throw new AppError('Client organization not found.', 404, 'CLIENT_NOT_FOUND');
+  }
+
+  const allowedNames = new Set(
+    [
+      existing.name,
+      ...existing.installations.map((i) => i.name),
+      ...existing.installations.map((i) => i.station?.name).filter((n): n is string => Boolean(n)),
+    ].map((n) => n.trim().toLowerCase())
+  );
+
+  if (!allowedNames.has(input.confirmStationName.trim().toLowerCase())) {
+    throw new AppError(
+      'Confirmation name does not match the client or station name.',
+      400,
+      'CONFIRMATION_MISMATCH'
+    );
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const instIds = existing.installations.map((i) => i.id);
+    const stationIds = existing.installations
+      .map((i) => i.stationId)
+      .filter((id): id is string => Boolean(id));
+
+    // Preserve financial invoice & payment records before deleting client & operational records
+    for (const inst of existing.installations) {
+      await tx.subscriptionInvoice.updateMany({
+        where: { installationId: inst.id },
+        data: {
+          archivedClientName: existing.name,
+          archivedStationCode: inst.station?.code ?? inst.installationCode,
+          installationId: null,
+        },
+      });
+    }
+
+    if (instIds.length > 0) {
+      await tx.backupRecord.updateMany({
+        where: { installationId: { in: instIds } },
+        data: { installationId: null },
+      });
+      await tx.maintenanceLog.updateMany({
+        where: { installationId: { in: instIds } },
+        data: { installationId: null },
+      });
+      await tx.stationInstallation.deleteMany({
+        where: { id: { in: instIds } },
+      });
+    }
+
+    if (stationIds.length > 0) {
+      await tx.tankDipReading.deleteMany({ where: { stationId: { in: stationIds } } });
+      await tx.shopSale.deleteMany({ where: { stationId: { in: stationIds } } });
+      await tx.shopProduct.deleteMany({ where: { stationId: { in: stationIds } } });
+      await tx.stockAdjustment.deleteMany({ where: { stationId: { in: stationIds } } });
+      await tx.employeePayment.deleteMany({ where: { stationId: { in: stationIds } } });
+      await tx.employee.deleteMany({ where: { stationId: { in: stationIds } } });
+      await tx.supplierPayment.deleteMany({ where: { stationId: { in: stationIds } } });
+      await tx.delivery.deleteMany({ where: { stationId: { in: stationIds } } });
+      await tx.supplier.deleteMany({ where: { stationId: { in: stationIds } } });
+      await tx.creditTransaction.deleteMany({ where: { stationId: { in: stationIds } } });
+      await tx.customer.deleteMany({ where: { stationId: { in: stationIds } } });
+      await tx.expense.deleteMany({ where: { stationId: { in: stationIds } } });
+      await tx.sale.deleteMany({ where: { stationId: { in: stationIds } } });
+      await tx.meterReading.deleteMany({ where: { stationId: { in: stationIds } } });
+      await tx.shift.deleteMany({ where: { stationId: { in: stationIds } } });
+      await tx.nozzle.deleteMany({ where: { stationId: { in: stationIds } } });
+      await tx.tank.deleteMany({ where: { stationId: { in: stationIds } } });
+      await tx.fuelProduct.deleteMany({ where: { stationId: { in: stationIds } } });
+      await tx.auditLog.deleteMany({ where: { stationId: { in: stationIds } } });
+      await tx.user.deleteMany({ where: { stationId: { in: stationIds } } });
+      await tx.station.deleteMany({ where: { id: { in: stationIds } } });
+    }
+
+    await tx.clientOrganization.delete({ where: { id: existing.id } });
+
+    await tx.developerAuditLog.create({
+      data: {
+        developerId: dev.id,
+        action: 'CLIENT_PERMANENTLY_DELETED',
+        entityType: 'ClientOrganization',
+        entityId: existing.id,
+        details: {
+          deletedClientName: existing.name,
+          archivedStationIds: stationIds,
+          financialInvoicesPreserved: true,
+        },
+      },
+    });
+
+    return {
+      deletedClientId: existing.id,
+      deletedClientName: existing.name,
+      financialRecordsPreserved: true,
+    };
   });
 }
 
