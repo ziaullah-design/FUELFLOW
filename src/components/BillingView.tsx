@@ -103,8 +103,10 @@ export const BillingView: React.FC<BillingViewProps> = ({ canManageBilling, onRe
   }
 
   const sub = data.subscription;
-  const overdueInvoices = data.invoices.filter((i) => i.status === 'OVERDUE');
-  const unpaidInvoices = data.invoices.filter((i) => i.status === 'UNPAID');
+  const invoices = data.invoices || [];
+  const paymentHistory = data.paymentHistory || [];
+  const overdueInvoices = invoices.filter((i) => i.status === 'OVERDUE');
+  const unpaidInvoices = invoices.filter((i) => i.status === 'UNPAID');
   const payableInvoices = [...overdueInvoices, ...unpaidInvoices];
 
   return (
@@ -312,14 +314,14 @@ export const BillingView: React.FC<BillingViewProps> = ({ canManageBilling, onRe
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {data.invoices.length === 0 ? (
+              {invoices.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-6 text-center text-slate-500">
                     No invoices have been issued yet.
                   </td>
                 </tr>
               ) : (
-                data.invoices.map((inv) => (
+                invoices.map((inv) => (
                   <tr key={inv.id} className="hover:bg-slate-50/70">
                     <td className="py-3 px-4 font-bold text-[#0B1F3A]">{inv.invoiceNo}</td>
                     <td className="py-3 px-4 text-slate-600">{inv.billingMonth}</td>
@@ -382,14 +384,14 @@ export const BillingView: React.FC<BillingViewProps> = ({ canManageBilling, onRe
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {data.paymentHistory.length === 0 ? (
+              {paymentHistory.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-6 text-center text-slate-500">
                     No payments recorded yet.
                   </td>
                 </tr>
               ) : (
-                data.paymentHistory.map((p) => (
+                paymentHistory.map((p) => (
                   <tr key={p.id}>
                     <td className="py-3 px-4 text-slate-600">{p.createdAt.slice(0, 10)}</td>
                     <td className="py-3 px-4 font-semibold text-[#0B1F3A]">{p.invoice.invoiceNo}</td>

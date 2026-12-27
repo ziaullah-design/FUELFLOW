@@ -315,6 +315,7 @@ test('3. Billing config, manual invoice, duplicate prevention, PDF download & te
   assert.equal(billingRes.status, 200);
   assert.equal(billingRes.body.data.subscription.monthlyPricePkr, 12500);
   assert.ok(billingRes.body.data.invoices.some((i: any) => i.id === invId));
+  assert.ok(Array.isArray(billingRes.body.data.paymentHistory));
 
   // Cashier without settings:view is forbidden
   const cashierRes = await apiJson('/station/billing', {}, cashier1Token);
