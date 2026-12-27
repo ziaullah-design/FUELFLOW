@@ -308,16 +308,33 @@ export const devApi = {
         id: string;
         status: 'VERIFIED' | 'FAILED' | 'PENDING';
         fileName: string | null;
+        uploadsFileName: string | null;
         checksumSha256: string | null;
         includesFiles: boolean;
         sizeBytes: number | null;
         locationLabel: string;
+        storageProvider: string;
+        offsiteKey: string | null;
+        isEncrypted: boolean;
+        restoreTestStatus: 'UNTESTED' | 'PASSED' | 'FAILED';
+        restoreTestedAt: string | null;
+        restoreTestNotes: string | null;
         notes: string | null;
         verifiedAt: string | null;
         createdAt: string;
         installation: { installationCode: string; name: string } | null;
       }>
     >('/backups'),
+  backupConfig: () =>
+    devRequest<{
+      storageProvider: 'LOCAL' | 'S3' | 'R2';
+      encryptionEnabled: boolean;
+      retentionDays: number;
+      retentionCount: number;
+      autoBackupEnabled: boolean;
+      autoBackupIntervalHours: number;
+      offsiteBucketConfigured: boolean;
+    }>('/backups/config'),
   runBackup: (payload: { installationId?: string; notes?: string } = {}) =>
     devRequest<{ id: string; fileName: string; sizeBytes: number; status: string }>('/backups/run', {
       method: 'POST',
@@ -328,6 +345,22 @@ export const devApi = {
       method: 'POST',
       body: JSON.stringify({}),
     }),
+  testRestoreBackup: (id: string) =>
+    devRequest<{ id: string; restoreTestStatus: string; restoreTestNotes: string | null }>(
+      `/backups/${id}/test-restore`,
+      {
+        method: 'POST',
+        body: JSON.stringify({}),
+      }
+    ),
+  runBackupRetentionCleanup: () =>
+    devRequest<{ removedFilesCount: number; retentionDays: number; retentionCount: number }>(
+      '/backups/retention-cleanup',
+      {
+        method: 'POST',
+        body: JSON.stringify({}),
+      }
+    ),
   restoreBackup: (id: string, confirmPhrase: string) =>
     devRequest<{ restoredFile: string; safetyBackupFile: string; message: string }>(
       `/backups/${id}/restore`,

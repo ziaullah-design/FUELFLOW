@@ -1,11 +1,18 @@
 import { createApp } from './app.js';
 import { env } from './config/env.js';
+import { prisma } from './db/prisma.js';
+import {
+  startAutomatedBackupScheduler,
+  stopAutomatedBackupScheduler,
+} from './services/backup.service.js';
 import { runSubscriptionExpirySweep } from './services/subscription.service.js';
+import { createGracefulShutdown } from './utils/shutdown.js';
 
 const app = createApp();
 
 const server = app.listen(env.PORT, () => {
-  console.log(`FUELFLOW API server listening on http://localhost:${env.PORT} (${env.NODE_ENV})`);
+  console.log(`FUELFLOW API server listening on http://localhost:${env.PORT} (${env.APP_ENV})`);
+  startAutomatedBackupScheduler();
   void runSubscriptionExpirySweep().catch((err) => {
     console.error('Subscription expiry sweep failed:', err);
   });
@@ -17,9 +24,21 @@ const sweepInterval = setInterval(() => {
   });
 }, 6 * 60 * 60 * 1000);
 
+const gracefulShutdown = createGracefulShutdown({
+  server,
+  gracePeriodMs: 30_000,
+  onBeforeClose: () => {
+    clearInterval(sweepInterval);
+  },
+  stopBackups: stopAutomatedBackupScheduler,
+  disconnectDb: () => prisma.$disconnect(),
+  exit: (code) => process.exit(code),
+});
+
 process.on('SIGTERM', () => {
-  clearInterval(sweepInterval);
-  server.close(() => {
-    process.exit(0);
-  });
+  void gracefulShutdown();
+});
+
+process.on('SIGINT', () => {
+  void gracefulShutdown();
 });

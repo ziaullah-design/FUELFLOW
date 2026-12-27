@@ -65,6 +65,7 @@ export const DevApp: React.FC = () => {
   const [installations, setInstallations] = useState<Awaited<ReturnType<typeof devApi.installations>>>([]);
   const [stations, setStations] = useState<Awaited<ReturnType<typeof devApi.stations>>>([]);
   const [backups, setBackups] = useState<Awaited<ReturnType<typeof devApi.backups>>>([]);
+  const [backupConfig, setBackupConfig] = useState<Awaited<ReturnType<typeof devApi.backupConfig>> | null>(null);
   const [updatesInfo, setUpdatesInfo] = useState<Awaited<ReturnType<typeof devApi.updates>> | null>(null);
   const [requests, setRequests] = useState<Awaited<ReturnType<typeof devApi.requests>>>([]);
   const [errors, setErrors] = useState<Awaited<ReturnType<typeof devApi.errors>>>([]);
@@ -130,12 +131,13 @@ export const DevApp: React.FC = () => {
   const [reqVersion, setReqVersion] = useState<Record<string, string>>({});
 
   const loadAll = useCallback(async () => {
-    const [d, c, i, s, b, u, r, e, a, pl, subs, invs, rev] = await Promise.all([
+    const [d, c, i, s, b, bc, u, r, e, a, pl, subs, invs, rev] = await Promise.all([
       devApi.dashboard(),
       devApi.clients(),
       devApi.installations(),
       devApi.stations(),
       devApi.backups(),
+      devApi.backupConfig(),
       devApi.updates(),
       devApi.requests(),
       devApi.errors(),
@@ -150,6 +152,7 @@ export const DevApp: React.FC = () => {
     setInstallations(i);
     setStations(s);
     setBackups(b);
+    setBackupConfig(bc);
     setUpdatesInfo(u);
     setRequests(r);
     setErrors(e);
@@ -490,8 +493,53 @@ export const DevApp: React.FC = () => {
                   <Download className="w-4 h-4 text-[#60A5FA]" />
                   <span>Download Latest Backup</span>
                 </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    void runAction(async () => {
+                      const res = await devApi.runBackupRetentionCleanup();
+                      return `Retention cleanup complete: ${res.removedFilesCount} expired file(s) removed.`;
+                    }, 'Retention cleanup done.')
+                  }
+                  className="bg-[#142B45] hover:bg-[#1C3550] text-[#CBD5E1] border border-[#334B63] px-4 py-3 rounded-xl text-sm font-semibold cursor-pointer"
+                >
+                  Run Retention Cleanup
+                </button>
               </div>
             </div>
+
+            {backupConfig && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="bg-[#1C3550] rounded-lg p-4 border border-[#334B63]">
+                  <p className="text-[11px] font-bold uppercase text-[#CBD5E1]">Storage Provider</p>
+                  <p className="text-base font-bold text-[#F8FAFC] mt-1">
+                    {backupConfig.storageProvider}
+                    {backupConfig.storageProvider === 'LOCAL' ? ' (Server Disk)' : ' (Off-Site Cloud)'}
+                  </p>
+                </div>
+                <div className="bg-[#1C3550] rounded-lg p-4 border border-[#334B63]">
+                  <p className="text-[11px] font-bold uppercase text-[#CBD5E1]">Encryption</p>
+                  <p className="text-base font-bold text-[#F8FAFC] mt-1">
+                    {backupConfig.encryptionEnabled ? 'AES-256-GCM Enabled' : 'Unencrypted'}
+                  </p>
+                </div>
+                <div className="bg-[#1C3550] rounded-lg p-4 border border-[#334B63]">
+                  <p className="text-[11px] font-bold uppercase text-[#CBD5E1]">Retention Policy</p>
+                  <p className="text-base font-bold text-[#F8FAFC] mt-1">
+                    {backupConfig.retentionDays} Days / {backupConfig.retentionCount} Backups
+                  </p>
+                </div>
+                <div className="bg-[#1C3550] rounded-lg p-4 border border-[#334B63]">
+                  <p className="text-[11px] font-bold uppercase text-[#CBD5E1]">Daily Auto-Backup</p>
+                  <p className="text-base font-bold text-[#F8FAFC] mt-1">
+                    {backupConfig.autoBackupEnabled
+                      ? `Active (Every ${backupConfig.autoBackupIntervalHours}h)`
+                      : 'Manual Only (Disabled)'}
+                  </p>
+                </div>
+              </div>
+            )}
 
             <div className="bg-[#1C3550] rounded-lg p-6 border border-[#334B63] shadow-xs space-y-4">
               <h3 className="text-base font-extrabold text-[#F8FAFC]">Previous Backups</h3>
@@ -525,11 +573,33 @@ export const DevApp: React.FC = () => {
                               Includes Files
                             </span>
                           )}
+                          {b.isEncrypted && (
+                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-950/70 text-blue-200 border border-blue-700/60">
+                              Encrypted
+                            </span>
+                          )}
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                              b.restoreTestStatus === 'PASSED'
+                                ? 'bg-green-950/70 text-green-200 border border-green-700/60'
+                                : b.restoreTestStatus === 'FAILED'
+                                  ? 'bg-red-950/70 text-red-200 border border-red-700/60'
+                                  : 'bg-[#1C3550] text-[#CBD5E1] border border-[#334B63]'
+                            }`}
+                          >
+                            Restore Test: {b.restoreTestStatus}
+                          </span>
                         </div>
                         <p className="text-xs text-[#CBD5E1] mt-1">
-                          Created: {new Date(b.createdAt).toLocaleString()} • Size: {formatBytes(b.sizeBytes)}
+                          Created: {new Date(b.createdAt).toLocaleString()} • Size: {formatBytes(b.sizeBytes)} • Storage: {b.storageProvider}
+                          {b.uploadsFileName ? ` • Uploads: ${b.uploadsFileName}` : ''}
                           {b.notes ? ` • ${b.notes}` : ''}
                         </p>
+                        {b.restoreTestNotes && (
+                          <p className="text-[11px] text-[#93C5FD] mt-1">
+                            Last Restore Test ({b.restoreTestedAt ? new Date(b.restoreTestedAt).toLocaleString() : 'N/A'}): {b.restoreTestNotes}
+                          </p>
+                        )}
                       </div>
 
                       {b.fileName && (
@@ -561,6 +631,20 @@ export const DevApp: React.FC = () => {
                           >
                             <ShieldCheck className="w-3.5 h-3.5" />
                             <span>Verify</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() =>
+                              void runAction(async () => {
+                                const res = await devApi.testRestoreBackup(b.id);
+                                return `Isolated restore test ${res.restoreTestStatus}: ${res.restoreTestNotes || 'Verified.'}`;
+                              }, 'Restore test complete.')
+                            }
+                            className="px-3.5 py-2 rounded-xl bg-[#2878D0]/20 hover:bg-[#2878D0]/35 border border-[#2878D0]/60 text-xs font-bold text-[#93C5FD] flex items-center space-x-1.5 cursor-pointer"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Test Restore (Isolated)</span>
                           </button>
                           <button
                             type="button"

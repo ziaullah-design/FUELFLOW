@@ -4,8 +4,11 @@ import { z } from 'zod';
 import { requireDeveloperAuth } from '../middleware/devAuth.js';
 import { validateRequest } from '../middleware/validate.js';
 import {
+  getBackupConfigurationSummary,
   getBackupDownloadFile,
+  pruneExpiredBackups,
   restoreFromBackup,
+  runIsolatedRestoreTest,
   runRealBackup,
   verifyBackupIntegrity,
 } from '../services/backup.service.js';
@@ -299,6 +302,10 @@ const runBackupSchema = z.object({
   notes: z.string().trim().max(500).optional(),
 });
 
+devPanelRouter.get('/backups/config', (_req, res) => {
+  res.status(200).json({ success: true, data: getBackupConfigurationSummary() });
+});
+
 devPanelRouter.post('/backups/run', validateRequest({ body: runBackupSchema }), async (req, res, next) => {
   try {
     const data = await runRealBackup(req.devUser!, req.body);
@@ -308,9 +315,28 @@ devPanelRouter.post('/backups/run', validateRequest({ body: runBackupSchema }), 
   }
 });
 
+devPanelRouter.post('/backups/retention-cleanup', async (req, res, next) => {
+  try {
+    const data = await pruneExpiredBackups(req.devUser!);
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+devPanelRouter.post('/backups/:id/test-restore', async (req, res, next) => {
+  try {
+    const data = await runIsolatedRestoreTest(req.devUser!, String(req.params.id));
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
 devPanelRouter.get('/backups/:id/download', async (req, res, next) => {
   try {
-    const { filePath, fileName } = await getBackupDownloadFile(String(req.params.id));
+    const kind = req.query.type === 'uploads' ? 'uploads' : 'db';
+    const { filePath, fileName } = await getBackupDownloadFile(String(req.params.id), kind);
     res.download(filePath, fileName);
   } catch (error) {
     next(error);
