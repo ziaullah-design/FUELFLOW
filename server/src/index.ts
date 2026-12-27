@@ -6,6 +6,7 @@ import {
   stopAutomatedBackupScheduler,
 } from './services/backup.service.js';
 import { runSubscriptionExpirySweep } from './services/subscription.service.js';
+import { createGracefulShutdown } from './utils/shutdown.js';
 
 const app = createApp();
 
@@ -23,19 +24,16 @@ const sweepInterval = setInterval(() => {
   });
 }, 6 * 60 * 60 * 1000);
 
-let isShuttingDown = false;
-async function gracefulShutdown(): Promise<void> {
-  if (isShuttingDown) return;
-  isShuttingDown = true;
-  clearInterval(sweepInterval);
-
-  await Promise.all([
-    new Promise<void>((resolve) => server.close(() => resolve())),
-    stopAutomatedBackupScheduler(30_000),
-  ]);
-  await prisma.$disconnect().catch(() => undefined);
-  process.exit(0);
-}
+const gracefulShutdown = createGracefulShutdown({
+  server,
+  gracePeriodMs: 30_000,
+  onBeforeClose: () => {
+    clearInterval(sweepInterval);
+  },
+  stopBackups: stopAutomatedBackupScheduler,
+  disconnectDb: () => prisma.$disconnect(),
+  exit: (code) => process.exit(code),
+});
 
 process.on('SIGTERM', () => {
   void gracefulShutdown();
