@@ -12,6 +12,8 @@ import type { AuthenticatedDeveloper } from '../middleware/devAuth.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { toNumber } from '../utils/calculations.js';
 
+export const DEFAULT_NO_SUBSCRIPTION_MAX_USERS = 10;
+
 export interface StationSubscriptionSnapshot {
   hasSubscription: boolean;
   planCode: PlanTier | 'PREMIUM';
@@ -53,9 +55,9 @@ export async function getStationSubscriptionSnapshot(
     return {
       hasSubscription: false,
       planCode: 'PREMIUM',
-      planName: 'Standard Access',
+      planName: 'Default Access',
       monthlyPricePkr: 0,
-      maxUsers: 100,
+      maxUsers: DEFAULT_NO_SUBSCRIPTION_MAX_USERS,
       includedFeatures: [
         'nozzles',
         'inventory',
