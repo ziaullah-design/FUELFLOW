@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { BackupStatus, RestoreTestStatus } from '@prisma/client';
+import { BackupStatus, PrismaClient, RestoreTestStatus } from '@prisma/client';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import type { AuthenticatedDeveloper } from '../middleware/devAuth.js';
@@ -836,7 +836,15 @@ export async function pruneExpiredBackups(
 
 let schedulerTimer: NodeJS.Timeout | null = null;
 
-const AUTO_BACKUP_LOCK_ID = 74291042;
+export const AUTO_BACKUP_LOCK_ID = 74291042;
+
+function createSingleConnectionLockClient(): PrismaClient {
+  const url = new URL(getCleanDatabaseUrl());
+  url.searchParams.set('connection_limit', '1');
+  return new PrismaClient({
+    datasources: { db: { url: url.toString() } },
+  });
+}
 
 export async function runScheduledBackupWithLock(
   task: () => Promise<unknown> = async () => {
@@ -844,19 +852,34 @@ export async function runScheduledBackupWithLock(
     await pruneExpiredBackups();
   }
 ): Promise<{ acquired: boolean }> {
-  return prisma.$transaction(
-    async (tx) => {
-      const rows = await tx.$queryRaw<Array<{ locked: boolean }>>`
-        SELECT pg_try_advisory_xact_lock(${AUTO_BACKUP_LOCK_ID}) AS locked
-      `;
-      if (!rows[0]?.locked) {
-        return { acquired: false };
-      }
-      await task();
-      return { acquired: true };
-    },
-    { timeout: 300_000 }
-  );
+  const lockClient = createSingleConnectionLockClient();
+  let acquired = false;
+  const onSignal = () => {
+    void lockClient.$disconnect().catch(() => undefined);
+  };
+  process.on('SIGINT', onSignal);
+  process.on('SIGTERM', onSignal);
+
+  try {
+    const rows = await lockClient.$queryRaw<Array<{ locked: boolean }>>`
+      SELECT pg_try_advisory_lock(${AUTO_BACKUP_LOCK_ID}) AS locked
+    `;
+    acquired = Boolean(rows[0]?.locked);
+    if (!acquired) {
+      return { acquired: false };
+    }
+    await task();
+    return { acquired: true };
+  } finally {
+    process.off('SIGINT', onSignal);
+    process.off('SIGTERM', onSignal);
+    if (acquired) {
+      await lockClient.$queryRaw`
+        SELECT pg_advisory_unlock(${AUTO_BACKUP_LOCK_ID})
+      `.catch(() => undefined);
+    }
+    await lockClient.$disconnect().catch(() => undefined);
+  }
 }
 
 export function startAutomatedBackupScheduler(): void {

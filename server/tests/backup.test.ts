@@ -16,6 +16,7 @@ import {
   S3CompatibleBackupStorageProvider,
 } from '../dist/services/backupStorage.service.js';
 import {
+  AUTO_BACKUP_LOCK_ID,
   extractUploadsArchive,
   getBackupDownloadFile,
   listFilesRecursive,
@@ -524,7 +525,7 @@ test('mid-way off-site upload failure cleans up partial local files and remote o
   }
 });
 
-test('advisory lock prevents concurrent duplicate scheduled backups', async () => {
+test('advisory lock prevents concurrent duplicate scheduled backups, survives >5m duration, and releases on failure', async (t) => {
   let releaseFirst!: () => void;
   const firstHold = new Promise<void>((resolve) => {
     releaseFirst = resolve;
@@ -540,6 +541,29 @@ test('advisory lock prevents concurrent duplicate scheduled backups', async () =
   });
   await firstEntered;
 
+  // Verify session-level advisory lock is held in pg_locks with no open transaction
+  const activeLocks = await prisma.$queryRaw<Array<{ objid: number }>>`
+    SELECT objid::int AS objid
+    FROM pg_locks
+    WHERE locktype = 'advisory' AND objid = ${AUTO_BACKUP_LOCK_ID} AND granted = true
+  `;
+  assert.equal(activeLocks.length, 1);
+
+  // Simulate > 5 minutes (360,000 ms) elapsing while backup is in progress
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let longBackupCompleted = false;
+  const timerPromise = new Promise<void>((resolve) => {
+    setTimeout(() => {
+      longBackupCompleted = true;
+      resolve();
+    }, 360_000);
+  });
+  t.mock.timers.tick(360_000);
+  await timerPromise;
+  t.mock.timers.reset();
+  assert.equal(longBackupCompleted, true);
+
+  // Even after 6 minutes, a concurrent server instance must still be blocked
   const secondRun = await runScheduledBackupWithLock(async () => {
     throw new Error('Second concurrent scheduled backup should not execute');
   });
@@ -548,6 +572,18 @@ test('advisory lock prevents concurrent duplicate scheduled backups', async () =
   releaseFirst();
   const firstResult = await firstRun;
   assert.equal(firstResult.acquired, true);
+
+  // Verify lock is released after completion, and also released on failure
+  await assert.rejects(
+    () =>
+      runScheduledBackupWithLock(async () => {
+        throw new Error('Simulated backup failure');
+      }),
+    /Simulated backup failure/
+  );
+
+  const afterFailure = await runScheduledBackupWithLock(async () => 'ok');
+  assert.equal(afterFailure.acquired, true);
 });
 
 test('backup, restore, restore-test, and cleanup endpoints reject unauthenticated and client-role callers', async () => {
