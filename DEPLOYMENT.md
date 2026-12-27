@@ -1,11 +1,13 @@
 # FUELFLOW — Production Deployment & Operations Guide
 
 ## 1. Pre-Deployment Checklist
+- **Mandatory Pre-Release Backup (Existing Production):** Before applying any new release or schema migration to an existing production database, create a verified backup in the **Developer Control Panel (`/dev.html` → Backup & Restore Center)** (or `server\scripts\backup-db.ps1`) and confirm an isolated restore test passes. See [BACKUP_AND_RECOVERY.md](BACKUP_AND_RECOVERY.md).
 - Ensure PostgreSQL 15+ is running with a dedicated least-privilege database user (`fuelflow_user` — revoke `CREATEDB` in production after initial setup if desired).
 - Configure `server/.env` from [server/.env.production.example](server/.env.production.example) with:
-  - `NODE_ENV=production`
-  - Strong, unique 64+ character random secrets for `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `DEV_JWT_ACCESS_SECRET`, and `DEV_JWT_REFRESH_SECRET`.
+  - `NODE_ENV=production` and `APP_ENV=production`
+  - Strong, unique 64+ character random secrets for `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `DEV_JWT_ACCESS_SECRET`, and `DEV_JWT_REFRESH_SECRET` (wildcard `*` CORS and placeholder secrets are rejected at startup).
   - Exact HTTPS `CORS_ORIGIN` (e.g. `https://station.yourdomain.com`).
+  - `BACKUP_ENCRYPTION_KEY` (stored safely off-server) and off-site S3/R2 configuration if enabled.
 - Serve both the frontend and backend behind an HTTPS reverse proxy (Nginx / Caddy / Cloudflare) so `Secure` `HttpOnly` refresh cookies (`ff_refresh_token`, `ff_dev_refresh_token`) work properly.
 
 ---

@@ -36,6 +36,7 @@ healthRouter.get('/ready', async (_req, res) => {
       success: true,
       data: {
         status: 'ready',
+        environment: env.APP_ENV,
         database: 'connected',
         latencyMs: Date.now() - start,
         timestamp: new Date().toISOString(),
