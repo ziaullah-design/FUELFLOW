@@ -1,6 +1,10 @@
 import { createApp } from './app.js';
 import { env } from './config/env.js';
-import { startAutomatedBackupScheduler } from './services/backup.service.js';
+import { prisma } from './db/prisma.js';
+import {
+  startAutomatedBackupScheduler,
+  stopAutomatedBackupScheduler,
+} from './services/backup.service.js';
 import { runSubscriptionExpirySweep } from './services/subscription.service.js';
 
 const app = createApp();
@@ -19,9 +23,24 @@ const sweepInterval = setInterval(() => {
   });
 }, 6 * 60 * 60 * 1000);
 
-process.on('SIGTERM', () => {
+let isShuttingDown = false;
+async function gracefulShutdown(): Promise<void> {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
   clearInterval(sweepInterval);
-  server.close(() => {
-    process.exit(0);
-  });
+
+  await Promise.all([
+    new Promise<void>((resolve) => server.close(() => resolve())),
+    stopAutomatedBackupScheduler(30_000),
+  ]);
+  await prisma.$disconnect().catch(() => undefined);
+  process.exit(0);
+}
+
+process.on('SIGTERM', () => {
+  void gracefulShutdown();
+});
+
+process.on('SIGINT', () => {
+  void gracefulShutdown();
 });

@@ -835,6 +835,8 @@ export async function pruneExpiredBackups(
 }
 
 let schedulerTimer: NodeJS.Timeout | null = null;
+const activeScheduledBackups = new Set<Promise<unknown>>();
+const activeBackupAbortControllers = new Set<AbortController>();
 
 export const AUTO_BACKUP_LOCK_ID = 74291042;
 
@@ -847,39 +849,77 @@ function createSingleConnectionLockClient(): PrismaClient {
 }
 
 export async function runScheduledBackupWithLock(
-  task: () => Promise<unknown> = async () => {
+  task: (signal: AbortSignal) => Promise<unknown> = async (signal) => {
+    if (signal.aborted) return;
     await runRealBackup(null, { notes: 'Automated scheduled backup' });
-    await pruneExpiredBackups();
+    if (!signal.aborted) {
+      await pruneExpiredBackups();
+    }
   }
 ): Promise<{ acquired: boolean }> {
   const lockClient = createSingleConnectionLockClient();
+  const controller = new AbortController();
   let acquired = false;
+
+  // On shutdown signal, request cooperative stop ONLY; never disconnect lockClient
+  // before task completes, or another instance could acquire the lock mid-backup.
   const onSignal = () => {
-    void lockClient.$disconnect().catch(() => undefined);
+    controller.abort();
   };
   process.on('SIGINT', onSignal);
   process.on('SIGTERM', onSignal);
+  activeBackupAbortControllers.add(controller);
 
+  const runPromise = (async () => {
+    try {
+      const rows = await lockClient.$queryRaw<Array<{ locked: boolean }>>`
+        SELECT pg_try_advisory_lock(${AUTO_BACKUP_LOCK_ID}) AS locked
+      `;
+      acquired = Boolean(rows[0]?.locked);
+      if (!acquired) {
+        return { acquired: false };
+      }
+      await task(controller.signal);
+      return { acquired: true };
+    } finally {
+      process.off('SIGINT', onSignal);
+      process.off('SIGTERM', onSignal);
+      activeBackupAbortControllers.delete(controller);
+      if (acquired) {
+        await lockClient.$queryRaw`
+          SELECT pg_advisory_unlock(${AUTO_BACKUP_LOCK_ID})
+        `.catch(() => undefined);
+      }
+      await lockClient.$disconnect().catch(() => undefined);
+    }
+  })();
+
+  activeScheduledBackups.add(runPromise);
   try {
-    const rows = await lockClient.$queryRaw<Array<{ locked: boolean }>>`
-      SELECT pg_try_advisory_lock(${AUTO_BACKUP_LOCK_ID}) AS locked
-    `;
-    acquired = Boolean(rows[0]?.locked);
-    if (!acquired) {
-      return { acquired: false };
-    }
-    await task();
-    return { acquired: true };
+    return await runPromise;
   } finally {
-    process.off('SIGINT', onSignal);
-    process.off('SIGTERM', onSignal);
-    if (acquired) {
-      await lockClient.$queryRaw`
-        SELECT pg_advisory_unlock(${AUTO_BACKUP_LOCK_ID})
-      `.catch(() => undefined);
-    }
-    await lockClient.$disconnect().catch(() => undefined);
+    activeScheduledBackups.delete(runPromise);
   }
+}
+
+export async function stopAutomatedBackupScheduler(gracePeriodMs: number = 30_000): Promise<void> {
+  if (schedulerTimer) {
+    clearInterval(schedulerTimer);
+    schedulerTimer = null;
+  }
+  for (const controller of activeBackupAbortControllers) {
+    controller.abort();
+  }
+  if (activeScheduledBackups.size === 0) {
+    return;
+  }
+  await Promise.race([
+    Promise.allSettled(Array.from(activeScheduledBackups)),
+    new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, gracePeriodMs);
+      timer.unref();
+    }),
+  ]);
 }
 
 export function startAutomatedBackupScheduler(): void {

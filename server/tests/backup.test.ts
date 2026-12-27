@@ -24,6 +24,7 @@ import {
   runIsolatedRestoreTest,
   runRealBackup,
   runScheduledBackupWithLock,
+  stopAutomatedBackupScheduler,
   validateArchiveEntryNames,
 } from '../dist/services/backup.service.js';
 import jwt from 'jsonwebtoken';
@@ -525,7 +526,10 @@ test('mid-way off-site upload failure cleans up partial local files and remote o
   }
 });
 
-test('advisory lock prevents concurrent duplicate scheduled backups, survives >5m duration, and releases on failure', async (t) => {
+test('advisory lock prevents concurrent backups, survives >5m and shutdown signals, cleans up listeners, and releases on failure or DB connection loss', async (t) => {
+  const initialSigintCount = process.listenerCount('SIGINT');
+  const initialSigtermCount = process.listenerCount('SIGTERM');
+
   let releaseFirst!: () => void;
   const firstHold = new Promise<void>((resolve) => {
     releaseFirst = resolve;
@@ -534,22 +538,46 @@ test('advisory lock prevents concurrent duplicate scheduled backups, survives >5
   const firstEntered = new Promise<void>((resolve) => {
     notifyFirstEntered = resolve;
   });
+  let observedAbortSignal = false;
 
-  const firstRun = runScheduledBackupWithLock(async () => {
+  const firstRun = runScheduledBackupWithLock(async (signal) => {
+    signal.addEventListener('abort', () => {
+      observedAbortSignal = true;
+    });
     notifyFirstEntered();
     await firstHold;
   });
   await firstEntered;
 
-  // Verify session-level advisory lock is held in pg_locks with no open transaction
-  const activeLocks = await prisma.$queryRaw<Array<{ objid: number }>>`
-    SELECT objid::int AS objid
+  // 1. Signal listeners are registered while active
+  assert.equal(process.listenerCount('SIGINT'), initialSigintCount + 1);
+  assert.equal(process.listenerCount('SIGTERM'), initialSigtermCount + 1);
+
+  // Verify session-level advisory lock is held in pg_locks
+  const activeLocks = await prisma.$queryRaw<Array<{ objid: number; pid: number }>>`
+    SELECT objid::int AS objid, pid::int AS pid
     FROM pg_locks
     WHERE locktype = 'advisory' AND objid = ${AUTO_BACKUP_LOCK_ID} AND granted = true
   `;
   assert.equal(activeLocks.length, 1);
 
-  // Simulate > 5 minutes (360,000 ms) elapsing while backup is in progress
+  // 2. Shutdown signal during active backup notifies task (abort signal) WITHOUT releasing the lock prematurely
+  process.emit('SIGTERM', 'SIGTERM');
+  assert.equal(observedAbortSignal, true);
+  const lockStillHeldAfterSignal = await prisma.$queryRaw<Array<{ objid: number }>>`
+    SELECT objid::int AS objid
+    FROM pg_locks
+    WHERE locktype = 'advisory' AND objid = ${AUTO_BACKUP_LOCK_ID} AND granted = true
+  `;
+  assert.equal(lockStillHeldAfterSignal.length, 1);
+
+  // Concurrent instance must still be blocked while original backup is running
+  const concurrentDuringShutdown = await runScheduledBackupWithLock(async () => {
+    throw new Error('Second concurrent scheduled backup should not execute');
+  });
+  assert.equal(concurrentDuringShutdown.acquired, false);
+
+  // Simulate > 5 minutes (360,000 ms) elapsing while backup is still in progress
   t.mock.timers.enable({ apis: ['setTimeout'] });
   let longBackupCompleted = false;
   const timerPromise = new Promise<void>((resolve) => {
@@ -563,17 +591,14 @@ test('advisory lock prevents concurrent duplicate scheduled backups, survives >5
   t.mock.timers.reset();
   assert.equal(longBackupCompleted, true);
 
-  // Even after 6 minutes, a concurrent server instance must still be blocked
-  const secondRun = await runScheduledBackupWithLock(async () => {
-    throw new Error('Second concurrent scheduled backup should not execute');
-  });
-  assert.equal(secondRun.acquired, false);
-
+  // 3. Once original backup finishes, lock becomes available and signal listeners are cleaned up
   releaseFirst();
   const firstResult = await firstRun;
   assert.equal(firstResult.acquired, true);
+  assert.equal(process.listenerCount('SIGINT'), initialSigintCount);
+  assert.equal(process.listenerCount('SIGTERM'), initialSigtermCount);
 
-  // Verify lock is released after completion, and also released on failure
+  // 4. Backup failure releases the lock and cleans up listeners
   await assert.rejects(
     () =>
       runScheduledBackupWithLock(async () => {
@@ -581,9 +606,72 @@ test('advisory lock prevents concurrent duplicate scheduled backups, survives >5
       }),
     /Simulated backup failure/
   );
+  assert.equal(process.listenerCount('SIGINT'), initialSigintCount);
+  assert.equal(process.listenerCount('SIGTERM'), initialSigtermCount);
 
   const afterFailure = await runScheduledBackupWithLock(async () => 'ok');
   assert.equal(afterFailure.acquired, true);
+
+  // 5. Process/database connection loss releases the session-level lock automatically
+  let releaseConnLossTask!: () => void;
+  const connLossHold = new Promise<void>((resolve) => {
+    releaseConnLossTask = resolve;
+  });
+  let notifyConnLossEntered!: () => void;
+  const connLossEntered = new Promise<void>((resolve) => {
+    notifyConnLossEntered = resolve;
+  });
+
+  const connLossRun = runScheduledBackupWithLock(async () => {
+    notifyConnLossEntered();
+    await connLossHold;
+  });
+  await connLossEntered;
+
+  const heldRow = await prisma.$queryRaw<Array<{ pid: number }>>`
+    SELECT pid::int AS pid
+    FROM pg_locks
+    WHERE locktype = 'advisory' AND objid = ${AUTO_BACKUP_LOCK_ID} AND granted = true
+  `;
+  assert.equal(heldRow.length, 1);
+
+  // Terminate the PostgreSQL backend session holding the lock (simulates crash / network drop)
+  await prisma.$queryRaw`SELECT pg_terminate_backend(${heldRow[0].pid}::int)`;
+
+  // Wait briefly for PostgreSQL to close the backend and release the advisory lock
+  let reacquired = false;
+  for (let i = 0; i < 10; i++) {
+    const probe = await runScheduledBackupWithLock(async () => 'reacquired');
+    if (probe.acquired) {
+      reacquired = true;
+      break;
+    }
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  assert.equal(reacquired, true);
+
+  releaseConnLossTask();
+  await connLossRun;
+  assert.equal(process.listenerCount('SIGINT'), initialSigintCount);
+  assert.equal(process.listenerCount('SIGTERM'), initialSigtermCount);
+
+  // 6. stopAutomatedBackupScheduler bounds wait time so shutdown never hangs indefinitely
+  let releaseHungTask!: () => void;
+  let notifyHungEntered!: () => void;
+  const hungEntered = new Promise<void>((resolve) => {
+    notifyHungEntered = resolve;
+  });
+  const hungTask = runScheduledBackupWithLock(
+    () =>
+      new Promise<void>((resolve) => {
+        releaseHungTask = resolve;
+        notifyHungEntered();
+      })
+  );
+  await hungEntered;
+  await stopAutomatedBackupScheduler(50);
+  releaseHungTask();
+  await hungTask;
 });
 
 test('backup, restore, restore-test, and cleanup endpoints reject unauthenticated and client-role callers', async () => {
