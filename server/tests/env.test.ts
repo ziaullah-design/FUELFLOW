@@ -82,6 +82,31 @@ test('missing or placeholder secrets are rejected in strict environments', async
     DEV_JWT_REFRESH_SECRET: 'replace_with_unique_staging_dev_refresh_secret',
   });
   assert.equal(placeholderRes.ok, false);
+
+  const upperPlaceholderRes = await runEnvCheck({
+    NODE_ENV: 'production',
+    ...VALID_SECRETS,
+    JWT_ACCESS_SECRET: 'REPLACE_WITH_64_CHAR_RANDOM_HEX_1111111111111111',
+  });
+  assert.equal(upperPlaceholderRes.ok, false);
+});
+
+test('wildcard CORS_ORIGIN is rejected in both staging and production', async () => {
+  const prodWildcard = await runEnvCheck({
+    NODE_ENV: 'production',
+    APP_ENV: 'production',
+    CORS_ORIGIN: '*',
+    ...VALID_SECRETS,
+  });
+  assert.equal(prodWildcard.ok, false);
+
+  const stagingWildcard = await runEnvCheck({
+    NODE_ENV: 'production',
+    APP_ENV: 'staging',
+    CORS_ORIGIN: '*',
+    ...VALID_SECRETS,
+  });
+  assert.equal(stagingWildcard.ok, false);
 });
 
 test('any duplicate combination of the four JWT secrets is rejected', async () => {

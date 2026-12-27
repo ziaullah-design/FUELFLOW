@@ -69,7 +69,7 @@ if (isStrictEnv) {
     parsed.data.DEV_JWT_REFRESH_SECRET,
   ];
 
-  if (secrets.some((s) => !s || s.includes('replace_with'))) {
+  if (secrets.some((s) => !s || s.toLowerCase().includes('replace_with'))) {
     console.error(
       'Strong, non-placeholder JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, DEV_JWT_ACCESS_SECRET, and DEV_JWT_REFRESH_SECRET are required.'
     );
@@ -99,13 +99,13 @@ if (isStrictEnv) {
       process.exit(1);
     }
   }
+  if (parsed.data.CORS_ORIGIN.includes('*')) {
+    console.error(`Wildcard CORS_ORIGIN (*) is forbidden in ${effectiveAppEnv}.`);
+    process.exit(1);
+  }
 }
 
 if (effectiveAppEnv === 'staging') {
-  if (parsed.data.CORS_ORIGIN.includes('*')) {
-    console.error('Wildcard CORS_ORIGIN (*) is forbidden in staging.');
-    process.exit(1);
-  }
   if (
     parsed.data.PRODUCTION_ORIGIN_GUARD &&
     parsed.data.CORS_ORIGIN.includes(parsed.data.PRODUCTION_ORIGIN_GUARD)
