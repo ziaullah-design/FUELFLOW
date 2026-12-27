@@ -5,6 +5,7 @@ import { prisma } from '../db/prisma.js';
 import { requireAuth, requirePermission, resolveUserPermissions } from '../middleware/auth.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { validateRequest } from '../middleware/validate.js';
+import { getStationSubscriptionSnapshot } from '../services/subscription.service.js';
 import { hashPassword } from '../utils/password.js';
 
 export const usersRouter = Router();
@@ -184,10 +185,20 @@ usersRouter.post(
         throw new AppError('Only an Admin can create an Admin user.', 403, 'FORBIDDEN');
       }
 
-      const [existing, role] = await Promise.all([
+      const [existing, role, subSnapshot, activeUserCount] = await Promise.all([
         prisma.user.findUnique({ where: { username } }),
         prisma.role.findUnique({ where: { name: roleName } }),
+        getStationSubscriptionSnapshot(authUser.stationId),
+        prisma.user.count({ where: { stationId: authUser.stationId, isActive: true } }),
       ]);
+
+      if (subSnapshot.hasSubscription && activeUserCount >= subSnapshot.maxUsers) {
+        throw new AppError(
+          `Your ${subSnapshot.planName} allows up to ${subSnapshot.maxUsers} active users. Upgrade your plan to add more staff.`,
+          403,
+          'USER_LIMIT_REACHED'
+        );
+      }
 
       if (existing) {
         throw new AppError('Username is already in use.', 409, 'USERNAME_CONFLICT');

@@ -201,7 +201,7 @@ test('multi-tenant SaaS plan gating, invoice payment verification, and suspensio
   assert.equal(verifyRes.status, 200);
   assert.equal(verifyRes.body.data.status, 'VERIFIED');
 
-  // 4. Suspend tenant -> login is blocked with 403 SUBSCRIPTION_SUSPENDED
+  // 4. Suspend tenant -> login AND existing access token on operational routes are blocked with 403 SUBSCRIPTION_SUSPENDED
   const suspendRes = await apiJson(
     `/dev/installations/${installationId}/plan`,
     {
@@ -218,4 +218,58 @@ test('multi-tenant SaaS plan gating, invoice payment verification, and suspensio
   });
   assert.equal(blockedLogin.status, 403);
   assert.equal(blockedLogin.body.error.code, 'SUBSCRIPTION_SUSPENDED');
+
+  const blockedExistingToken = await apiJson('/nozzles', {}, clientToken);
+  assert.equal(blockedExistingToken.status, 403);
+  assert.equal(blockedExistingToken.body.error.code, 'SUBSCRIPTION_SUSPENDED');
+
+  // Billing/subscription endpoints remain reachable so suspended tenants can view invoices
+  const billingCheck = await apiJson('/station/subscription', {}, clientToken);
+  assert.equal(billingCheck.status, 200);
+
+  // 5. Enforce maxUsers plan limit when creating users
+  const reactivateBasic = await apiJson(
+    `/dev/installations/${installationId}/plan`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({ planCode: 'BASIC', status: 'ACTIVE', periodDays: 30 }),
+    },
+    devToken
+  );
+  assert.equal(reactivateBasic.status, 200);
+
+  const subInfo = await apiJson('/station/subscription', {}, clientToken);
+  const maxUsers = subInfo.body.data.maxUsers as number;
+  for (let i = 1; i < maxUsers; i++) {
+    const createOk = await apiJson(
+      '/users',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          username: `sub_staff_${runTag}_${i}`,
+          fullName: `Staff ${i}`,
+          password: testPass,
+          roleName: 'cashier',
+        }),
+      },
+      clientToken
+    );
+    assert.equal(createOk.status, 201);
+  }
+
+  const overLimit = await apiJson(
+    '/users',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        username: `sub_staff_${runTag}_over`,
+        fullName: 'Over Limit',
+        password: testPass,
+        roleName: 'cashier',
+      }),
+    },
+    clientToken
+  );
+  assert.equal(overLimit.status, 403);
+  assert.equal(overLimit.body.error.code, 'USER_LIMIT_REACHED');
 });
