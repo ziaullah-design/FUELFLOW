@@ -91,7 +91,7 @@ test('active HTTP connection does not hang shutdown and is force-closed after gr
   assert.ok(warnLogs.some((m) => m.includes('force-closing')));
 });
 
-test('shutdown with both active HTTP connection and active backup aborts backup cooperatives, preserves advisory lock until task finishes, and force-closes HTTP', async () => {
+test('shutdown cannot exit while an active backup is still running, keeps advisory lock held, and exits only after backup finishes', async () => {
   let reqReceived!: () => void;
   const requestActive = new Promise<void>((resolve) => {
     reqReceived = resolve;
@@ -126,23 +126,35 @@ test('shutdown with both active HTTP connection and active backup aborts backup 
   });
   await backupStarted;
 
+  const exitCodes: number[] = [];
+  let dbDisconnected = false;
+  let shutdownCompleted = false;
+
   const shutdown = createGracefulShutdown({
     server,
-    gracePeriodMs: 120,
+    gracePeriodMs: 100,
     stopBackups: stopAutomatedBackupScheduler,
-    disconnectDb: async () => undefined,
-    exit: () => undefined,
+    disconnectDb: async () => {
+      dbDisconnected = true;
+    },
+    exit: (code) => exitCodes.push(code),
     logger: { info: () => undefined, warn: () => undefined },
   });
 
-  // Trigger shutdown twice concurrently
-  const p1 = shutdown();
+  // Trigger shutdown twice concurrently while both HTTP and backup are active
+  const p1 = shutdown().then((r) => {
+    shutdownCompleted = true;
+    return r;
+  });
   const p2 = shutdown();
 
-  // Wait for grace period to elapse while backup is still running
-  const [r1, r2] = await Promise.all([p1, p2]);
-  assert.equal(r1.forcedHttpClose, true);
-  assert.equal(r2.forcedHttpClose, true);
+  // Wait past the HTTP grace period (100ms) while backup is still active
+  await new Promise((r) => setTimeout(r, 250));
+
+  // Shutdown MUST NOT have exited or disconnected DB while backup is still running
+  assert.equal(shutdownCompleted, false);
+  assert.equal(dbDisconnected, false);
+  assert.deepEqual(exitCodes, []);
   assert.equal(abortObserved, true);
 
   // Advisory lock must STILL be held while backupRun has not finished
@@ -158,9 +170,16 @@ test('shutdown with both active HTTP connection and active backup aborts backup 
   });
   assert.equal(blockedSecond.acquired, false);
 
-  // Finish backup cleanly and verify lock is now released
+  // Now allow the active backup to finish cleanly
   releaseBackup();
   await backupRun;
+
+  const [r1, r2] = await Promise.all([p1, p2]);
+  assert.equal(r1.forcedHttpClose, true);
+  assert.equal(r2.forcedHttpClose, true);
+  assert.equal(shutdownCompleted, true);
+  assert.equal(dbDisconnected, true);
+  assert.deepEqual(exitCodes, [0]);
 
   const releasedAfterBackup = await runScheduledBackupWithLock(async () => 'ok');
   assert.equal(releasedAfterBackup.acquired, true);

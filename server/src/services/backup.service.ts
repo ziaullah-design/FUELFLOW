@@ -902,7 +902,7 @@ export async function runScheduledBackupWithLock(
   }
 }
 
-export async function stopAutomatedBackupScheduler(gracePeriodMs: number = 30_000): Promise<void> {
+export async function stopAutomatedBackupScheduler(): Promise<void> {
   if (schedulerTimer) {
     clearInterval(schedulerTimer);
     schedulerTimer = null;
@@ -913,13 +913,7 @@ export async function stopAutomatedBackupScheduler(gracePeriodMs: number = 30_00
   if (activeScheduledBackups.size === 0) {
     return;
   }
-  await Promise.race([
-    Promise.allSettled(Array.from(activeScheduledBackups)),
-    new Promise<void>((resolve) => {
-      const timer = setTimeout(resolve, gracePeriodMs);
-      timer.unref();
-    }),
-  ]);
+  await Promise.allSettled(Array.from(activeScheduledBackups));
 }
 
 export function startAutomatedBackupScheduler(): void {

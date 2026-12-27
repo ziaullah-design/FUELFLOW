@@ -655,7 +655,7 @@ test('advisory lock prevents concurrent backups, survives >5m and shutdown signa
   assert.equal(process.listenerCount('SIGINT'), initialSigintCount);
   assert.equal(process.listenerCount('SIGTERM'), initialSigtermCount);
 
-  // 6. stopAutomatedBackupScheduler bounds wait time so shutdown never hangs indefinitely
+  // 6. stopAutomatedBackupScheduler waits until active backup finishes (never terminates it early)
   let releaseHungTask!: () => void;
   let notifyHungEntered!: () => void;
   const hungEntered = new Promise<void>((resolve) => {
@@ -669,9 +669,18 @@ test('advisory lock prevents concurrent backups, survives >5m and shutdown signa
       })
   );
   await hungEntered;
-  await stopAutomatedBackupScheduler(50);
+
+  let schedulerStopped = false;
+  const stopPromise = stopAutomatedBackupScheduler().then(() => {
+    schedulerStopped = true;
+  });
+  await new Promise((r) => setTimeout(r, 80));
+  assert.equal(schedulerStopped, false, 'stopAutomatedBackupScheduler must not resolve while backup is active');
+
   releaseHungTask();
+  await stopPromise;
   await hungTask;
+  assert.equal(schedulerStopped, true);
 });
 
 test('backup, restore, restore-test, and cleanup endpoints reject unauthenticated and client-role callers', async () => {

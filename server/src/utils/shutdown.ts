@@ -4,7 +4,7 @@ export interface GracefulShutdownOptions {
   server: Server;
   gracePeriodMs?: number;
   onBeforeClose?: () => void;
-  stopBackups: (gracePeriodMs: number) => Promise<void>;
+  stopBackups: () => Promise<void>;
   disconnectDb: () => Promise<void>;
   exit?: (code: number) => void;
   logger?: Pick<Console, 'info' | 'warn'>;
@@ -63,7 +63,7 @@ export function createGracefulShutdown(
         }
       });
 
-      await Promise.all([httpClosePromise, options.stopBackups(gracePeriodMs)]);
+      await Promise.all([httpClosePromise, options.stopBackups()]);
       await options.disconnectDb().catch(() => undefined);
 
       if (forcedHttpClose) {
