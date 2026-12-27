@@ -137,11 +137,21 @@ async function createUploadsArchive(
   if (process.platform === 'win32') {
     const zipName = `fuelflow_uploads_${stamp}.zip`;
     const zipPath = path.join(tempDir, zipName);
-    await execFileAsync('powershell.exe', [
-      '-NoProfile',
-      '-Command',
-      `Compress-Archive -Path "${uploadsDir}\\*" -DestinationPath "${zipPath}" -Force`,
-    ]);
+    await execFileAsync(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-Command',
+        'Compress-Archive -Path (Join-Path $env:FF_UPLOADS_SRC "*") -DestinationPath $env:FF_ZIP_DEST -Force',
+      ],
+      {
+        env: {
+          ...process.env,
+          FF_UPLOADS_SRC: uploadsDir,
+          FF_ZIP_DEST: zipPath,
+        },
+      }
+    );
     return { name: zipName, buffer: await fs.readFile(zipPath), fileCount: uploadedFiles.length };
   }
 
@@ -151,18 +161,79 @@ async function createUploadsArchive(
   return { name: tarName, buffer: await fs.readFile(tarPath), fileCount: uploadedFiles.length };
 }
 
-async function extractUploadsArchive(
+export function validateArchiveEntryNames(entries: string[]): void {
+  for (const raw of entries) {
+    const entry = raw.trim();
+    if (!entry) continue;
+    if (entry.includes('\0')) {
+      throw new AppError('Unsafe null byte in backup archive entry.', 400, 'UNSAFE_ARCHIVE_ENTRY');
+    }
+    if (/^[A-Za-z]:/.test(entry) || entry.startsWith('/') || entry.startsWith('\\')) {
+      throw new AppError(`Unsafe absolute path in backup archive: ${entry}`, 400, 'UNSAFE_ARCHIVE_ENTRY');
+    }
+    const segments = entry.split(/[\\/]+/);
+    if (segments.includes('..')) {
+      throw new AppError(`Unsafe path traversal in backup archive: ${entry}`, 400, 'UNSAFE_ARCHIVE_ENTRY');
+    }
+  }
+}
+
+async function validateArchiveBeforeExtract(archiveName: string, archivePath: string): Promise<void> {
+  if (archiveName.endsWith('.zip') && process.platform === 'win32') {
+    const { stdout } = await execFileAsync(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-Command',
+        'Add-Type -AssemblyName System.IO.Compression.FileSystem; $z = [System.IO.Compression.ZipFile]::OpenRead($env:FF_ARCHIVE_PATH); try { $z.Entries | ForEach-Object { $_.FullName } } finally { $z.Dispose() }',
+      ],
+      {
+        env: { ...process.env, FF_ARCHIVE_PATH: archivePath },
+        timeout: 30_000,
+      }
+    );
+    validateArchiveEntryNames(stdout.split(/\r?\n/));
+  } else if (archiveName.endsWith('.tar.gz')) {
+    const [{ stdout: verboseOut }, { stdout: listOut }] = await Promise.all([
+      execFileAsync('tar', ['-tvzf', archivePath], { timeout: 30_000 }),
+      execFileAsync('tar', ['-tzf', archivePath], { timeout: 30_000 }),
+    ]);
+    for (const line of verboseOut.split(/\r?\n/)) {
+      if (/^[lhcbps]/i.test(line.trimStart())) {
+        throw new AppError(
+          'Unsafe symbolic link, hard link, or special file detected in backup archive.',
+          400,
+          'UNSAFE_ARCHIVE_ENTRY'
+        );
+      }
+    }
+    validateArchiveEntryNames(listOut.split(/\r?\n/));
+  }
+}
+
+export async function extractUploadsArchive(
   archiveName: string,
   archivePath: string,
   destDir: string
 ): Promise<string[]> {
+  await validateArchiveBeforeExtract(archiveName, archivePath);
   await fs.mkdir(destDir, { recursive: true });
   if (archiveName.endsWith('.zip') && process.platform === 'win32') {
-    await execFileAsync('powershell.exe', [
-      '-NoProfile',
-      '-Command',
-      `Expand-Archive -Path "${archivePath}" -DestinationPath "${destDir}" -Force`,
-    ]);
+    await execFileAsync(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-Command',
+        'Expand-Archive -Path $env:FF_ARCHIVE_PATH -DestinationPath $env:FF_DEST_DIR -Force',
+      ],
+      {
+        env: {
+          ...process.env,
+          FF_ARCHIVE_PATH: archivePath,
+          FF_DEST_DIR: destDir,
+        },
+      }
+    );
   } else if (archiveName.endsWith('.tar.gz')) {
     await execFileAsync('tar', ['-xzf', archivePath, '-C', destDir]);
   }
@@ -220,6 +291,9 @@ export async function runRealBackup(
     .replace(/^(\d{8})(\d{6}).*/, '$1_$2');
   const rawSqlName = `fuelflow_db_${stamp}.sql`;
   const rawSqlPath = path.join(tempDir, rawSqlName);
+  const writtenLocalPaths: string[] = [];
+  const uploadedRemoteKeys: string[] = [];
+  let storageForCleanup: BackupStorageProvider | null = null;
 
   try {
     try {
@@ -267,7 +341,9 @@ export async function runRealBackup(
     const primaryPayload = encKey ? encryptBackupBuffer(sqlBuffer, encKey) : sqlBuffer;
     const checksumSha256 = computeBufferSha256(primaryPayload);
 
-    await fs.writeFile(path.join(backupDir, primaryFileName), primaryPayload);
+    const primaryLocalPath = path.join(backupDir, primaryFileName);
+    await fs.writeFile(primaryLocalPath, primaryPayload);
+    writtenLocalPaths.push(primaryLocalPath);
 
     const uploadsArchive = await createUploadsArchive(stamp, tempDir, uploadsDir);
     let finalUploadsName: string | null = null;
@@ -277,15 +353,19 @@ export async function runRealBackup(
       uploadsPayload = encKey
         ? encryptBackupBuffer(uploadsArchive.buffer, encKey)
         : uploadsArchive.buffer;
-      await fs.writeFile(path.join(backupDir, finalUploadsName), uploadsPayload);
+      const uploadsLocalPath = path.join(backupDir, finalUploadsName);
+      await fs.writeFile(uploadsLocalPath, uploadsPayload);
+      writtenLocalPaths.push(uploadsLocalPath);
     }
 
     const storage = getConfiguredStorageProvider(options.storageProvider, backupDir);
+    storageForCleanup = storage;
     let offsiteKey: string | null = null;
     let uploadsOffsiteKey: string | null = null;
 
     if (storage.providerName !== 'LOCAL') {
       const uploaded = await storage.putObject(primaryFileName, primaryPayload);
+      uploadedRemoteKeys.push(uploaded.key);
       const remoteHead = await storage.headObject(uploaded.key);
       if (!remoteHead.exists) {
         throw new AppError('Off-site backup upload verification failed.', 500, 'OFFSITE_UPLOAD_FAILED');
@@ -294,6 +374,7 @@ export async function runRealBackup(
 
       if (finalUploadsName && uploadsPayload) {
         const upUploaded = await storage.putObject(finalUploadsName, uploadsPayload);
+        uploadedRemoteKeys.push(upUploaded.key);
         const upHead = await storage.headObject(upUploaded.key);
         if (!upHead.exists) {
           throw new AppError(
@@ -306,7 +387,7 @@ export async function runRealBackup(
       }
     }
 
-    return prisma.$transaction(async (tx) => {
+    return await prisma.$transaction(async (tx) => {
       const record = await tx.backupRecord.create({
         data: {
           installationId: options.installationId ?? null,
@@ -353,6 +434,16 @@ export async function runRealBackup(
 
       return record;
     });
+  } catch (err) {
+    for (const localPath of writtenLocalPaths) {
+      await fs.rm(localPath, { force: true }).catch(() => undefined);
+    }
+    if (storageForCleanup && storageForCleanup.providerName !== 'LOCAL') {
+      for (const remoteKey of uploadedRemoteKeys) {
+        await storageForCleanup.deleteObject(remoteKey).catch(() => undefined);
+      }
+    }
+    throw err;
   } finally {
     await fs.rm(tempDir, { recursive: true, force: true }).catch(() => undefined);
   }
@@ -536,7 +627,11 @@ export async function runIsolatedRestoreTest(
   const psql = await findPgBinary('psql');
   const cleanUrl = getCleanDatabaseUrl();
   const parsedUrl = new URL(cleanUrl);
+  const sourceDbName = parsedUrl.pathname.replace(/^\//, '');
   const tempDbName = `fuelflow_restore_test_${Date.now()}`;
+  if (!tempDbName.startsWith('fuelflow_restore_test_') || tempDbName === sourceDbName) {
+    throw new AppError('Unsafe restore-test database target.', 500, 'UNSAFE_RESTORE_TEST_DB');
+  }
   const adminUrl = new URL(cleanUrl);
   adminUrl.pathname = '/postgres';
   const tempDbUrl = new URL(cleanUrl);
@@ -741,17 +836,38 @@ export async function pruneExpiredBackups(
 
 let schedulerTimer: NodeJS.Timeout | null = null;
 
+const AUTO_BACKUP_LOCK_ID = 74291042;
+
+export async function runScheduledBackupWithLock(
+  task: () => Promise<unknown> = async () => {
+    await runRealBackup(null, { notes: 'Automated scheduled backup' });
+    await pruneExpiredBackups();
+  }
+): Promise<{ acquired: boolean }> {
+  return prisma.$transaction(
+    async (tx) => {
+      const rows = await tx.$queryRaw<Array<{ locked: boolean }>>`
+        SELECT pg_try_advisory_xact_lock(${AUTO_BACKUP_LOCK_ID}) AS locked
+      `;
+      if (!rows[0]?.locked) {
+        return { acquired: false };
+      }
+      await task();
+      return { acquired: true };
+    },
+    { timeout: 300_000 }
+  );
+}
+
 export function startAutomatedBackupScheduler(): void {
   if (env.AUTO_BACKUP_ENABLED !== 'true' || env.NODE_ENV === 'test' || schedulerTimer) {
     return;
   }
   const intervalMs = env.AUTO_BACKUP_INTERVAL_HOURS * 60 * 60 * 1000;
   schedulerTimer = setInterval(() => {
-    void runRealBackup(null, { notes: 'Automated scheduled backup' })
-      .then(() => pruneExpiredBackups())
-      .catch((err) => {
-        console.error('Automated scheduled backup failed:', err);
-      });
+    void runScheduledBackupWithLock().catch((err) => {
+      console.error('Automated scheduled backup failed:', err);
+    });
   }, intervalMs);
   schedulerTimer.unref();
 }

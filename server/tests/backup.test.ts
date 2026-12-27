@@ -16,12 +16,17 @@ import {
   S3CompatibleBackupStorageProvider,
 } from '../dist/services/backupStorage.service.js';
 import {
+  extractUploadsArchive,
   getBackupDownloadFile,
   listFilesRecursive,
   pruneExpiredBackups,
   runIsolatedRestoreTest,
   runRealBackup,
+  runScheduledBackupWithLock,
+  validateArchiveEntryNames,
 } from '../dist/services/backup.service.js';
+import jwt from 'jsonwebtoken';
+import { env } from '../dist/config/env.js';
 import { hashPassword } from '../dist/utils/password.js';
 
 let server: Server;
@@ -432,5 +437,149 @@ test('retention cleanup deletes expired DB and uploads remote objects without de
     assert.equal(remoteObjects.has('prefix/new_up.zip'), true);
   } finally {
     await fs.rm(tempBackupDir, { recursive: true, force: true });
+  }
+});
+
+test('archive extraction rejects path traversal, absolute paths, and null bytes', async () => {
+  assert.throws(() => validateArchiveEntryNames(['../evil.txt']), /path traversal/i);
+  assert.throws(() => validateArchiveEntryNames(['nested/../../evil.txt']), /path traversal/i);
+  assert.throws(() => validateArchiveEntryNames(['/etc/passwd']), /absolute path/i);
+  assert.throws(() => validateArchiveEntryNames(['C:\\Windows\\evil.txt']), /absolute path/i);
+  assert.throws(() => validateArchiveEntryNames(['bad\0name.txt']), /null byte/i);
+  assert.doesNotThrow(() => validateArchiveEntryNames(['receipts/2026/inv-01.png']));
+
+  if (process.platform === 'win32') {
+    const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ff_zip_trav_'));
+    const evilZipPath = path.join(tempDir, 'evil.zip');
+    const extractDir = path.join(tempDir, 'out');
+    try {
+      const { execFile } = await import('node:child_process');
+      const { promisify } = await import('node:util');
+      const execFileAsync = promisify(execFile);
+      await execFileAsync(
+        'powershell.exe',
+        [
+          '-NoProfile',
+          '-Command',
+          'Add-Type -AssemblyName System.IO.Compression.FileSystem; $zip = [System.IO.Compression.ZipFile]::Open($env:FF_ZIP, "Create"); try { $e = $zip.CreateEntry("../escaped.txt"); $w = New-Object System.IO.StreamWriter($e.Open()); $w.Write("evil"); $w.Dispose() } finally { $zip.Dispose() }',
+        ],
+        { env: { ...process.env, FF_ZIP: evilZipPath } }
+      );
+      await assert.rejects(
+        () => extractUploadsArchive('evil.zip', evilZipPath, extractDir),
+        /path traversal/i
+      );
+    } finally {
+      await fs.rm(tempDir, { recursive: true, force: true });
+    }
+  }
+});
+
+test('mid-way off-site upload failure cleans up partial local files and remote objects', async () => {
+  const devObj = {
+    id: devId,
+    username: devUsername,
+    fullName: 'Backup Test Developer',
+    email: `bak_${runTag}@fuelflow.test`,
+  };
+  const tempBackupDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ff_half_bak_'));
+  const tempUploadsDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ff_half_up_'));
+  await fs.writeFile(path.join(tempUploadsDir, 'sample.txt'), 'sample-file');
+
+  const remoteStore = new Map<string, Buffer>();
+  let uploadCount = 0;
+  const failingStorage = {
+    providerName: 'R2' as const,
+    putObject: async (key: string, data: Buffer) => {
+      uploadCount++;
+      if (uploadCount === 2) {
+        throw new Error('Simulated R2 network failure on second artifact');
+      }
+      remoteStore.set(key, data);
+      return { key, sizeBytes: data.length };
+    },
+    headObject: async (key: string) => ({ exists: remoteStore.has(key) }),
+    getObject: async (key: string) => remoteStore.get(key) || Buffer.alloc(0),
+    deleteObject: async (key: string) => {
+      remoteStore.delete(key);
+    },
+  };
+
+  try {
+    await assert.rejects(
+      () =>
+        runRealBackup(devObj, {
+          storageProvider: failingStorage,
+          backupDir: tempBackupDir,
+          uploadsDir: tempUploadsDir,
+        }),
+      /Simulated R2 network failure/
+    );
+    const remainingLocal = await fs.readdir(tempBackupDir);
+    assert.equal(remainingLocal.length, 0);
+    assert.equal(remoteStore.size, 0);
+  } finally {
+    await fs.rm(tempBackupDir, { recursive: true, force: true });
+    await fs.rm(tempUploadsDir, { recursive: true, force: true });
+  }
+});
+
+test('advisory lock prevents concurrent duplicate scheduled backups', async () => {
+  let releaseFirst!: () => void;
+  const firstHold = new Promise<void>((resolve) => {
+    releaseFirst = resolve;
+  });
+  let notifyFirstEntered!: () => void;
+  const firstEntered = new Promise<void>((resolve) => {
+    notifyFirstEntered = resolve;
+  });
+
+  const firstRun = runScheduledBackupWithLock(async () => {
+    notifyFirstEntered();
+    await firstHold;
+  });
+  await firstEntered;
+
+  const secondRun = await runScheduledBackupWithLock(async () => {
+    throw new Error('Second concurrent scheduled backup should not execute');
+  });
+  assert.equal(secondRun.acquired, false);
+
+  releaseFirst();
+  const firstResult = await firstRun;
+  assert.equal(firstResult.acquired, true);
+});
+
+test('backup, restore, restore-test, and cleanup endpoints reject unauthenticated and client-role callers', async () => {
+  const clientRoleToken = jwt.sign(
+    { userId: 'client-user-1', role: 'OWNER', stationId: 'station-1' },
+    env.JWT_ACCESS_SECRET,
+    { expiresIn: '5m' }
+  );
+
+  const endpoints = [
+    { method: 'POST', path: '/dev/backups/run' },
+    { method: 'POST', path: '/dev/backups/nonexistent/test-restore' },
+    { method: 'POST', path: '/dev/backups/retention-cleanup' },
+    { method: 'POST', path: '/dev/backups/nonexistent/restore' },
+  ];
+
+  for (const ep of endpoints) {
+    const unauthRes = await fetch(`${baseUrl}${ep.path}`, {
+      method: ep.method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirmPhrase: 'RESTORE BACKUP' }),
+    });
+    assert.equal(unauthRes.status, 401, `${ep.path} must reject unauthenticated requests`);
+
+    const clientRes = await fetch(`${baseUrl}${ep.path}`, {
+      method: ep.method,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${clientRoleToken}`,
+      },
+      body: JSON.stringify({ confirmPhrase: 'RESTORE BACKUP' }),
+    });
+    assert.equal(clientRes.status, 401, `${ep.path} must reject client JWTs`);
   }
 });

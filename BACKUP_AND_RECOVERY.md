@@ -13,6 +13,7 @@ Every backup records its SHA-256 checksum, file size, storage provider, encrypti
 FUELFLOW supports **AES-256-GCM encryption** and **S3-compatible off-site storage** (including Cloudflare R2):
 
 - **Enable Encryption (Recommended):** Set `BACKUP_ENCRYPTION_KEY` (32+ random characters) in server environment variables. Backups are encrypted before upload and decrypted automatically during verification, download, and restore testing.
+  > **CRITICAL — Off-Server Key Storage:** `BACKUP_ENCRYPTION_KEY` is never stored in PostgreSQL, Git, or the off-site bucket. Store a copy of `BACKUP_ENCRYPTION_KEY` in an off-server password manager or secret vault (e.g., 1Password, Bitwarden, or cloud KMS). If the application server disk is lost and you do not have `BACKUP_ENCRYPTION_KEY`, encrypted `.enc` backups in S3/R2 **cannot be decrypted**.
 - **Enable Cloudflare R2 / S3 Off-Site Storage:**
   - `BACKUP_STORAGE_PROVIDER=R2` *(or `S3`)*
   - `BACKUP_S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com`
